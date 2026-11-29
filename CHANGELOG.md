@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A server error named only by its text (Telegram's "Bad Gateway", "Service Unavailable") is no
+  longer reported to Sentry as an error of desk's.
+
 ## [2026.11.26.1] - 2026-11-26
 
 ### Fixed
