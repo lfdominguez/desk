@@ -834,8 +834,11 @@ func TestSweepSels(t *testing.T) {
 	old, kept := &richSel{}, &richSel{}
 	h.u.rsels = map[string]*richSel{"old": old, "new": {}, "held": kept}
 	h.u.sels = map[string]*widget.Selectable{"old": {}, "new": {}}
-	h.u.selSeen = map[string]time.Time{"old": now.Add(-selKeep - time.Second), "new": now, "held": now.Add(-2 * selKeep)}
-	h.u.chatSel = kept
+	heldGrp := &selGroup{}
+	h.u.sgrps = map[string]*selGroup{"grp:old": {}, "grp:held": heldGrp}
+	h.u.selSeen = map[string]time.Time{"old": now.Add(-selKeep - time.Second), "new": now, "held": now.Add(-2 * selKeep),
+		"grp:old": now.Add(-2 * selKeep), "grp:held": now.Add(-2 * selKeep)}
+	h.u.chatSel, h.u.chatGrp = kept, heldGrp
 	h.u.selSwept = now.Add(-30 * time.Second)
 	h.u.sweepSels(now)
 	if len(h.u.rsels) != 3 {
@@ -845,6 +848,9 @@ func TestSweepSels(t *testing.T) {
 	h.u.sweepSels(now)
 	if h.u.rsels["old"] != nil || h.u.sels["old"] != nil || h.u.rsels["new"] == nil || h.u.sels["new"] == nil || h.u.rsels["held"] != kept || h.u.selSwept != now {
 		t.Fatalf("rsels %v sels %v", h.u.rsels, h.u.sels)
+	}
+	if h.u.sgrps["grp:old"] != nil || h.u.sgrps["grp:held"] != heldGrp {
+		t.Fatalf("groups %v: the one being selected stays", h.u.sgrps)
 	}
 }
 

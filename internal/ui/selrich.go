@@ -46,13 +46,15 @@ func plainSpans(ss []richtext.SpanStyle) []span {
 // richSel is a block of rich text the mouse selects: it lays out its own
 // words (shaped one by one, wrapped between words) so inline styles survive:
 // Gio's widget.Selectable takes a single style, richtext can't select.
-// ponytail: a selection stays inside one block (paragraph, list item, code);
-// crossing blocks needs every block's offset in the chat list.
+// A message's blocks select across each other through their selGroup;
+// a selection stays inside one message.
 type richSel struct {
 	src       []rune
 	sel       [2]int // rune offsets, anchor and end; equal: none
 	selecting bool
-	down      image.Point // where the last press was
+	down      image.Point   // where the last press was
+	downAt    time.Duration // and its event's time: the group's press is the same one
+	link      string        // the link a click (no drag) let go on
 	clicks    clicks
 	pieces    []selPiece
 	lines     []selLine
@@ -60,6 +62,7 @@ type richSel struct {
 	size      image.Point // and the size they took
 	paint     op.Ops      // their glyphs painted, replayed each frame
 	glyphs    op.CallOp
+	grp       *selGroup // the message's, this frame; nil: a table's cell
 }
 
 // richKey is what a block's layout depends on: the width, and each span's
@@ -92,6 +95,7 @@ func (u *ui) rich(gtx layout.Context, id string, spans ...span) layout.Dimension
 		u.rsels[id] = st // pruned by sweepSels once out of sight a while
 	}
 	u.selSeen[id] = gtx.Now
+	u.join(st)
 	var src []rune
 	for _, sp := range spans {
 		src = append(src, []rune(sp.Content)...)
@@ -124,13 +128,11 @@ func (u *ui) rich(gtx layout.Context, id string, spans ...span) layout.Dimension
 		p := e.Position.Round()
 		switch e.Kind {
 		case pointer.Press:
-			if u.chatSel != nil && u.chatSel != st { // one selection at a time
-				u.chatSel.sel = [2]int{}
-			}
+			u.clearSel(st) // one selection at a time
 			if u.selLast != nil {
 				u.selLast.ClearSelection()
 			}
-			u.chatSel, st.down = st, p
+			u.chatSel, st.down, st.downAt = st, p, e.Time
 			i := st.hit(p)
 			st.sel, st.selecting = [2]int{i, i}, true
 			switch st.clicks.press(p, e.Time) {
@@ -151,12 +153,18 @@ func (u *ui) rich(gtx layout.Context, id string, spans ...span) layout.Dimension
 			if !st.selecting {
 				break
 			}
-			st.selecting = false
+			st.selecting, st.link = false, ""
+			if i := st.spanAt(st.down); i >= 0 && st.clicks.n == 1 {
+				st.link = spans[i].url
+			}
+			if st.grp != nil { // the group copies or opens it, once it has seen the drag
+				break
+			}
 			if s := st.selected(); s != "" {
 				gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(s))})
 				u.showToast("Copied", false)
-			} else if i := st.spanAt(st.down); i >= 0 && spans[i].url != "" && st.clicks.n == 1 {
-				openURL(spans[i].url)
+			} else if st.link != "" {
+				openURL(st.link)
 			}
 		}
 	}

@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A selection in Claude's reply goes on across paragraphs, list items, quotes and code blocks,
+  copied as one text, instead of stopping at the end of the paragraph it started in.
+
 ### Fixed
 
 - A server error named only by its text (Telegram's "Bad Gateway", "Service Unavailable") is no

@@ -285,16 +285,23 @@ func spans(ss []mdSpan, sp unit.Sp, c color.NRGBA, base font.Font) []span {
 }
 
 // markdown draws src (one message, id) as its blocks.
+// Its blocks select as one (selgroup.go): before each rich block, u.md.at is
+// where that block's text starts inside its block, by the insets drawn here.
 func (u *ui) markdown(gtx layout.Context, id, src string) layout.Dimensions {
 	k := u.k
+	g := u.selGroup(gtx, id)
+	prev := u.md
+	u.md = mdPlace{g: g}
+	defer func() { u.md = prev }()
 	var kids []layout.FlexChild
 	for bi, b := range parseMarkdown(src) {
 		bid := fmt.Sprintf("%s-%d", id, bi)
 		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			d := layout.Inset{Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				switch b.kind {
 				case "h":
 					sp := map[int]unit.Sp{1: chatSp + 4, 2: chatSp + 2}[b.level]
+					u.md.at = image.Pt(0, gtx.Dp(4))
 					return layout.Inset{Top: 4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 						return u.rich(gtx, bid, spans(b.spans, max(sp, chatSp+1), kit.CText, kit.Semi(kit.Sans))...)
 					})
@@ -303,13 +310,16 @@ func (u *ui) markdown(gtx layout.Context, id, src string) layout.Dimensions {
 						return layout.Flex{}.Layout(gtx,
 							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								gtx.Constraints.Min.X = gtx.Dp(18)
-								return k.Label(gtx, b.mark, chatSp, kit.CText3, kit.Sans, 1)
+								d := k.Label(gtx, b.mark, chatSp, kit.CText3, kit.Sans, 1)
+								u.md.at, u.md.li = image.Pt(gtx.Dp(unit.Dp(4+16*b.level))+d.Size.X, 0), true
+								return d
 							}),
 							layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 								return u.rich(gtx, bid, spans(b.spans, chatSp, kit.CText, kit.Sans)...)
 							}))
 					})
 				case "quote":
+					u.md.at = image.Pt(gtx.Dp(12), gtx.Dp(6)) // barred's inset
 					return u.barred(gtx, kit.CText3, func(gtx layout.Context) layout.Dimensions {
 						return u.rich(gtx, bid, spans(b.spans, chatSp, kit.CText2, kit.Sans)...)
 					})
@@ -317,20 +327,29 @@ func (u *ui) markdown(gtx layout.Context, id, src string) layout.Dimensions {
 					lk := alertLooks[b.mark]
 					return u.barred(gtx, lk.c, func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-							layout.Rigid(k.Lbl(lk.title, chatSp-1, lk.c, kit.Semi(kit.Sans))),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								d := k.Lbl(lk.title, chatSp-1, lk.c, kit.Semi(kit.Sans))(gtx)
+								u.md.at = image.Pt(gtx.Dp(12), gtx.Dp(6)+d.Size.Y+gtx.Dp(3))
+								return d
+							}),
 							layout.Rigid(kit.VGap(3)),
 							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 								return u.rich(gtx, bid, spans(b.spans, chatSp, kit.CText, kit.Sans)...)
 							}))
 					})
 				case "code":
+					u.md.at = image.Pt(gtx.Dp(12), gtx.Dp(10)) // codeBlock's inset
+
 					if b.level > 0 { // the item's text column: li's 4+16*depth inset plus its 18dp mark
+						u.md.at.X += gtx.Dp(unit.Dp(6 + 16*b.level))
 						return layout.Inset{Left: unit.Dp(6 + 16*b.level)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 							return u.codeBlock(gtx, bid, b)
 						})
 					}
 					return u.codeBlock(gtx, bid, b)
-				case "table":
+				case "table": // its cells select on their own
+					u.md.g = nil
+					defer func() { u.md.g = g }()
 					return u.table(gtx, bid, b)
 				case "hr":
 					paint.FillShape(gtx.Ops, kit.CLine, clip.Rect(image.Rect(0, gtx.Dp(4), gtx.Constraints.Max.X, gtx.Dp(5))).Op())
@@ -338,9 +357,15 @@ func (u *ui) markdown(gtx layout.Context, id, src string) layout.Dimensions {
 				}
 				return u.rich(gtx, bid, spans(b.spans, chatSp, kit.CText, kit.Sans)...)
 			})
+			u.md.top += d.Size.Y // the next block's top: the Flex stacks them from 0
+			return d
 		}))
 	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
+	m := op.Record(gtx.Ops)
+	d := layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
+	blocks := m.Stop()
+	u.groupSelect(gtx, g, d.Size, blocks)
+	return d
 }
 
 // barred is w on a faint tint of c with a bar of c on its left: quotes

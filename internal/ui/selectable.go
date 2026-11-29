@@ -50,9 +50,7 @@ func (u *ui) selText(gtx layout.Context, id, s string, sp unit.Sp, c color.NRGBA
 			if u.selLast != nil && u.selLast != l {
 				u.selLast.ClearSelection()
 			}
-			if u.chatSel != nil {
-				u.chatSel.sel = [2]int{}
-			}
+			u.clearSel(nil)
 			u.selLast = l
 		case pointer.Release:
 			if s := l.SelectedText(); s != "" && u.selBack != nil {
@@ -89,6 +87,9 @@ func (u *ui) sweepSels(now time.Time) {
 		if now.Sub(at) > selKeep {
 			delete(u.selSeen, id)
 			delete(u.sels, id)
+			if g := u.sgrps[id]; g != nil && g != u.chatGrp {
+				delete(u.sgrps, id)
+			}
 			if st := u.rsels[id]; st != nil && st != u.chatSel {
 				delete(u.rsels, id)
 			}
