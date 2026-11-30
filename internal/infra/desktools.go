@@ -2,8 +2,8 @@ package infra
 
 // deskTools are the desk Claude's, the one in Desk Control's General chat:
 // the whole board, every organization's, through the same card tools'
-// socket (its Owner.Card is "desk:"). It makes and messages cards; it
-// never edits files or runs commands.
+// socket (its Owner.Card is "desk:"). It makes and messages cards and
+// works tickets (tickettools.go); it never edits files or runs commands.
 var deskTools = []map[string]any{
 	{
 		"name": "cards",
@@ -50,5 +50,9 @@ var deskTools = []map[string]any{
 }
 
 // DeskMCP is claude's --mcp-config giving the desk Claude deskTools
-// through sock (ServeCards'), and the tools to allow without asking.
-func DeskMCP(sock string) (string, []string) { return toolsMCP(sock, "desk", deskTools) }
+// through sock (ServeCards'), and the tools to allow without asking: all
+// but TicketWrites, which desk asks about in the chat.
+func DeskMCP(sock string) (string, []string) {
+	mcp, allow := toolsMCP(sock, "desk", deskTools)
+	return mcp, asking(allow, TicketWrites)
+}

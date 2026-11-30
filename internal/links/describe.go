@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/lfdominguez/desk/internal/kanban"
@@ -11,9 +12,9 @@ import (
 )
 
 // Describe is what l says, for Prompt Optimization: a Jira or Linear
-// issue's or a GitHub issue's or PR's title, kind, state and description, as text.
-// Other kinds give "". ponytail: Jira and GitHub only; GitLab and
-// Bitbucket when a request leans on them.
+// issue's, a GitHub issue's or PR's or a GitLab issue's title, kind, state and
+// description, as text. Other kinds give "". ponytail: no GitLab MRs or
+// Bitbucket PRs; add them when a request leans on them.
 func Describe(ctx context.Context, l kanban.Link, cfg orgs.Config) (string, error) {
 	u, err := url.Parse(l.URL)
 	if err != nil {
@@ -67,6 +68,13 @@ func Describe(ctx context.Context, l kanban.Link, cfg orgs.Config) (string, erro
 			return "", err
 		}
 		return fmt.Sprintf("%s/%s %s (%s): %s\n%s", p[0], p[1], l.Ref, v.State, v.Title, clip(v.Body)), nil
+	case KindGitLabIssue:
+		is, err := openIssue(ctx, l, cfg)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("%s %s (%s, labels %s): %s\n%s", strings.Join(p[:slices.Index(p, "-")], "/"), l.Ref, is.state,
+			strings.Join(is.tags, ", "), is.title, clip(is.body)), nil
 	}
 	return "", nil
 }

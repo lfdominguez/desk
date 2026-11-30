@@ -191,7 +191,12 @@ starts and when it's paired; without it, everything stays in the one chat.
 
 Anything else you write goes to the **desk Claude**, a Claude with the whole board at hand: ask it
 what's blocked, what Acme did this week, or to make a card or tell one something. It reads cards and
-the digest, makes cards and messages them when you ask, and looks at a picture you send it. It
+the digest, makes cards and messages them when you ask, and looks at a picture you send it.
+It reads any organization's tickets with the [ticket tools](/orgs/card-tools/#any-ticket) and,
+when you ask, moves, edits or comments on them, and reads, comments on, reviews and merges pull
+and merge requests (the [pull request tools](/orgs/card-tools/#pull-and-merge-requests)): each
+change comes to the chat first, as
+*🔐 Move ABC-123 (Acme) to Done* with **Allow** and **Deny**, and happens only once you allow it. It
 never edits files or runs commands, which stay the cards' work (it has desk's tools alone: no
 Claude Code tool and none of your MCP servers); send a file as a reply to a card's
 message instead. It runs in your own Claude profile, in desk's search folder, and answers once

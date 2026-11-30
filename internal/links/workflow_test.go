@@ -3,6 +3,7 @@ package links
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -39,6 +40,10 @@ func fakeJira(t *testing.T, status, assignee *string, posted *[]string) (*httpte
 			var b struct{ Transition struct{ ID string } }
 			json.NewDecoder(r.Body).Decode(&b)
 			*posted = append(*posted, b.Transition.ID)
+			w.WriteHeader(204)
+		case r.Method == "PUT" && r.URL.Path == "/rest/api/3/issue/ABC-1", r.Method == "POST" && r.URL.Path == "/rest/api/3/issue/ABC-1/comment":
+			b, _ := io.ReadAll(r.Body)
+			*posted = append(*posted, r.Method+" "+string(b))
 			w.WriteHeader(204)
 		case r.URL.Path == "/rest/api/3/project/ABC/statuses":
 			w.Write([]byte(`[{"statuses":[{"name":"To Do","statusCategory":{"key":"new"}},{"name":"Test","statusCategory":{"key":"indeterminate"}}]},

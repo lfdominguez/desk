@@ -14,7 +14,7 @@ The header says how many: *3 tickets in 1 project*. The sidebar row counts them 
 
 ![Three ticket rows: key, title, status, and a link button at the right of each](../../../assets/shots/orgs-tickets-rows.png)
 
-<figcaption>Each ticket: its key, its title, its status, and the button that opens it in the browser.</figcaption>
+<figcaption>Each ticket: its key, its title, its status (a button that moves it), and the button that opens it in the browser.</figcaption>
 </figure>
 
 ## What's listed
@@ -63,6 +63,40 @@ Click a ticket:
   </figure>
 
 The link button at the end of a row opens the ticket in your browser instead.
+
+## Change its status
+
+Click a ticket's status to move it, with or without a card. desk asks its tracker where it can
+go from there and lists those statuses under the row; click one and the ticket moves.
+
+<figure class="cut">
+
+![ABC-123's row with its status open: In Progress, In Review and Done under it](../../../assets/shots/orgs-tickets-pick-status.png)
+
+<figcaption>Where ABC-123 can go from To Do.</figcaption>
+</figure>
+
+- **Jira**: the statuses its workflow's transitions lead to from where it is.
+- **Linear**: every state of its team.
+- **GitHub** and **GitLab**: an issue is open or closed.
+
+The row shows the new status once the tracker took it, and a toast says so. Any ticket the
+organization's account reaches moves, not only the ones assigned to you, and an account's
+`sync = false` or `ignore` doesn't stop it: those are for desk's own moves. A move the tracker
+refuses says why under the row. Click the status again to close the list.
+
+A card that links the ticket follows it: to the column the organization's
+[ticket workflow](/orgs/workflow/) gives the new status, or, without one, to the column its kind
+of status stands for (a done status to **Done**, a started one to **In progress**, one not started
+to **To do**). A card already in a column of that kind stays where it is.
+
+## Claude works tickets too
+
+Every card's Claude, and the [desk Claude](/sessions/desk-control/#the-desk-claude) in Telegram,
+can read any ticket of the organization's trackers and, when you ask, move it, change its title or
+description, or comment on it. You allow each change first. See
+[Card tools](/orgs/card-tools/#any-ticket). Pull and merge requests have their own:
+[Card tools](/orgs/card-tools/#pull-and-merge-requests).
 
 ## Several at once
 

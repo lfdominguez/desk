@@ -6,6 +6,22 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Move a ticket from the Tickets view**: click its status to pick where it goes (Jira's
+  transitions, Linear's states, a GitHub or GitLab issue open or closed), without making a card. A
+  card that links it follows to the matching column.
+- **Claude works tickets**: every card's Claude, and the desk Claude in Telegram, can read any
+  ticket of the organization's trackers (Jira, Linear, GitHub, GitLab) and, when you ask, move it,
+  change its title or description, or comment on it (`ticket_read`, `ticket_move`, `ticket_edit`,
+  `ticket_comment`). You allow each change first: in the card's permission box, or with Allow and
+  Deny in the Telegram chat.
+- **Claude works pull requests**: `pr_read`, `pr_comment`, `pr_review` (approve, ask for changes,
+  comment) and `pr_merge` (merge, squash or rebase) for any GitHub pull request or GitLab merge
+  request of the organization, for every card's Claude and the desk Claude, each change allowed by
+  you first.
+- GitLab issue links are recognized on cards, with their open or closed state.
+
 ## [2026.11.29] - 2026-11-29
 
 ### Changed

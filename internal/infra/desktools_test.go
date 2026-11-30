@@ -31,11 +31,11 @@ func TestDeskMCP(t *testing.T) {
 	in := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` + "\n" + `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"card_message","arguments":{}}}`
 	var out strings.Builder
 	mcpServe(sock, "desk", strings.NewReader(in), &out)
-	if s := out.String(); !strings.Contains(s, `"digest"`) || strings.Contains(s, `"ticket_create"`) || !strings.Contains(s, "desk:|card_message") {
+	if s := out.String(); !strings.Contains(s, `"digest"`) || !strings.Contains(s, `"required":["org","ticket","status"]`) || strings.Contains(s, `"ticket_create"`) || !strings.Contains(s, "desk:|card_message") {
 		t.Errorf("served: %s", s)
 	}
 	cfg, allow := DeskMCP("/run/x.sock")
-	if !strings.Contains(cfg, `"desk"]`) || strings.Join(allow, ",") != "mcp__desk__cards,mcp__desk__card_read,mcp__desk__digest,mcp__desk__card_create,mcp__desk__card_message" {
+	if !strings.Contains(cfg, `"desk"]`) || strings.Join(allow, ",") != "mcp__desk__cards,mcp__desk__card_read,mcp__desk__digest,mcp__desk__card_create,mcp__desk__card_message,mcp__desk__ticket_read,mcp__desk__pr_read" {
 		t.Errorf("config %s allows %v", cfg, allow)
 	}
 }

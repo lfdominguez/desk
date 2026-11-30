@@ -60,6 +60,9 @@ func (f *fakeLin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.made = in.Variables["input"].(map[string]any)
 		data["issueCreate"] = map[string]any{"success": !f.notMade, "issue": map[string]string{"url": "https://linear.app/acme/issue/ENG-9/new"}}
 	case strings.Contains(q, "issueUpdate"):
+		if e, ok := in.Variables["in"].(map[string]any); ok {
+			f.made = e
+		}
 		for _, s := range linStates {
 			if s.ID == in.Variables["state"] {
 				f.state = s.Name

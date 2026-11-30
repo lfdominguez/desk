@@ -481,6 +481,9 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		u.sayMsg(id, toolMsg(e))
 		c.Note = e.Text // working: what on
 	case claude.KindAsk:
+		if line := ticketAsk(e.Ask); line != "" {
+			e.Ask.Line = line
+		}
 		if p := u.procs[id]; p != nil && len(e.Ask.Questions) == 0 && u.allowed[id][e.Ask.Tool] { // allowed until desk quits
 			p.Respond(e.Ask.ID, true, e.Ask.Input, "")
 			u.say(id, "tool", "allowed "+e.Ask.Line)

@@ -111,7 +111,8 @@ func (u *ui) workOn(org string, t links.Ticket) {
 }
 
 // ticketsView is an organization's tickets, under a heading per project,
-// that match the search; a click opens the ticket's card, or makes one.
+// that match the search; a click opens the ticket's card, or makes one, and
+// one on its status moves it.
 func (u *ui) ticketsView(gtx layout.Context) layout.Dimensions {
 	k := u.k
 	org := strings.TrimPrefix(u.view, "tk:")
@@ -160,9 +161,19 @@ func (u *ui) ticketsView(gtx layout.Context) layout.Dimensions {
 	})
 }
 
-// ticketRow is one ticket: key, title, status, its card's key when it has
-// one; the link button opens it in the browser.
+// ticketRow is one ticket: key, title, its card's key when it has one; its
+// status, a button that opens the status picker under the row; the link
+// button opens it in the browser.
 func (u *ui) ticketRow(gtx layout.Context, org string, t links.Ticket) layout.Dimensions {
+	if p := u.tkPicked; p != nil && p.url == t.URL {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.ticketLine(gtx, org, t) }),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.tkPickerRow(gtx, org, t, p) }))
+	}
+	return u.ticketLine(gtx, org, t)
+}
+
+func (u *ui) ticketLine(gtx layout.Context, org string, t links.Ticket) layout.Dimensions {
 	k := u.k
 	c := u.ticketCard(t)
 	return layout.Inset{Bottom: 6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -187,8 +198,6 @@ func (u *ui) ticketRow(gtx layout.Context, org string, t links.Ticket) layout.Di
 						layout.Rigid(k.Lbl(t.Key, 12, kit.CAccText, kit.Mono)),
 						layout.Rigid(kit.HGap(10)),
 						layout.Flexed(1, k.LblFill(t.Title, 13, kit.CText, kit.Medium(kit.Sans))),
-						layout.Rigid(kit.HGap(8)),
-						layout.Rigid(k.Pill(t.Status, kit.CText2, kit.CPanel)),
 					}
 					if c != nil {
 						kids = append(kids, layout.Rigid(kit.HGap(6)), layout.Rigid(k.Pill(c.Key(), kit.CAccText, kit.CAccSoft)))
@@ -197,6 +206,19 @@ func (u *ui) ticketRow(gtx layout.Context, org string, t links.Ticket) layout.Di
 				})
 				if ok {
 					u.workOn(org, t)
+				}
+				return d
+			}),
+			layout.Rigid(kit.HGap(4)),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { // its own button: a click changes the status, not opens the card
+				d, ok := k.Button(gtx, "tkSt"+t.URL, kit.CPanel, kit.CHover, kit.RCtl, layout.Inset{Top: 6, Bottom: 6, Left: 10, Right: 8}, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(k.Lbl(t.Status, 12, kit.CText2, kit.Sans)),
+						layout.Rigid(kit.HGap(4)),
+						layout.Rigid(kit.Icon(10, kit.CText3, kit.IcoDown)))
+				})
+				if ok {
+					u.tkPick(org, t)
 				}
 				return d
 			}),

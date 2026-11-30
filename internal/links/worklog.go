@@ -47,17 +47,7 @@ func LogWork(ctx context.Context, l kanban.Link, d time.Duration, note string, c
 		if err != nil {
 			return false, err
 		}
-		var v struct {
-			CommentCreate struct {
-				Success bool `json:"success"`
-			} `json:"commentCreate"`
-		}
-		body := fmt.Sprintf("Time spent: %s. %s", Spent(d), note)
-		err = gql(ctx, t.a, `mutation($id: String!, $body: String!) { commentCreate(input: {issueId: $id, body: $body}) { success } }`,
-			map[string]any{"id": t.ID, "body": body}, &v)
-		if err == nil && !v.CommentCreate.Success {
-			err = fmt.Errorf("linear: the comment on %s wasn't made", l.Ref)
-		}
+		err = t.comment(ctx, fmt.Sprintf("Time spent: %s. %s", Spent(d), note))
 		return true, err
 	}
 	return false, nil

@@ -260,6 +260,16 @@ func init() {
 			s.click("tkhttps://acme.atlassian.net/browse/ABC-123")
 			s.shot("orgs-tickets-new", cut{"dialog", dp(456, 60, 1144, 420), false})
 		}},
+		scene{"orgs-tickets-pick", func(s *shooter) {
+			orgsFetch(s)
+			s.click("sidetk:Acme")
+			url := "https://acme.atlassian.net/browse/ABC-123"
+			s.click("tkSt" + url)
+			s.wait("its statuses", 5*time.Second, func() bool { return s.u.tkPicked != nil && s.u.tkPicked.moves != nil })
+			orgsAway(s)
+			r := s.at("tkSel" + url).Union(s.at("tkOpen" + url)).Union(s.at("tkTo" + url + "\x00Done"))
+			s.shot("orgs-tickets-pick", cut{"status", around(r, 8), false})
+		}},
 		scene{"orgs-ci", func(s *shooter) {
 			orgsFetch(s)
 			s.click("sideci:Acme")

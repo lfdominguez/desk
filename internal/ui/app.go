@@ -96,6 +96,7 @@ type ui struct {
 	tickets    map[string][]links.Ticket     // open tickets assigned to the user, by org (with a tracker)
 	ticketErr  map[string]string             // what a tracker said instead, by org
 	tkGen      int                           // bumps when tickets arrive, for sig
+	tkPicked   *tkPicker                     // the Tickets view's open status picker; tkGen bumps
 	tkList     layout.List
 	tkSel      map[string]bool          // the tickets checked for an autopilot, by URL
 	pilotDlg   *pilotDialog             // the new autopilot's dialog, nil when closed

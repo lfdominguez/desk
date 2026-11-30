@@ -575,7 +575,8 @@ func ServeCards(handle func(card, name string, args json.RawMessage) (text strin
 
 // CardMCP is claude's --mcp-config that gives card id's session the card
 // tools through sock (ServeCards'), and the tools to allow without asking:
-// all but ServerTools, which change the servers file and so ask the user.
+// all but ServerTools and TicketWrites, which change the servers file or a
+// ticket and so ask the user.
 // "" without a socket.
 // off names the tools the card's organization can't use (cardToolset).
 func CardMCP(sock, id string, off ...string) (string, []string) {
@@ -584,7 +585,15 @@ func CardMCP(sock, id string, off ...string) (string, []string) {
 		group += ",-" + o
 	}
 	mcp, allow := toolsMCP(sock, group, cardToolset(off))
-	return mcp, slices.DeleteFunc(allow, func(t string) bool { return slices.Contains(ServerTools, strings.TrimPrefix(t, "mcp__desk__")) })
+	return mcp, asking(allow, ServerTools, TicketWrites)
+}
+
+// asking is allow without the tools named in any of lists: Claude Code
+// asks the user before each of those.
+func asking(allow []string, lists ...[]string) []string {
+	return slices.DeleteFunc(allow, func(t string) bool {
+		return slices.ContainsFunc(lists, func(l []string) bool { return slices.Contains(l, strings.TrimPrefix(t, "mcp__desk__")) })
+	})
 }
 
 // cardToolset is a card's tools without those off names, whose schemas

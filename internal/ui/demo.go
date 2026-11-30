@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -273,6 +274,20 @@ func demoFakes() {
 		}
 		return []links.Ticket{t("ABC-123", "Login retry fails after the token expires", "To Do"), t("ABC-131", "Add rate limiting to the public API", "To Do"), t("ABC-140", "Export the audit log as CSV", "In Progress")}, nil
 	}
+	ticketRead = describe
+	ticketMoves = func(context.Context, kanban.Link, orgs.Config) (string, []string, error) {
+		return "To Do", []string{"In Progress", "In Review", "Done"}, nil
+	}
+	ticketMove = func(_ context.Context, _ kanban.Link, s string, _ orgs.Config) (string, string, error) {
+		return s, cmp.Or(map[string]string{"Done": "done", "To Do": "new"}[s], "indeterminate"), nil
+	}
+	ticketEdit = func(context.Context, kanban.Link, string, string, orgs.Config) error { return nil }
+	ticketComment = func(context.Context, kanban.Link, string, orgs.Config) error { return nil }
+	prRead = func(_ context.Context, l kanban.Link, _ orgs.Config) (string, error) {
+		return l.Ref + " (approved — merge · CI passed) by me: Fix the flaky checkout e2e test\nfix-e2e → main, 3 files +42 −7, merge: clean", nil
+	}
+	prReview = func(context.Context, kanban.Link, string, string, orgs.Config) error { return nil }
+	prMerge = func(_ context.Context, l kanban.Link, _ string, _ orgs.Config) (string, error) { return l.Ref + " merged (3f2a9c1)", nil }
 	nagiosAlerts = func(context.Context, orgs.Config) ([]links.Alert, error) {
 		now := time.Now()
 		return []links.Alert{

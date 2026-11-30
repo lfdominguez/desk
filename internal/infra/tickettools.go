@@ -1,0 +1,115 @@
+package infra
+
+import (
+	"maps"
+	"slices"
+)
+
+// TicketTools are the ticket and pull request tools' names.
+var TicketTools = []string{"ticket_read", "ticket_move", "ticket_edit", "ticket_comment", "pr_read", "pr_comment", "pr_review", "pr_merge"}
+
+// TicketWrites are the tools that change a ticket or a pull request: Claude
+// Code asks the user before each (CardMCP and DeskMCP leave them out of the
+// allowed).
+var TicketWrites = []string{"ticket_move", "ticket_edit", "ticket_comment", "pr_comment", "pr_review", "pr_merge"}
+
+// ticketToolDefs let a Claude read and work any ticket of the
+// organization's trackers (Jira, Linear, GitHub and GitLab issues), not only
+// its card's, through the organization's accounts.
+var ticketToolDefs = []map[string]any{
+	{
+		"name": "ticket_read",
+		"description": "One ticket (a Jira or Linear issue, a GitHub or GitLab issue) by its URL or key: title, status, labels, " +
+			"description, and the statuses it can move to.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"ticket": ticketArg}, "required": []string{"ticket"}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "ticket_move",
+		"description": "Move a ticket to a status by its name (ticket_read lists where it can go; a GitHub or GitLab issue is open " +
+			"or closed), when the user asks. A card linked to it follows to that status's column. The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"ticket": ticketArg,
+			"status": map[string]any{"type": "string", "description": "The status's name, as the tracker spells it."}},
+			"required": []string{"ticket", "status"}},
+	},
+	{
+		"name":        "ticket_edit",
+		"description": "Change a ticket's title or description (or both), when the user asks. The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"ticket":      ticketArg,
+			"title":       map[string]any{"type": "string", "description": "The new title; leave out to keep it."},
+			"description": map[string]any{"type": "string", "description": "The new description, Markdown, whole; leave out to keep it."}},
+			"required": []string{"ticket"}},
+	},
+	{
+		"name":        "ticket_comment",
+		"description": "Add a comment (Markdown) to a ticket, when the user asks. The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"ticket": ticketArg,
+			"text":   map[string]any{"type": "string"}}, "required": []string{"ticket", "text"}},
+	},
+}
+
+var ticketArg = map[string]any{"type": "string", "description": "Its URL, or a Jira or Linear key (ABC-123)."}
+
+// prToolDefs work a pull request (GitHub) or merge request (GitLab) of the
+// organization's repositories, any of them, through its accounts.
+var prToolDefs = []map[string]any{
+	{
+		"name": "pr_read",
+		"description": "A GitHub pull request or GitLab merge request by its URL: title, author, branches, size, whether it can merge, " +
+			"its reviews and CI now, and its description.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"url": prArg}, "required": []string{"url"}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name":        "pr_comment",
+		"description": "Add a comment (Markdown) to a pull or merge request, when the user asks. The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"url": prArg, "text": map[string]any{"type": "string"}}, "required": []string{"url", "text"}},
+	},
+	{
+		"name": "pr_review",
+		"description": "Review a pull or merge request, when the user asks: approve, ask for changes, or comment, with body saying what " +
+			"(needed but to approve). GitLab approves; its changes and comments go as a comment. The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"url":     prArg,
+			"verdict": map[string]any{"type": "string", "enum": []string{"approve", "changes", "comment"}},
+			"body":    map[string]any{"type": "string", "description": "The review's text, Markdown."}},
+			"required": []string{"url", "verdict"}},
+	},
+	{
+		"name": "pr_merge",
+		"description": "Merge a pull or merge request, when the user asks: by merge (the default), squash or, on GitHub, rebase. " +
+			"Read it first (pr_read): it must be mergeable. The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"url":    prArg,
+			"method": map[string]any{"type": "string", "enum": []string{"merge", "squash", "rebase"}}},
+			"required": []string{"url"}},
+	},
+}
+
+var prArg = map[string]any{"type": "string", "description": "The pull or merge request's URL."}
+
+// withOrg is tools with an org argument, required: the desk Claude's, which
+// reach every organization's trackers.
+func withOrg(tools []map[string]any) []map[string]any {
+	var out []map[string]any
+	for _, t := range tools {
+		t = maps.Clone(t)
+		s := maps.Clone(t["inputSchema"].(map[string]any))
+		props := maps.Clone(s["properties"].(map[string]any))
+		props["org"] = map[string]any{"type": "string", "description": "The organization whose accounts reach the ticket."}
+		s["properties"], s["required"] = props, append([]string{"org"}, s["required"].([]string)...)
+		t["inputSchema"] = s
+		out = append(out, t)
+	}
+	return out
+}
+
+func init() {
+	cardTools = slices.Concat(cardTools, ticketToolDefs, prToolDefs)
+	deskTools = slices.Concat(deskTools, withOrg(slices.Concat(ticketToolDefs, prToolDefs)))
+}

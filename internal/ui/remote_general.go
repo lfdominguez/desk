@@ -754,6 +754,7 @@ func (u *ui) gnMirror(arg string) string {
 const gnPrompt = `You are desk's own Claude, in the user's Telegram chat with desk (Desk Control's General chat).
 desk is the user's work manager: a Kanban board of cards (keys DESK-n), each a Claude Code session in an organization's folder.
 Answer from the board through your tools: cards, card_read, digest. Make a card (card_create) or message one (card_message) only when the user asks.
+The organizations' tickets (Jira, Linear, GitHub and GitLab issues) are yours to read and, when the user asks, work: ticket_read, ticket_move, ticket_edit, ticket_comment, each with the organization whose accounts reach it. Pull and merge requests (GitHub, GitLab) too: pr_read, pr_comment, pr_review, pr_merge. The user approves each change in the chat before desk makes it.
 You don't write code or run commands yourself: that is the cards' work.
 Your answers are read on a phone: short, Markdown, card keys in backticks.`
 
@@ -823,8 +824,24 @@ func (u *ui) gnEvent(p session, e claude.Event) {
 		if t := strings.TrimSpace(e.Text); t != "" && e.Parent == "" {
 			ph.gnSaid = append(ph.gnSaid, t)
 		}
-	case claude.KindAsk: // its tools are allowed; anything else is refused
-		p.Respond(e.Ask.ID, false, nil, "The desk Claude only uses its board tools.")
+	case claude.KindAsk: // its tools are allowed but the ticket writes, which the user answers here; anything else is refused
+		line := ticketAsk(e.Ask)
+		if line == "" {
+			p.Respond(e.Ask.ID, false, nil, "The desk Claude only uses its board tools.")
+			break
+		}
+		id, in := e.Ask.ID, e.Ask.Input
+		answer := func(allow bool, said string) func() string {
+			return func() string {
+				if ph.gnProc != p {
+					return "The desk Claude has restarted since"
+				}
+				p.Respond(id, allow, in, "The user denied it.")
+				return said
+			}
+		}
+		u.gnPostIn(ph.gnThread, "🔐 "+tgfmt.Escape(line), [][]tgbot.Button{{u.gnButton("Allow", "success", answer(true, "Allowed")),
+			u.gnButton("Deny", "danger", answer(false, "Denied"))}}, "")
 	case claude.KindResult:
 		said := strings.Join(ph.gnSaid, "\n\n")
 		ph.gnSaid = nil
@@ -869,6 +886,18 @@ func (u *ui) deskTool(name string, raw json.RawMessage) (string, bool) {
 		Start                                              bool
 	}
 	json.Unmarshal(raw, &a)
+	if slices.Contains(infra.TicketTools, name) {
+		org, err := onBoard(u, func() (string, error) {
+			if o, ok := u.gnOrg(a.Org); ok {
+				return o, nil
+			}
+			return "", fmt.Errorf("no organization %q; desk has %s", a.Org, strings.Join(u.orgList, ", "))
+		})
+		if err != nil {
+			return err.Error(), false
+		}
+		return u.ticketOp(org, name, raw)
+	}
 	key := strings.ToUpper(strings.TrimSpace(a.Key))
 	text, err := onBoard(u, func() (string, error) {
 		switch name {

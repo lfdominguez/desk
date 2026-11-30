@@ -71,6 +71,41 @@ Claude is told to look at `cards` before making a card, so the same work isn't m
 to make a card only when you agree. Cards of other organizations never show. The workspace Claude
 and an autopilot's Claude get `cards` and `card_read` only.
 
+## Any ticket
+
+Four tools work any ticket of the organization's trackers (Jira and Linear issues, GitHub and
+GitLab issues), not only the card's, through the organization's accounts. `ticket` takes the
+ticket's URL, or a Jira or Linear key.
+
+| Tool | Arguments | What it does |
+|---|---|---|
+| `ticket_read` | `ticket` | its title, status, labels and description (Jira, Linear, GitHub and GitLab), and the statuses it can move to |
+| `ticket_move` | `ticket`, `status` | moves it to a status by its name: a Jira transition, a Linear state, a GitHub or GitLab issue `open` or `closed`. A card linking it follows, as when you [change its status](/orgs/tickets/#change-its-status) in the Tickets view |
+| `ticket_edit` | `ticket`, `title`, `description` (one at least) | changes its title, its description (Markdown, made Jira's own format for Jira), or both |
+| `ticket_comment` | `ticket`, `text` | adds a comment, in Markdown |
+
+`ticket_read` is allowed without asking. The other three change a ticket in your tracker, so
+each asks you first, in the card's permission box, said as what it does: *Move ABC-123 to Done*,
+*Edit ABC-123: title "…"*, *Comment on ABC-123: "…"*. **Allow every** allows that tool for
+the card until desk quits. Unlike `ticket_status`, they need no workflow and reach tickets
+assigned to anyone.
+
+## Pull and merge requests
+
+Four more work any pull request (GitHub) or merge request (GitLab) of the organization's
+repositories, through its accounts. `url` is the request's URL.
+
+| Tool | Arguments | What it does |
+|---|---|---|
+| `pr_read` | `url` | its title, author, branches, size (files, lines added and removed), whether it can merge, its reviews and CI now, and its description |
+| `pr_comment` | `url`, `text` | adds a comment, in Markdown |
+| `pr_review` | `url`, `verdict`, `body` | reviews it: `approve`, `changes` (asks for changes) or `comment`, with `body` saying what (needed but to approve). GitLab approves; its changes and comments go as a comment |
+| `pr_merge` | `url`, `method` (optional) | merges it: `merge` (the default), `squash` or, on GitHub, `rebase`. The repository's rules still apply: one that needs approvals or passing checks refuses, and Claude says why |
+
+`pr_read` is allowed without asking. The other three ask you first, as the ticket tools do:
+*Merge https://github.com/acme-corp/api/pull/612 (squash)*, *Approve …*, *Ask for changes on …: "…"*,
+*Comment on …: "…"*. Bitbucket pull requests aren't covered yet.
+
 ## The workspace's tools
 
 Two more tools reach the card's [workspace](/sessions/workspace/). They don't read the

@@ -57,6 +57,21 @@ func (u *ui) cardTool(id, name string, raw json.RawMessage) (string, bool) {
 	if text, ok, done := u.wsTool(id, ws, name, raw); done {
 		return text, ok
 	}
+	if slices.Contains(infra.TicketTools, name) {
+		if ws {
+			return "no tool " + name, false
+		}
+		org, err := onBoard(u, func() (string, error) {
+			if c := u.b.Card(id); c != nil {
+				return c.Org, nil
+			}
+			return "", errors.New("the card is gone from the board")
+		})
+		if err != nil {
+			return err.Error(), false
+		}
+		return u.ticketOp(org, name, raw)
+	}
 	if name == "ask_lead" || name == "ticket_status" || name == "servers" || slices.Contains(infra.ServerTools, name) {
 		if ws {
 			return "no tool " + name, false

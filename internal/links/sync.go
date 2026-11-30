@@ -286,22 +286,11 @@ func Transition(ctx context.Context, l kanban.Link, status string, cfg orgs.Conf
 		if mine, err := ji.mine(ctx); err != nil || !mine {
 			return "", cmp.Or(err, fmt.Errorf("%s isn't assigned to the user: desk moves only their tickets", l.Ref))
 		}
-		ts, err := ji.transitions(ctx)
+		t, err := ji.to(ctx, status)
 		if err != nil {
 			return "", err
 		}
-		i := slices.IndexFunc(ts, func(t jiraTransition) bool { return strings.EqualFold(t.To.Name, status) })
-		if i < 0 {
-			var to []string
-			for _, t := range ts {
-				to = append(to, t.To.Name)
-			}
-			return "", fmt.Errorf("%s can't go from %s to %s; from %s it can go to: %s", l.Ref, ji.status.Name, status, ji.status.Name, strings.Join(to, ", "))
-		}
-		if err := ji.move(ctx, ts[i]); err != nil {
-			return "", err
-		}
-		return ts[i].To.Name, nil
+		return t.To.Name, ji.move(ctx, t)
 	case KindLinear:
 		a, ok := linearAcct(cfg, l)
 		if !ok {

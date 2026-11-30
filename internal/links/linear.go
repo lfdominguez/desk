@@ -392,22 +392,11 @@ func transitionLinear(ctx context.Context, l kanban.Link, status string, acct or
 	case !t.mine:
 		return "", fmt.Errorf("%s isn't assigned to the user: desk moves only their tickets", l.Ref)
 	}
-	states, err := t.states(ctx)
+	s, err := t.to(ctx, status)
 	if err != nil {
 		return "", err
 	}
-	i := slices.IndexFunc(states, func(s linearState) bool { return strings.EqualFold(s.Name, status) })
-	if i < 0 {
-		var names []string
-		for _, s := range states {
-			names = append(names, s.Name)
-		}
-		return "", fmt.Errorf("%s's team has no state %s; it has: %s", l.Ref, status, strings.Join(names, ", "))
-	}
-	if err := t.move(ctx, states[i]); err != nil {
-		return "", err
-	}
-	return states[i].Name, nil
+	return s.Name, t.move(ctx, s)
 }
 
 // linearStatuses is Statuses' lines for the account's teams: "ENG: Todo (unstarted), …".

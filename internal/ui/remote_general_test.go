@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -473,7 +474,31 @@ func TestGeneralClaude(t *testing.T) {
 	if fakes[0].replies[0] != "a1 deny The desk Claude only uses its board tools." {
 		t.Fatalf("ask: %v", fakes[0].replies)
 	}
+	for i, b := range []string{"Allow", "Deny"} { // a ticket write is the user's to answer, in the chat
+		id := fmt.Sprint("t", i)
+		n := len(posted(f))
+		on(claude.Event{Kind: claude.KindAsk, Ask: &claude.Request{ID: id, Tool: "mcp__desk__ticket_move", Input: json.RawMessage(`{"org":"Acme","ticket":"ABC-1","status":"Done"}`)}})
+		h.pumpUntil("ticket ask", func() bool { return len(posted(f)) > n })
+		if got := posted(f)[n]; got != `🔐 Move ABC\-1 \(Acme\) to Done` {
+			t.Fatalf("ticket ask: %q", got)
+		}
+		h.u.phoneUpdate(tgbot.Update{Callback: &tgbot.Callback{ID: "cb", Data: buttonData(t, f, b), From: tgbot.User{ID: 42}, Message: &tgbot.Message{ID: 80, Chat: tgbot.Chat{ID: 42, Type: "private"}}}})
+	}
+	if r := fakes[0].replies; len(r) != 3 || !strings.HasPrefix(r[1], "t0 allow {") || r[2] != "t1 deny The user denied it." {
+		t.Fatalf("ticket answers: %v", r)
+	}
 	n := len(posted(f))
+	on(claude.Event{Kind: claude.KindAsk, Ask: &claude.Request{ID: "t2", Tool: "mcp__desk__ticket_comment", Input: json.RawMessage(`{"org":"Acme","ticket":"ABC-1","text":"hi"}`)}})
+	h.pumpUntil("ticket ask", func() bool { return len(posted(f)) > n })
+	was := h.u.phone.gnProc
+	h.u.phone.gnProc = &fakeClaude{} // restarted before the press: its answer goes nowhere
+	h.u.phoneUpdate(tgbot.Update{Callback: &tgbot.Callback{ID: "cb", Data: buttonData(t, f, "Allow"), From: tgbot.User{ID: 42}, Message: &tgbot.Message{ID: 81, Chat: tgbot.Chat{ID: 42, Type: "private"}}}})
+	h.u.phone.gnProc = was
+	if len(fakes[0].replies) != 3 {
+		t.Fatalf("answered an old Claude: %v", fakes[0].replies)
+	}
+	fakes[0].replies = fakes[0].replies[:1]
+	n = len(posted(f))
 	on(claude.Event{Kind: claude.KindResult, Error: true, Text: "max turns"})
 	h.pumpUntil("answer", func() bool { return len(posted(f)) > n })
 	if got := posted(f)[n]; got != "Nothing is blocked.\n\nError\\: max turns" {

@@ -91,6 +91,24 @@ func TestDemo(t *testing.T) {
 	if d, _ := describe(context.Background(), kanban.Link{Ref: "ABC-123"}, orgs.Config{}); !strings.HasPrefix(d, "ABC-123: ") {
 		t.Fatal(d)
 	}
+	if now, to, _ := ticketMoves(context.Background(), kanban.Link{}, orgs.Config{}); now != "To Do" || len(to) != 3 {
+		t.Fatal(now, to)
+	}
+	for s, cat := range map[string]string{"Done": "done", "To Do": "new", "In Review": "indeterminate"} {
+		if now, c, _ := ticketMove(context.Background(), kanban.Link{}, s, orgs.Config{}); now != s || c != cat {
+			t.Fatal(now, c)
+		}
+	}
+	pr := kanban.Link{Ref: "PR #604"}
+	if s, _ := prRead(context.Background(), pr, orgs.Config{}); !strings.HasPrefix(s, "PR #604 (approved") {
+		t.Fatal(s)
+	}
+	if s, _ := prMerge(context.Background(), pr, "", orgs.Config{}); s != "PR #604 merged (3f2a9c1)" || prReview(context.Background(), pr, "approve", "", orgs.Config{}) != nil {
+		t.Fatal(s)
+	}
+	if ticketEdit(context.Background(), kanban.Link{}, "t", "", orgs.Config{}) != nil || ticketComment(context.Background(), kanban.Link{}, "c", orgs.Config{}) != nil {
+		t.Fatal("the demo's ticket writes fail")
+	}
 	if l, _ := createTicket(context.Background(), orgs.Config{}, "x", ""); l.Ref != "ABC-152" {
 		t.Fatal(l)
 	}

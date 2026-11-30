@@ -22,6 +22,7 @@ const (
 	KindLinear       = "linear"
 	KindBitbucketPR  = "bitbucket-pr"
 	KindGitLabMR     = "gitlab-mr"
+	KindGitLabIssue  = "gitlab-issue"
 	KindGitHubCommit = "github-commit"
 	KindGitLabCommit = "gitlab-commit"
 	KindURL          = "url"
@@ -77,6 +78,8 @@ func Parse(s string, cfg orgs.Config) (kanban.Link, bool) {
 		l.Kind, l.Ref = KindLinear, lkey
 	case host == "bitbucket.org" && len(p) >= 4 && p[2] == "pull-requests":
 		l.Kind, l.Ref = KindBitbucketPR, "PR #"+p[3]
+	case slices.Index(p, "-") > 0 && slices.Index(p, "issues") == slices.Index(p, "-")+1 && len(p) > slices.Index(p, "issues")+1:
+		l.Kind, l.Ref = KindGitLabIssue, "#"+p[slices.Index(p, "issues")+1]
 	case slices.Contains(p, "merge_requests") && slices.Index(p, "-") >= 0:
 		if i := slices.Index(p, "merge_requests"); i+1 < len(p) {
 			l.Kind, l.Ref = KindGitLabMR, "MR !"+p[i+1]
@@ -185,6 +188,12 @@ func check(ctx context.Context, l kanban.Link, cfg orgs.Config) (state, tone str
 		return checkBitbucket(ctx, p, cfg)
 	case KindGitLabMR:
 		return checkGitLab(ctx, u, p, cfg)
+	case KindGitLabIssue:
+		is, err := openIssue(ctx, l, cfg)
+		if err != nil || is.state != "closed" {
+			return is.state, ToneWait, err
+		}
+		return "closed", ToneDone, nil
 	}
 	return "", "", nil
 }

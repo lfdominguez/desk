@@ -238,7 +238,8 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   many at once with one undo. The box in the toolbar archives every Done card.
 - **My tickets**: under each organization with a Jira, Linear, GitHub or GitLab account, **Tickets** lists
   the open issues assigned to you there, by project. Click one to open its card, or to make one
-  linked to it. Check several for an **autopilot**: a card each, run by one Claude (Supervised or
+  linked to it; click its status to move it to another (Jira's transitions, Linear's states, a GitHub
+  or GitLab issue open or closed) without a card, and a card linking it follows. Check several for an **autopilot**: a card each, run by one Claude (Supervised or
   Autopilot level, how many at once, what it may change outside without asking, a budget for the
   group) whose cards ask it
   instead of you; its card lists them and is the only one that notifies.
@@ -285,7 +286,8 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   The bot's private chat is the General chat: `/board`, `/inbox`, `/find`, `/card DESK-12`,
   `/new @Acme fix the login !high`, `/tickets`, `/alerts`, `/ci`, `/digest week`, `/company`, `/usage`, `/drawings`, `/review DESK-12`, `/canvas DESK-12`, `/widget` (the board as a live HTML widget), `/always`,
   `/mirror Acme summary`; anything else goes to the desk Claude, which reads the whole board and
-  makes or messages cards when you ask (never edits files or runs commands; `/stop` stops its turn,
+  makes or messages cards when you ask, reads, moves, edits and comments on any organization's
+  tickets, and reads, comments on, reviews and merges its pull and merge requests, each change with Allow / Deny in the chat (never edits files or runs commands; `/stop` stops its turn,
   `/forget` starts it afresh). With topics on for the bot (BotFather), the private chat gets its own
   Board, Inbox, Digest and Settings topics. An organization with
   servers also gets an Infra topic (pinned with General at the top, by your account): its infra sessions and what each terminal runs, its infra
@@ -297,6 +299,9 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   workflow tools; Claude falls back to them when one of the workflow's fails. `add_project` and
   `ask_workspace` reach the card's workspace. `cards` and `card_read` show the org's board, and
   `card_create` and `ticket_create` add a card or the card's ticket, answering with its key.
+  `ticket_read`, `ticket_move`, `ticket_edit` and `ticket_comment` read and work any ticket of the
+  org's trackers (Jira, Linear, GitHub and GitLab issues), and `pr_read`, `pr_comment`, `pr_review`
+  and `pr_merge` its pull and merge requests (GitHub, GitLab), each change allowed by you first.
   `servers`, `add_server`, `edit_server` and
   `remove_server` read and change the org's servers file (a server's address, user, port, key,
   group, any ssh option), each change shown to you as a diff to allow first; they come only to
