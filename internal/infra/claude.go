@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -45,6 +46,7 @@ type claudeMsg struct {
 	text  string // assistant text; empty with done=true means turn finished
 	tool  string // a tool call Claude made ("run: uptime")
 	steps []step // its piece-by-piece explanation
+	quiet bool   // the tool call is one of quietTools: kept, not shown in the chat
 	done  bool
 	err   error
 	// commands Claude Code's permission classifier blocked this turn
@@ -67,6 +69,15 @@ type blockedCall struct {
 
 // systemPrompt is for a session opened on host, or with host "" for the
 // org-wide session that starts with no terminal.
+// orgInstructions is the organization's own instructions for its infra
+// Claudes, after desk's prompt; "" without any.
+func orgInstructions(s string) string {
+	if s = strings.TrimSpace(s); s == "" {
+		return ""
+	}
+	return "\n\nThe organization's own instructions for its infrastructure (from its desk.toml, [servers] instructions). Follow them; where they conflict with the rules above on approvals and safety, those rules win:\n" + s
+}
+
 func systemPrompt(org, host, sources string) string {
 	extra := ""
 	if sources != "" {
@@ -136,6 +147,12 @@ their prompt without running it. Use other fence languages for anything that is 
 }
 
 // toolLine is how a tool call shows in the chat.
+// quietTools are the tool calls the chat doesn't show: a command shows in
+// its pane as it runs, and a file's read or change is the file panel's and
+// the approval's, so their lines would only crowd Claude's answers. They are
+// still kept (the session report lists them) and audited.
+var quietTools = []string{"run", "send_keys", "file_read", "file_edit", "file_write"}
+
 func toolLine(name, effect, cmd, keys, host string, pane int) string {
 	where := ""
 	if pane != 0 {
@@ -226,7 +243,7 @@ func StartClaude(dir, host string, send func(claudeMsg), tab *Tab) (*Claude, err
 			"mcp__desk__file_read,mcp__desk__file_edit,mcp__desk__file_write,mcp__desk__add_host,"+
 			"mcp__desk__servers,mcp__desk__add_server,mcp__desk__edit_server,mcp__desk__remove_server,"+
 			"mcp__desk__drawings,mcp__desk__drawing_read,mcp__desk__drawing_edit,mcp__desk__drawing_suggest",
-		"--append-system-prompt", systemPrompt(tab.org, host, org.describe())+claude.AboutUser(deskorgs.AboutMe(deskorgs.Root(), tab.org)))...)
+		"--append-system-prompt", systemPrompt(tab.org, host, org.describe())+orgInstructions(org.Instructions)+claude.AboutUser(deskorgs.AboutMe(deskorgs.Root(), tab.org)))...)
 	if err != nil {
 		return fail(err)
 	}
@@ -312,7 +329,7 @@ func StartClaude(dir, host string, send func(claudeMsg), tab *Tab) (*Claude, err
 						send(claudeMsg{tab: tab, text: c.Text})
 					case c.Type == "tool_use":
 						if t := toolLine(c.Name, c.Input.Effect, c.Input.Command+c.Input.Ask+c.Input.Note+c.Input.Path, c.Input.Keys, c.Input.Host+c.Input.Name, c.Input.Pane); t != "" {
-							send(claudeMsg{tab: tab, tool: t, steps: c.Input.Explain})
+							send(claudeMsg{tab: tab, tool: t, steps: c.Input.Explain, quiet: slices.Contains(quietTools, strings.TrimPrefix(c.Name, "mcp__desk__"))})
 						}
 					}
 				}

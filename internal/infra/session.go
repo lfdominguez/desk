@@ -46,6 +46,7 @@ type savedPane struct {
 type savedChat struct {
 	Who, Text string
 	Steps     []step `json:",omitempty"`
+	Quiet     bool   `json:",omitempty"`
 }
 
 const restoredNote = "— restored from "
@@ -104,7 +105,7 @@ func (m *model) saveSession() {
 			chat = chat[len(chat)-keptChat:]
 		}
 		for _, e := range chat {
-			st.Chat = append(st.Chat, savedChat{Who: e.who, Text: e.text, Steps: e.steps})
+			st.Chat = append(st.Chat, savedChat{Who: e.who, Text: e.text, Steps: e.steps, Quiet: e.quiet})
 		}
 		ss.Tabs = append(ss.Tabs, st)
 	}
@@ -163,7 +164,7 @@ func (m *model) restore() {
 			if c.Who == "note" && strings.HasPrefix(c.Text, restoredNote) {
 				continue // one restore note, not one per restart
 			}
-			t.chat = append(t.chat, &chatEntry{who: c.Who, text: c.Text, steps: c.Steps})
+			t.chat = append(t.chat, &chatEntry{who: c.Who, text: c.Text, steps: c.Steps, quiet: c.Quiet})
 		}
 		if len(t.chat) > 0 {
 			t.chat = append(t.chat, &chatEntry{who: "note", text: restoredNote + ss.Saved.Format("Jan 2 15:04") + "; new shells, Claude remembers the conversation —"})

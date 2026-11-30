@@ -221,6 +221,17 @@ func TestSystemPromptA(t *testing.T) {
 	}
 }
 
+// TestOrgInstructionsA: the organization's own instructions come after
+// desk's prompt; none, nothing.
+func TestOrgInstructionsA(t *testing.T) {
+	if orgInstructions(" \n ") != "" || !strings.HasSuffix(orgInstructions(" Never restart db-1.\n"), "those rules win:\nNever restart db-1.") {
+		t.Errorf("%q", orgInstructions(" Never restart db-1.\n"))
+	}
+	if o := fromDesk(deskorgs.Config{Servers: deskorgs.Servers{Instructions: "Use sudo -i."}}); o.Instructions != "Use sudo -i." {
+		t.Errorf("from desk.toml: %+v", o)
+	}
+}
+
 func TestBuildPromptA(t *testing.T) {
 	var lines []string
 	for i := 1; i <= 250; i++ {
@@ -283,7 +294,7 @@ exit 3
 	t.Setenv("DESK_INFRA_DEBUG", dbg)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	deskorgs.SaveMe("I write Go.") // the infra Claude is told who the user is
-	tab := &Tab{org: "Acme", model: "sonnet", session: "s0", orgCfg: &orgConfig{Nagios: []SourceCfg{{Name: "n1"}}}}
+	tab := &Tab{org: "Acme", model: "sonnet", session: "s0", orgCfg: &orgConfig{Nagios: []SourceCfg{{Name: "n1"}}, Instructions: "  Deploys go through the deploy user.\n"}}
 	ch := make(chan claudeMsg, 32)
 	c, err := StartClaude(t.TempDir(), "web1", func(m claudeMsg) { ch <- m }, tab)
 	if err != nil {
@@ -308,7 +319,7 @@ done:
 	if got[0].session != "sess-9" || got[1].compacted != [2]int{5000, 800} || got[2].ctx != 60 || got[3].text != "hello" {
 		t.Errorf("init/compact/usage/text: %+v", got[:4])
 	}
-	if got[4].tool != "read · pane 2 · uptime" || len(got[4].steps) != 1 || got[4].steps[0].Does != "load" {
+	if got[4].tool != "read · pane 2 · uptime" || len(got[4].steps) != 1 || got[4].steps[0].Does != "load" || !got[4].quiet {
 		t.Errorf("tool: %+v", got[4])
 	}
 	if got[5].text != "no usage" || got[5].ctx != 0 {
@@ -328,7 +339,7 @@ done:
 	}
 	b, _ := os.ReadFile(args)
 	a := string(b)
-	for _, want := range []string{"-p\n--model\nsonnet\n--resume\ns0\n", "--permission-mode\nauto", `"nagios"`, "Nagios (nagios): n1", `host "web1"`, "I write Go."} {
+	for _, want := range []string{"-p\n--model\nsonnet\n--resume\ns0\n", "--permission-mode\nauto", `"nagios"`, "Nagios (nagios): n1", `host "web1"`, "I write Go.", "[servers] instructions). Follow them; where they conflict with the rules above on approvals and safety, those rules win:\nDeploys go through the deploy user."} {
 		if !strings.Contains(a, want) {
 			t.Errorf("args miss %q:\n%s", want, a)
 		}

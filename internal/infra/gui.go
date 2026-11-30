@@ -287,6 +287,9 @@ func (d *driver) snapshot(m *model) *guiState {
 			gt.Panes = append(gt.Panes, gp)
 		}
 		for _, e := range t.chat {
+			if e.quiet {
+				continue
+			}
 			gt.Chat = append(gt.Chat, guiChat{e.who, e.text, e.ctx, e.screen, e.steps})
 		}
 		if t.term != nil {

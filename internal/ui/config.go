@@ -146,7 +146,7 @@ type cfgDialog struct {
 	raw     map[string]any // the file; tables desk doesn't edit are kept
 	entries []*cfgEntry
 	langs   *cfgEntry // cfgFolders only: the languages ("card", "chat"), saved with the folders
-	opts    *cfgEntry // an org page only: its top-level switches (on["keep_login"]: clear_login = false)
+	opts    *cfgEntry // an org page only: its top-level switches (on["keep_login"]: clear_login = false) and the infra Claude's instructions (ed("infra"): [servers] instructions)
 	models  *cfgEntry // an org page only: its Models part (config_models.go)
 	wf      *cfgEntry // an org page only: its Ticket workflow (config_workflow.go)
 	wfBusy  bool      // Learn runs
@@ -433,8 +433,11 @@ func (u *ui) loadOrg(d *cfgDialog) {
 		d.err, d.broken, raw = firstLine(err.Error())+" — fix it by hand", true, map[string]any{}
 	}
 	d.raw = raw
-	d.opts = &cfgEntry{kind: "opts", eds: map[string]*widget.Editor{}, src: map[string]int{}, on: map[string]bool{}}
+	d.opts = &cfgEntry{kind: "opts", eds: map[string]*widget.Editor{"infra": {}}, src: map[string]int{}, on: map[string]bool{}}
 	d.opts.on["keep_login"] = raw["clear_login"] == false
+	srv, _ := raw["servers"].(map[string]any)
+	infra, _ := srv["instructions"].(string)
+	d.opts.ed("infra").SetText(infra)
 	d.opts.old, d.opts.base = true, d.opts.snap()
 	d.models = loadModels(raw)
 	d.wf = loadWorkflow(raw, u.boardColumns())
@@ -557,6 +560,15 @@ func (u *ui) saveOrg(d *cfgDialog) bool {
 	delete(out, "clear_login") // the switch's: written only when it keeps the login output
 	if d.opts.on["keep_login"] {
 		out["clear_login"] = false
+	}
+	if d.opts.edited() { // [servers] instructions, the other [servers] keys kept
+		srv, _ := out["servers"].(map[string]any)
+		srv = maps.Clone(srv)
+		if srv == nil {
+			srv = map[string]any{}
+		}
+		set(srv, "instructions", d.opts.text("infra"))
+		set(out, "servers", srv)
 	}
 	if !d.saveModels(out) || !u.saveWorkflow(d, out) {
 		return false

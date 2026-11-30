@@ -21,6 +21,15 @@ day). A release's section here is its notes on GitHub. The format follows
   request of the organization, for every card's Claude and the desk Claude, each change allowed by
   you first.
 - GitLab issue links are recognized on cards, with their open or closed state.
+- **Instructions for the infra Claude**: Settings → an organization → Servers has a field for what
+  every infra Claude of the organization is told on top of desk's own rules (how its servers are
+  run, what never to touch), kept as `[servers] instructions` in its desk.toml.
+
+### Changed
+
+- The infra Claude's conversation no longer lists the commands it runs or the files it reads and
+  writes: commands show in their pane and file changes in their approval, so the conversation keeps
+  to what you and Claude say. The session report and the audit log still have every call.
 
 ## [2026.11.29] - 2026-11-29
 

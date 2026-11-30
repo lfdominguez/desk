@@ -561,7 +561,7 @@ func TestSaveSessionKeepsC(t *testing.T) {
 	dropped.emu.WriteString("a failed retry")
 	tab := &Tab{org: "Acme", name: "web1", panes: []*Pane{{id: 1, term: dropped, name: "web1", lost: time.Now(), kept: paneState{Text: "before the drop"}}}}
 	for i := range keptChat + 5 {
-		tab.chat = append(tab.chat, &chatEntry{who: "you", text: fmt.Sprint(i)})
+		tab.chat = append(tab.chat, &chatEntry{who: "you", text: fmt.Sprint(i), quiet: i == keptChat+4})
 	}
 	fwd := portFwd{host: "web1", dir: "/d", name: "web1", kind: "L", spec: "8080:localhost:80"}
 	m := &model{restored: true, tabs: []*Tab{tab}, forwards: []portFwd{fwd}}
@@ -576,7 +576,7 @@ func TestSaveSessionKeepsC(t *testing.T) {
 		t.Errorf("forwards: %+v", ss.Forwards)
 	}
 	st := ss.Tabs[0]
-	if st.Panes[0].State.Text != "before the drop" || len(st.Chat) != keptChat || st.Chat[0].Text != "5" {
+	if st.Panes[0].State.Text != "before the drop" || len(st.Chat) != keptChat || st.Chat[0].Text != "5" || !st.Chat[keptChat-1].Quiet || st.Chat[0].Quiet {
 		t.Errorf("pane %q, %d chat from %q", st.Panes[0].State.Text, len(st.Chat), st.Chat[0].Text)
 	}
 }
@@ -602,7 +602,7 @@ func TestRestoreSessionC(t *testing.T) {
 	saved := time.Date(2026, 1, 2, 15, 4, 0, 0, time.Local)
 	ss := savedSession{Saved: saved, Active: 9, Forwards: []savedFwd{{"web1", dir, "web1", "L", "8080:localhost:80"}},
 		Tabs: []savedTab{
-			{Org: "Acme", Dir: dir, Name: "web1", Chat: []savedChat{{Who: "note", Text: restoredNote + "Jan 1 10:00 —"}, {Who: "you", Text: "uptime?"}},
+			{Org: "Acme", Dir: dir, Name: "web1", Chat: []savedChat{{Who: "note", Text: restoredNote + "Jan 1 10:00 —"}, {Who: "you", Text: "uptime?"}, {Who: "tool", Text: "read · uptime", Quiet: true}},
 				Panes: []savedPane{{Host: "web1", Dir: dir, Label: "web1", State: paneState{Text: "$ uptime\nup 3 days\n\n── restored from Jan 1 10:00 ──"}}}},
 			{Org: "Acme", Dir: dir, Name: "web2", Panes: []savedPane{{Host: "web2", Dir: dir, Label: "web2"}}},
 		}}
@@ -621,7 +621,7 @@ func TestRestoreSessionC(t *testing.T) {
 		t.Fatalf("restored: %d tabs, active %d, forwards %v", len(m.tabs), m.active(), m.forwards)
 	}
 	t1 := m.tabs[0]
-	if len(t1.chat) != 2 || t1.chat[0].text != "uptime?" || !strings.HasPrefix(t1.chat[1].text, restoredNote+"Jan 2 15:04") {
+	if len(t1.chat) != 3 || t1.chat[0].text != "uptime?" || !t1.chat[1].quiet || !strings.HasPrefix(t1.chat[2].text, restoredNote+"Jan 2 15:04") {
 		t.Errorf("one restore note: %+v %+v", t1.chat[0], t1.chat[len(t1.chat)-1])
 	}
 	if len(t1.panes) != 1 || t1.panes[0].term.Host != "web1" {

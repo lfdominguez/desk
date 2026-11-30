@@ -202,6 +202,10 @@ type Schedule struct {
 // file the organization has no servers.
 type Servers struct {
 	File string `toml:"file"`
+	// Instructions are what every infra Claude of the organization is told
+	// on top of desk's own prompt: how its servers are run, what to check
+	// first, what never to touch.
+	Instructions string `toml:"instructions"`
 }
 
 type Bitbucket struct {

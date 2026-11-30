@@ -242,6 +242,7 @@ A Prometheus-compatible server the infra Claude can query.
 | Key | Type | Default | What it does |
 |---|---|---|---|
 | `file` | string | `.desk/ssh_config` | The organization's servers file, relative to the organization's folder (`~/` works). See [The servers file](/servers/servers-file/). |
+| `instructions` | string | | What every infra Claude of the organization is told, after desk's own prompt: how its servers are run, what to check first, what never to touch. Settings → Servers edits it. See [Its folder](/servers/infra-claude/#its-folder). |
 
 ## [approvals]
 

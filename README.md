@@ -621,7 +621,8 @@ Match all
   (ssh_config text or `name user@host:port` lines) in `<Org>/.desk/servers-dynamic.conf`
   (on Windows it runs through `cmd /C`: a `.bat`, `.cmd` or `.exe`).
 - Every tab of the org works in `<Org>/.desk/infra/`: its Claude's cwd, with `runbooks/` and its
-  `CLAUDE.md` (an older `<Org>/Infra-Claude/` moves there once). The servers file is the only
+  `CLAUDE.md` (an older `<Org>/Infra-Claude/` moves there once). `[servers] instructions` in
+  desk.toml (Settings → Servers) goes into every infra Claude's prompt as well. The servers file is the only
   source of servers: the old `Infra-Claude/<group>/` folders are no longer read.
 
 </details>

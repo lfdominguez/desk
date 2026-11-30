@@ -29,8 +29,11 @@ gets you there) and press **↵**. <kbd>Shift</kbd>+<kbd>Enter</kbd> or **⌥↵
 - **Compact** and **Clear**, next to the **Context** meter in the panel's header, shorten or
   empty Claude's conversation. The palette has them too.
 
-Each command it runs shows in the conversation as a line with its effect (`read` or `write`) and
-the command, and as a block in the pane, marked **Claude**.
+The conversation keeps to what you and Claude say. A command it runs shows as a block in the pane,
+marked **Claude**, not as a line in the conversation; a file it reads or changes doesn't show there
+either (a change asks you first, with its diff: see [Files](#files)). Its other steps, like opening a
+pane, saving a note or messaging a card, show as a line each. Every call still goes in the
+[audit log](#the-audit-log) and the session's [report](#reports).
 
 <figure class="cut">
 
@@ -187,6 +190,11 @@ from an older desk moves there by itself the first time.
 
 - **`CLAUDE.md`** there is read by Claude Code as usual: put what every infra Claude of the
   organization should know (who owns what, maintenance windows, what never to touch).
+- Or write it in **Settings → \<Org\> → Servers**, under **Instructions for the infra Claude**
+  (`[servers] instructions` in its `desk.toml`): it goes into every infra Claude's own prompt,
+  after desk's rules, which win where they conflict on approvals and safety. A session started
+  after you save gets it; one already open keeps what it started with until **Clear** or a
+  restart of its Claude.
 - **`runbooks/`** holds the organization's runbooks.
 
 ### Runbooks

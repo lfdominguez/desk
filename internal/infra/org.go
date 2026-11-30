@@ -62,6 +62,9 @@ type orgConfig struct {
 	// integration's clear (term.go's keepLogin); unset means clear.
 	ClearLogin *bool
 	Schedule   deskorgs.Schedule
+	// Instructions: desk.toml's [servers] instructions, the organization's
+	// own words for its infra Claudes (orgInstructions).
+	Instructions string
 
 	mu     sync.Mutex
 	vaults map[string]vault
@@ -175,7 +178,7 @@ func loadOrg(dir string) (*orgConfig, error) {
 
 // fromDesk is the Org desk.toml describes.
 func fromDesk(c deskorgs.Config) *orgConfig {
-	o := &orgConfig{Record: c.Record, ClearLogin: c.ClearLogin, Approvals: c.Approvals, Schedule: c.Schedule}
+	o := &orgConfig{Record: c.Record, ClearLogin: c.ClearLogin, Approvals: c.Approvals, Schedule: c.Schedule, Instructions: c.Servers.Instructions}
 	for _, v := range c.Vaults {
 		o.Vaults = append(o.Vaults, VaultCfg{Name: v.Name, Type: v.Kind, URL: v.URL, Insecure: v.Insecure, Mount: v.Mount, TokenEnv: v.TokenEnv, desk: v})
 	}

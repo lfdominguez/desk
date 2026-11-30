@@ -377,7 +377,7 @@ func TestGMSnapshot(t *testing.T) {
 	other, _ := gmTerm(t, "db1", 40, 6)
 	tb := &Tab{org: "Acme", group: "web", dir: "/d", account: "work", name: "web1", suggest: "uptime", orgOnly: false, busy: true,
 		pinScreen: true, broadcast: true, model: "opus", compacting: true, ctxTokens: 10, ctxWindow: 100, term: term,
-		pinned: map[int]bool{1: true}, chat: []*chatEntry{{who: "you", text: "hi", ctx: []int{1}, screen: true, steps: []step{{"ls", "lists"}}}},
+		pinned: map[int]bool{1: true}, chat: []*chatEntry{{who: "tool", text: "read · ls", quiet: true}, {who: "you", text: "hi", ctx: []int{1}, screen: true, steps: []step{{"ls", "lists"}}}},
 		panes:   []*Pane{{id: 1, term: term, name: "web1", addr: "10.0.0.1", dir: "/d", password: &SecretRef{}}, {id: 2, term: other, name: "db1", claude: true}},
 		pending: []*approval{{cmd: "rm x", reason: "r", why: "w", keys: true, secret: true, blocked: true, pane: 2, explain: []step{{"rm", "removes"}}}}}
 	tb2 := &Tab{org: "Globex", name: "g", pinned: map[int]bool{}}

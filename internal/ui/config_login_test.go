@@ -47,3 +47,45 @@ func TestConfigKeepLogin(t *testing.T) {
 		}
 	}
 }
+
+// TestConfigInfraInstructions: the Servers part's instructions for the infra
+// Claude read and write [servers] instructions, keeping its other keys; an
+// emptied field drops the key, and the table once nothing is left.
+func TestConfigInfraInstructions(t *testing.T) {
+	h := newHarness(t)
+	h.orgToml("Acme", "record = false\n\n[servers]\nfile = \"hosts\"\ninstructions = \"Use sudo -i.\"\n")
+	h.u.openConfig("Acme")
+	h.u.cfg.set.sub["Acme"] = "servers"
+	h.frame()
+	ed := h.u.cfg.opts.ed("infra")
+	if ed.Text() != "Use sudo -i." || h.u.cfg.changes() != 0 {
+		t.Fatalf("read %q, %d changes", ed.Text(), h.u.cfg.changes())
+	}
+	ed.SetText("Never restart db-1.\nLogs are in journald.")
+	h.frame()
+	if h.u.cfg.changes() != 1 {
+		t.Fatalf("%d changes", h.u.cfg.changes())
+	}
+	h.u.saveConfig()
+	c, err := orgs.Load(h.u.root, "Acme")
+	if err != nil || c.Servers.Instructions != "Never restart db-1.\nLogs are in journald." || c.Servers.File != "hosts" || c.Record == nil {
+		t.Fatalf("saved %+v %v", c.Servers, err)
+	}
+	h.u.openConfig("Acme")
+	h.u.cfg.set.sub["Acme"] = "servers"
+	h.frame()
+	h.u.cfg.opts.ed("infra").SetText("")
+	h.u.saveConfig()
+	if c, _ := orgs.Load(h.u.root, "Acme"); c.Servers.Instructions != "" || c.Servers.File != "hosts" {
+		t.Fatalf("emptied %+v", c.Servers)
+	}
+	h.orgToml("Acme", "[servers]\ninstructions = \"x\"\n")
+	h.u.openConfig("Acme")
+	h.u.cfg.set.sub["Acme"] = "servers"
+	h.frame()
+	h.u.cfg.opts.ed("infra").SetText("")
+	h.u.saveConfig()
+	if b, _ := os.ReadFile(orgs.File(h.u.root, "Acme")); strings.Contains(string(b), "servers") {
+		t.Fatalf("an empty [servers] kept:\n%s", b)
+	}
+}

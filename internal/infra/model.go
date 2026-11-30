@@ -43,6 +43,7 @@ type chatEntry struct {
 	ctx       []int  // blocks sent with a question
 	screen    bool   // a screen snapshot went with it
 	steps     []step // tool calls: what each piece of the command does
+	quiet     bool   // a tool call of quietTools: kept for the report, left out of the chat shown
 	lines     int
 	md        string // rendered markdown cache
 	mdW       int
@@ -722,7 +723,7 @@ func (m model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			t.compacting = false
 		}
 		if msg.tool != "" {
-			t.chat = append(t.chat, &chatEntry{who: "tool", text: msg.tool, steps: msg.steps})
+			t.chat = append(t.chat, &chatEntry{who: "tool", text: msg.tool, steps: msg.steps, quiet: msg.quiet})
 		}
 		for _, b := range msg.blocked {
 			if b.ToolName != "mcp__desk__run" || b.ToolInput.Command == "" {

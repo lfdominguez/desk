@@ -81,8 +81,19 @@ func (u *ui) cfgServers(gtx layout.Context) layout.Dimensions {
 		layout.Rigid(kit.VGap(4)),
 		layout.Rigid(k.Lbl(hint, 12, kit.CText3, kit.Sans)),
 		layout.Rigid(kit.VGap(8)),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return kit.Wrap(gtx, 6, row) }))
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return kit.Wrap(gtx, 6, row) }),
+		layout.Rigid(kit.VGap(18)),
+		layout.Rigid(k.Caption("Instructions for the infra Claude")),
+		layout.Rigid(kit.VGap(4)),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return k.Label(gtx, "What every infra Claude of this organization is told, on top of desk's own rules: how its servers are run, what to check first, what never to touch. A session started after Save gets it.", 12, kit.CText3, kit.Sans, 0)
+		}),
+		layout.Rigid(kit.VGap(10)),
+		layout.Rigid(k.Field(d.opts.ed("infra"), infraHint, 80)))
 }
+
+// infraHint is what the infra Claude's instructions field asks for.
+const infraHint = "e.g. Services run under systemd; logs are in journald. Deploys go through the deploy user, never root. Ask before restarting anything on db-*."
 
 // asbruHint is the line under the Servers part: what an import brings, or,
 // with the picker open, what to pick.
