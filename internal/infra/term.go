@@ -57,6 +57,8 @@ type Term struct {
 	typed      bool   // Claude wrote the current prompt line
 	byClaude   bool   // Claude typed into the current prompt
 	injected   bool
+	nested     bool    // the integration went into the shell the open block's command started (nested.go)
+	mute       *muting // that shell's output held until its first marked prompt
 	reached    bool       // the server asked something (password, host key): it answered
 	up         bool       // the SSH session started: authenticated, the shell running
 	err        error      // why the SSH connection couldn't be made
@@ -284,6 +286,9 @@ func startTerm(host string, p proc, w, h int, notify func(), prelude paneState) 
 					data = data[i+len(replayMark):]
 				}
 			}
+			if t.mute != nil {
+				data = t.muted(data)
+			}
 			t.emu.Write(data)
 			t.ver.Add(1)
 			if t.rec != nil {
@@ -315,6 +320,7 @@ func (t *Term) Input(b []byte) {
 // never lands in a password or host-key prompt. Caller holds mu.
 func (t *Term) maybeInject() {
 	if t.injected {
+		t.maybeNested()
 		return
 	}
 	p := t.emu.CursorPosition()
@@ -614,7 +620,7 @@ func (t *Term) osc133(data []byte) bool {
 			}
 		}
 	case "C":
-		t.c, t.cAt, t.typed = here, time.Now(), false
+		t.c, t.cAt, t.typed, t.nested = here, time.Now(), false, false
 		if t.b != nil {
 			t.cmd = strings.TrimSpace(strings.ReplaceAll(t.text(*t.b, *here), "\n", ""))
 		}
@@ -658,6 +664,13 @@ func (t *Term) cell(x, abs, sb int) *uv.Cell {
 		return nil
 	}
 	return t.emu.CellAt(x, abs-sb)
+}
+
+// Line is absolute line abs (scrollback + screen) as text; "" past the end.
+func (t *Term) Line(abs int) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.line(abs)
 }
 
 // ponytail: absolute line numbers drift once scrollback hits its cap (10k lines);
@@ -1133,7 +1146,7 @@ func (t *Term) ShellReads() bool {
 }
 
 func (t *Term) shellReads() bool {
-	return t.c == nil && !t.emu.IsAltScreen() && (t.b != nil || t.integrated)
+	return t.c == nil && t.mute == nil && !t.emu.IsAltScreen() && (t.b != nil || t.integrated)
 }
 
 // TypeForClaude puts a command at the prompt without running it. One line goes

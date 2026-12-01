@@ -35,7 +35,7 @@ import (
 type termView struct {
 	scroll     int
 	cols, rows int
-	sel        [2]image.Point // cell (col,row) in the view; equal = no selection
+	sel        [2]image.Point // cell (col, absolute line: scrollback + screen), so it stays on its text as the view scrolls; equal = no selection
 	link       linkSpan       // the URL under the pointer while Ctrl is held (termlinks.go)
 	hover      image.Point    // the cell under the pointer, while hovering: Ctrl pressed there finds its URL
 	hovering   bool
@@ -667,13 +667,13 @@ func (u *ui) grid(gtx layout.Context, t *guiTab, i int, p guiPane, area image.Re
 	// selection, cells, cursor
 	lo, hi := order(v.sel[0], v.sel[1])
 	for k := range runs {
-		py := at(k)
-		if lo != hi && k >= lo.Y && k <= hi.Y { // clipped to area
+		py, a := at(k), k+v.top()
+		if lo != hi && a >= lo.Y && a <= hi.Y { // clipped to area
 			x0, x1 := 0, v.cols
-			if k == lo.Y {
+			if a == lo.Y {
 				x0 = lo.X
 			}
-			if k == hi.Y {
+			if a == hi.Y {
 				x1 = hi.X
 			}
 			paint.FillShape(gtx.Ops, cAccSoft, clip.Rect(image.Rect(inner.Min.X+x0*cw, py, inner.Min.X+x1*cw, py+rowH)).Op())
@@ -920,21 +920,29 @@ func (u *ui) termEvents(gtx layout.Context, t *guiTab, i int, p guiPane, v *term
 				}
 				u.clearSelections()
 				c := cell(ev.Position.Round())
-				v.sel, v.selecting = [2]image.Point{c, c}, true
+				a := c.Y + v.top()
+				v.sel, v.selecting = [2]image.Point{{c.X, a}, {c.X, a}}, true
 				switch v.clicks.press(ev.Position.Round()) {
 				case 2:
 					lo, hi := wordAt(v.line(c.Y), (ev.Position.Round().X-inner.Min.X)/cw) // the cell under the pointer, not the nearest edge
-					v.sel = [2]image.Point{{lo, c.Y}, {hi, c.Y}}
+					v.sel = [2]image.Point{{lo, a}, {hi, a}}
 				case 3:
-					v.sel = [2]image.Point{{0, c.Y}, {len(v.line(c.Y)), c.Y}}
+					v.sel = [2]image.Point{{0, a}, {len(v.line(c.Y)), a}}
 				}
 			case pointer.Drag:
 				if v.selecting && v.clicks.n == 1 {
-					v.sel[1] = cell(ev.Position.Round())
+					// dragged past the top or bottom: scroll a line, so a selection can span screens
+					if y := ev.Position.Round().Y; y < inner.Min.Y {
+						v.scroll = min(p.Term.Scrollback(), v.scroll+1)
+					} else if y >= inner.Max.Y {
+						v.scroll = max(0, v.scroll-1)
+					}
+					c := cell(ev.Position.Round())
+					v.sel[1] = image.Pt(c.X, c.Y+max(0, p.Term.Scrollback()-v.scroll))
 				}
 			case pointer.Release:
 				if v.selecting {
-					u.copyOnSelect(v.selected())
+					u.copyOnSelect(v.selected(p.Term))
 				}
 				v.selecting = false
 			case pointer.Scroll:
@@ -963,7 +971,7 @@ func (u *ui) termEvents(gtx layout.Context, t *guiTab, i int, p guiPane, v *term
 	if gtx.Focused(v) {
 		if u.copySelection {
 			u.copySelection = false
-			if s := v.selected(); s != "" {
+			if s := v.selected(p.Term); s != "" {
 				gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(s))})
 				u.showToast("Copied", false)
 			}
@@ -998,15 +1006,24 @@ func (v *termView) line(y int) []rune {
 	return []rune(strings.TrimRight(string(line), " "))
 }
 
-// selected is the text under the selection, trailing spaces trimmed.
-func (v *termView) selected() string {
+// top is the absolute line of the view's first row, as last read.
+func (v *termView) top() int { return max(0, v.sb-v.gridScroll) }
+
+// selected is the text under the selection, trailing spaces trimmed: rows on
+// screen as drawn, the ones scrolled out of view from t's scrollback.
+func (v *termView) selected(t *Term) string {
 	lo, hi := order(v.sel[0], v.sel[1])
 	if lo == hi {
 		return ""
 	}
 	var lines []string
-	for y := lo.Y; y <= hi.Y && y < len(v.runs); y++ {
-		line := v.line(y)
+	for y := lo.Y; y <= hi.Y; y++ {
+		var line []rune
+		if r := y - v.top(); r >= 0 && r < len(v.runs) {
+			line = v.line(r)
+		} else if t != nil {
+			line = []rune(strings.TrimRight(t.Line(y), " "))
+		}
 		x0, x1 := 0, len(line)
 		if y == lo.Y {
 			x0 = min(lo.X, len(line))

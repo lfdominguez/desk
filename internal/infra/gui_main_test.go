@@ -2017,15 +2017,15 @@ func TestGMTermHelpers(t *testing.T) {
 	if string(v.line(0)) != "  ab  cd" || v.line(-1) != nil || v.line(5) != nil {
 		t.Errorf("line %q", string(v.line(0)))
 	}
-	if v.selected() != "" {
+	if v.selected(nil) != "" {
 		t.Error("no selection")
 	}
 	v.sel = [2]image.Point{{4, 1}, {4, 0}} // backwards, across rows
-	if s := v.selected(); s != "  cd\nnext" {
+	if s := v.selected(nil); s != "  cd\nnext" {
 		t.Errorf("selected %q", s)
 	}
 	v.sel = [2]image.Point{{50, 0}, {60, 0}} // past the text
-	if s := v.selected(); s != "" {
+	if s := v.selected(nil); s != "" {
 		t.Errorf("past the end %q", s)
 	}
 }
@@ -2214,6 +2214,56 @@ func TestGMTermCopy(t *testing.T) {
 	if mime, b, ok := h.r.WriteClipboard(); !ok || mime != "application/text" || string(b) != "hello" || u.toast != "Copied" {
 		t.Errorf("copied %q %q %v toast %q", mime, b, ok, u.toast)
 	}
+}
+
+func TestGMTermSelectScrolls(t *testing.T) {
+	h := newGM(t)
+	u := h.u
+	h.size = image.Pt(1000, 700)
+	st, ts, _ := gmTermState(t)
+	h.set(st)
+	u.org = "Acme"
+	for i := range 60 {
+		gmOut(ts[0], fmt.Sprintf("line %d\r\n", i))
+	}
+	w := func(gtx layout.Context) { u.terminals(gtx) }
+	h.draw(w)
+	h.draw(w)
+	v := u.terms[ts[0]]
+	x0, y := float32(60), float32(v.rowY[2]+4)
+	pressed := string(v.line(2))
+	// press on the live screen, then the wheel to the very top: the selection stays on its line
+	h.press(x0, y, 0)
+	h.draw(w)
+	anchor := v.sel[0]
+	h.r.Queue(pointer.Event{Kind: pointer.Scroll, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(x0, y), Scroll: f32.Pt(0, -1e4)})
+	h.draw(w)
+	if v.scroll == 0 || v.sel[0] != anchor {
+		t.Fatalf("scrolled %d, anchor %v → %v", v.scroll, anchor, v.sel[0])
+	}
+	top := float32(v.rowY[0] + 4)
+	h.drag(0, top)
+	h.release(0, top)
+	h.draw(w)
+	if got := gmClip(u); !strings.HasPrefix(got, "line 0\n") || !strings.HasSuffix(got, "\n"+pressed[:3]) {
+		t.Errorf("copied across screens %q (pressed on %q)", got, pressed)
+	}
+	// a drag past the top edge scrolls back a line
+	h.r.Queue(pointer.Event{Kind: pointer.Scroll, Source: pointer.Mouse, Position: f32.Pt(x0, y), Scroll: f32.Pt(0, 1e4)})
+	h.draw(w)
+	h.press(x0+200, float32(v.rowY[6]+4), 0) // elsewhere: not a double click
+	h.drag(x0, float32(v.rowY[0])-40)
+	h.draw(w)
+	if v.scroll != 1 {
+		t.Errorf("edge drag scrolled %d", v.scroll)
+	}
+	h.drag(x0, 500) // past the bottom: forward again
+	h.draw(w)
+	if v.scroll != 0 {
+		t.Errorf("bottom edge drag left %d", v.scroll)
+	}
+	h.release(x0, float32(v.rowY[0])-40)
+	h.draw(w)
 }
 
 func TestGMTermMouse(t *testing.T) {

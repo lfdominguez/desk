@@ -53,6 +53,10 @@ server printed at login (its banner and message of the day); turn on **Show the 
 message** in the organization's settings (or put `clear_login = false` at the top of its
 `desk.toml`) to get that text back above the first prompt, as plain text. From
 then on each command you or Claude run becomes a **block**, numbered from #1 in the gutter.
+A shell started from it (`sudo -i`, `su -`, `sudo -u www-data bash`, `ssh` to another host,
+`docker exec -it … sh`) gets the same integration when its prompt shows, without clearing the
+screen: the pane holds that shell's output until it answers (3 seconds at most), so the line
+desk typed never shows, and its commands are blocks too.
 On Windows, the local pane runs PowerShell (`pwsh` when it's on your `PATH`, else Windows
 PowerShell), which gets blocks and keeps its folder and environment variables over a restart too:
 
@@ -101,7 +105,9 @@ is running, or when your question mentions the screen, a snapshot, `top` or `hto
   [fzf syntax](/board/search/) as the board. Typing jumps to the newest match; **↵** goes to
   the next older one; **esc** closes. It shows "N of M", "no matches" or "type to search".
 - **Drag** to select: it's copied when you let go ("Copied"), and becomes the primary selection,
-  as in X terminals: a middle click in any window pastes it.
+  as in X terminals: a middle click in any window pastes it. The selection stays on its text as
+  the pane scrolls: drag past the pane's top or bottom edge to scroll a line, or turn the wheel
+  while you drag, to select more than a screen.
 - **Double-click** selects a word (a path, a URL or a `host:port` counts as one word);
   **triple-click** selects the line.
 - <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (or <kbd>Ctrl</kbd>+<kbd>Insert</kbd>) copies the

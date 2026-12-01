@@ -250,7 +250,7 @@ var callbackMap sync.Map
 
 // clipboardMimeTypes is a list of supported clipboard mime types, in
 // order of preference.
-var clipboardMimeTypes = []string{"text/plain;charset=utf8", "UTF8_STRING", "text/plain", "TEXT", "STRING"}
+var clipboardMimeTypes = []string{"text/plain;charset=utf-8", "text/plain;charset=utf8", "UTF8_STRING", "text/plain", "TEXT", "STRING"}
 
 var (
 	newWaylandEGLContext    func(w *window) (context, error)
@@ -1057,11 +1057,19 @@ func (w *window) ReadClipboard() {
 	w.disp.readClipClose = make(chan struct{})
 	r, err := w.disp.readClipboard()
 	if r == nil || err != nil {
+		// desk: no read under way, so the next ReadClipboard may try again
+		// (left set, every later paste returned here until a restart).
+		w.disp.readClipClose = nil
 		return
 	}
 	// Don't let slow clipboard transfers block event loop.
 	go func() {
 		defer r.Close()
+		// desk: a source that never writes or closes (a hung app) ends the read
+		// instead of holding readClipClose, and every later paste, forever.
+		if f, ok := r.(*os.File); ok {
+			f.SetReadDeadline(time.Now().Add(5 * time.Second))
+		}
 		data, _ := io.ReadAll(r)
 		e := transfer.DataEvent{
 			Type: "application/text",

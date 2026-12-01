@@ -6,6 +6,20 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Command blocks in nested shells**: a shell started from an infra pane (`sudo -i`, `su -`,
+  `sudo -u www-data bash`, `ssh` to another host, `docker exec -it … sh`) gets desk's shell
+  integration too, so its commands show as blocks instead of plain text.
+
+### Fixed
+
+- A selection in an infra pane stays on its text when the pane scrolls, instead of staying put
+  on the screen, so more than a screen can be selected and copied: drag past the pane's top or
+  bottom edge to scroll, or turn the wheel while dragging.
+- Pasting text with Ctrl+V could stop working for the rest of the session on KDE Plasma (and
+  other Wayland desktops) after one paste found nothing or a program that never answered.
+
 ## [2026.12.01] - 2026-12-01
 
 ### Added
