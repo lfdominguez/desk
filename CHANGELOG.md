@@ -34,6 +34,8 @@ day). A release's section here is its notes on GitHub. The format follows
 - The infra Claude's conversation no longer lists the commands it runs or the files it reads and
   writes: commands show in their pane and file changes in their approval, so the conversation keeps
   to what you and Claude say. The session report and the audit log still have every call.
+- The canvas groups the shells one Claude ran into one **Shells ×N** node, with how many are
+  running, done and failed and the latest commands, instead of a node per shell.
 
 ### Fixed
 

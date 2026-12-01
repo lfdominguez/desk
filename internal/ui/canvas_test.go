@@ -640,6 +640,49 @@ func TestCardGraphAgents(t *testing.T) {
 	}
 }
 
+// TestCardGraphShellGroup: the session's several shells are one node, with
+// the counts, the running one first, then the latest, and how many more; a
+// click opens the task history.
+func TestCardGraphShellGroup(t *testing.T) {
+	h := newHarness(t)
+	c := h.u.b.Add(2, kanban.Card{Title: "Build", Org: "Acme", Status: kanban.StatusWorking})
+	now := time.Now()
+	for i, st := range []string{"completed", "completed", "running", "failed", "completed", "completed"} {
+		tu := fmt.Sprintf("tu%d", i)
+		h.u.toolCmds[tu] = fmt.Sprintf("make step%d", i)
+		h.u.onTask(c.ID, &claude.Task{ID: fmt.Sprintf("s%d", i), ToolUse: tu, Shell: true, Status: st})
+		s := h.u.findTask(c.ID, fmt.Sprintf("s%d", i), "")
+		s.start = now.Add(time.Duration(i-10) * time.Minute)
+		if st != "running" {
+			s.end = s.start.Add(time.Minute)
+		}
+	}
+	g := h.u.cardGraph(h.u.b.Card(c.ID), now)
+	if slices.ContainsFunc(g.nodes, func(n cvNode) bool { return strings.HasPrefix(n.id, "shell:") }) {
+		t.Fatal("shells not grouped")
+	}
+	n := g.node("shells:main")
+	if n == nil || n.badge != "×6" || n.open != "sub:"+historyKey || n.dim || n.col != 2 || !slices.Contains(g.wires, cvWire{"main", "Shells", "shells:main", "Run"}) {
+		t.Fatalf("group %+v", n)
+	}
+	if r, _ := n.row("state"); r.value != "1 running · 4 done · 1 failed" || r.tone != kit.CRed {
+		t.Errorf("state %+v", r)
+	}
+	var cmds []string
+	for _, r := range n.rows {
+		if r.name == "$" {
+			cmds = append(cmds, strings.Fields(r.value)[1])
+		}
+	}
+	if !slices.Equal(cmds, []string{"step2", "step5", "step4", "step3"}) || n.rows[len(n.rows)-1].value != "+2 more" {
+		t.Errorf("rows %v %+v", cmds, n.rows)
+	}
+	h.u.findTask(c.ID, "s2", "").Status = "completed"
+	if g = h.u.cardGraph(h.u.b.Card(c.ID), now); !g.node("shells:main").dim {
+		t.Error("none running: not dimmed")
+	}
+}
+
 // ---- the view ----
 
 // cvAt is where node n of card id's canvas is in the window, at its middle:

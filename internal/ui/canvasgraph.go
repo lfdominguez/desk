@@ -165,6 +165,12 @@ func (u *ui) cardGraph(c *kanban.Card, now time.Time) cvGraph {
 		}
 		on.rows = append(on.rows, cvRow{name: "Shells", out: true})
 		col := on.col // on points into g.nodes, which the shells grow
+		// several: one node for them all, or they crowd the canvas
+		if len(ts) > 1 {
+			g.nodes = append(g.nodes, shellGroup(owner, ts, col+1, now))
+			wire(owner, "Shells", "shells:"+owner, "Run")
+			continue
+		}
 		for _, s := range ts {
 			state, tone := "running · "+s.took(now), color.NRGBA{}
 			if s.Status != "running" {
@@ -328,4 +334,62 @@ func hostOf(s string) string {
 		return p.Host
 	}
 	return s
+}
+
+// shellsShown is how many of a group's commands its node lists.
+const shellsShown = 4
+
+// shellGroup is one node for the shells owner ran: how many ran, finished
+// or failed, the latest commands (running ones first), and a click opens
+// the session's task history.
+func shellGroup(owner string, ts []*task, col int, now time.Time) cvNode {
+	ts = slices.Clone(ts)
+	slices.SortStableFunc(ts, func(a, b *task) int {
+		if ra, rb := a.Status == "running", b.Status == "running"; ra != rb {
+			if ra {
+				return -1
+			}
+			return 1
+		}
+		return b.start.Compare(a.start)
+	})
+	var run, done, bad int
+	for _, s := range ts {
+		switch s.Status {
+		case "running":
+			run++
+		case "completed":
+			done++
+		default:
+			bad++
+		}
+	}
+	var sum []string
+	for _, p := range []struct {
+		n    int
+		what string
+	}{{run, "running"}, {done, "done"}, {bad, "failed"}} {
+		if p.n > 0 {
+			sum = append(sum, fmt.Sprintf("%d %s", p.n, p.what))
+		}
+	}
+	tone := color.NRGBA{}
+	if bad > 0 {
+		tone = kit.CRed
+	}
+	n := cvNode{id: "shells:" + owner, title: "Shells", badge: fmt.Sprintf("×%d", len(ts)), fam: famCheck, col: col, frame: "Session",
+		open: "sub:" + historyKey, dim: run == 0,
+		rows: []cvRow{{name: "Run", in: true}, {name: "state", value: strings.Join(sum, " · "), tone: tone}}}
+	for i, s := range ts {
+		if i == shellsShown {
+			n.rows = append(n.rows, cvRow{name: "", value: fmt.Sprintf("+%d more", len(ts)-shellsShown)})
+			break
+		}
+		tone := color.NRGBA{}
+		if s.Status != "running" {
+			tone = s.color()
+		}
+		n.rows = append(n.rows, cvRow{name: "$", value: cmp.Or(s.cmd, s.title()) + " · " + s.took(now), tone: tone, mono: true})
+	}
+	return n
 }
