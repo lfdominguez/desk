@@ -299,7 +299,9 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   workflow tools; Claude falls back to them when one of the workflow's fails. `add_project` and
   `ask_workspace` reach the card's workspace. `cards` and `card_read` show the org's board, and
   `card_create` and `ticket_create` add a card or the card's ticket, answering with its key.
-  `ticket_read`, `ticket_move`, `ticket_edit` and `ticket_comment` read and work any ticket of the
+  `ticket_read` (with its assignee and latest comments), `ticket_search` (text, or JQL for Jira),
+  `ticket_move`, `ticket_edit` (title, description, and a Jira or Linear ticket's assignee,
+  priority and labels) and `ticket_comment` read and work any ticket of the
   org's trackers (Jira, Linear, GitHub and GitLab issues), and `pr_read`, `pr_comment`, `pr_review`
   and `pr_merge` its pull and merge requests (GitHub, GitLab), each change allowed by you first.
   `servers`, `add_server`, `edit_server` and

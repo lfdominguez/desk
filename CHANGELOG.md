@@ -20,6 +20,10 @@ day). A release's section here is its notes on GitHub. The format follows
   comment) and `pr_merge` (merge, squash or rebase) for any GitHub pull request or GitLab merge
   request of the organization, for every card's Claude and the desk Claude, each change allowed by
   you first.
+- **More ticket tools for Jira and Linear**: `ticket_read` also gives who a ticket is assigned to
+  and its latest 10 comments; `ticket_edit` also changes the assignee (you, nobody, or someone by
+  name or email), the priority and the labels; and `ticket_search` finds tickets by text (or a JQL
+  query for Jira) whatever their status or assignee.
 - GitLab issue links are recognized on cards, with their open or closed state.
 - **Instructions for the infra Claude**: Settings → an organization → Servers has a field for what
   every infra Claude of the organization is told on top of desk's own rules (how its servers are

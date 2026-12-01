@@ -30,6 +30,7 @@ var (
 	ticketMove    = links.Move
 	ticketEdit    = links.Edit
 	ticketComment = links.Comment
+	ticketSearch  = links.Search
 	prRead        = links.ReadPR
 	prReview      = links.Review
 	prMerge       = links.Merge
@@ -40,11 +41,14 @@ var (
 // organization, the desk Claude's in the one it names. The writes reach
 // here once the user allowed them.
 func (u *ui) ticketOp(org, name string, raw json.RawMessage) (string, bool) {
-	var a struct{ Ticket, Status, Title, Description, Text, URL, Verdict, Body, Method string }
+	var a ticketArgs
 	json.Unmarshal(raw, &a)
 	cfg, err := orgs.Load(u.root, org)
 	if err != nil {
 		return err.Error(), false
+	}
+	if name == "ticket_search" {
+		return u.searchTickets(cfg, a.Text, a.JQL)
 	}
 	if strings.HasPrefix(name, "pr_") {
 		l, ok := links.Parse(a.URL, cfg)
@@ -73,13 +77,40 @@ func (u *ui) ticketOp(org, name string, raw json.RawMessage) (string, bool) {
 			}
 		}
 	case "ticket_edit":
-		text, err = l.Ref+" changed.", ticketEdit(ctx, l, a.Title, a.Description, cfg)
+		text, err = l.Ref+" changed.", ticketEdit(ctx, l, links.Fields{Title: a.Title, Body: a.Description, Assignee: a.Assignee,
+			Priority: a.Priority, Add: a.AddLabels, Remove: a.RemoveLabels}, cfg)
 	case "ticket_comment":
 		text, err = "Commented on "+l.Ref+".", ticketComment(ctx, l, a.Text, cfg)
 	default:
 		return "no tool " + name, false
 	}
 	return u.toolAnswer(text, err)
+}
+
+// ticketArgs are the ticket and pull request tools' arguments.
+type ticketArgs struct {
+	Org, Ticket, Status, Title, Description, Text, URL, Verdict, Body, Method, Assignee, Priority, JQL string
+	AddLabels                                                                                          []string `json:"add_labels"`
+	RemoveLabels                                                                                       []string `json:"remove_labels"`
+}
+
+// searchTickets answers ticket_search: a line per ticket found, and what
+// an account that failed said.
+func (u *ui) searchTickets(cfg orgs.Config, text, jql string) (string, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	ts, err := ticketSearch(ctx, cfg, text, jql)
+	if len(ts) == 0 {
+		return u.toolAnswer("No ticket matches.", err)
+	}
+	var b strings.Builder
+	for _, t := range ts {
+		fmt.Fprintf(&b, "%s [%s] %s · %s\n", t.Key, t.Status, t.Title, t.URL)
+	}
+	if err != nil {
+		b.WriteString("Some accounts failed: " + err.Error())
+	}
+	return strings.TrimSpace(b.String()), true
 }
 
 // prOp answers the pull request tools for l, off the UI goroutine.
@@ -265,7 +296,7 @@ func ticketAsk(r *claude.Request) string {
 	if !slices.Contains(infra.TicketWrites, tool) {
 		return ""
 	}
-	var a struct{ Org, Ticket, Status, Title, Description, Text, URL, Verdict, Body, Method string }
+	var a ticketArgs
 	json.Unmarshal(r.Input, &a)
 	t := a.Ticket + a.URL
 	if a.Org != "" {
@@ -289,6 +320,18 @@ func ticketAsk(r *claude.Request) string {
 		}
 		if a.Description != "" {
 			what = append(what, "description "+strconv.Quote(clipKeep(a.Description, 300)))
+		}
+		if a.Assignee != "" {
+			what = append(what, "assignee "+a.Assignee)
+		}
+		if a.Priority != "" {
+			what = append(what, "priority "+a.Priority)
+		}
+		if len(a.AddLabels) > 0 {
+			what = append(what, "add labels "+strings.Join(a.AddLabels, ", "))
+		}
+		if len(a.RemoveLabels) > 0 {
+			what = append(what, "remove labels "+strings.Join(a.RemoveLabels, ", "))
 		}
 		return "Edit " + t + ": " + strings.Join(what, ", ")
 	}

@@ -38,9 +38,22 @@ func fakeTickets(t *testing.T, cats map[string]string) *[]string {
 		did = append(did, "move "+l.Ref+" "+s)
 		return s, cats[s], fail(s)
 	})
-	replace(t, &ticketEdit, func(_ context.Context, l kanban.Link, title, body string, _ orgs.Config) error {
-		did = append(did, "edit "+l.Ref+" "+title+"|"+body)
-		return fail(title)
+	replace(t, &ticketEdit, func(_ context.Context, l kanban.Link, f links.Fields, _ orgs.Config) error {
+		did = append(did, "edit "+l.Ref+" "+strings.Join([]string{f.Title, f.Body, f.Assignee, f.Priority, strings.Join(f.Add, "+"), strings.Join(f.Remove, "+")}, "|"))
+		return fail(f.Title)
+	})
+	replace(t, &ticketSearch, func(_ context.Context, _ orgs.Config, text, jql string) ([]links.Ticket, error) {
+		did = append(did, "search "+text+"|"+jql)
+		ts := []links.Ticket{{Key: "ABC-1", Title: "Fix login", Status: "To Do", URL: abc1}}
+		switch text {
+		case "none":
+			return nil, nil
+		case "some":
+			return ts, errors.New("linear: Entity not found")
+		case "Locked":
+			return nil, fail(text)
+		}
+		return ts, nil
 	})
 	replace(t, &ticketComment, func(_ context.Context, l kanban.Link, text string, _ orgs.Config) error {
 		did = append(did, "comment "+l.Ref+" "+text)
@@ -76,7 +89,11 @@ func TestTicketTools(t *testing.T) {
 		{c.ID, "ticket_move", map[string]string{"ticket": abc1, "status": "To Do"}, "moved to To do.", true, "To do"},
 		{c.ID, "ticket_move", map[string]string{"ticket": abc1, "status": "Nope"}, "can't go there", false, "To do"},
 		{c.ID, "ticket_move", map[string]string{"ticket": abc1, "status": "Locked"}, "unlock", false, "To do"},
-		{c.ID, "ticket_edit", map[string]string{"ticket": abc1, "title": "Fix the login"}, "ABC-1 changed.", true, "To do"},
+		{c.ID, "ticket_edit", map[string]string{"ticket": abc1, "title": "Fix the login", "assignee": "me", "priority": "High"}, "ABC-1 changed.", true, "To do"},
+		{c.ID, "ticket_search", map[string]string{"text": "login"}, "ABC-1 [To Do] Fix login · " + abc1, true, "To do"},
+		{c.ID, "ticket_search", map[string]string{"text": "none"}, "No ticket matches.", true, "To do"},
+		{c.ID, "ticket_search", map[string]string{"text": "some"}, "Fix login · " + abc1 + "\nSome accounts failed: linear: Entity not found", true, "To do"},
+		{"desk:", "ticket_search", map[string]string{"org": "Acme", "jql": "project = ABC"}, "ABC-1 [To Do]", true, "To do"},
 		{c.ID, "ticket_comment", map[string]string{"ticket": abc1, "text": "On it"}, "Commented on ABC-1.", true, "To do"},
 		{c.ID, "ticket_read", map[string]string{"ticket": "nope"}, "is no ticket desk reaches in Acme", false, "To do"},
 		{c.ID, "ticket_read", map[string]string{"ticket": "https://github.com/acme/api/pull/3"}, "is no ticket", false, "To do"},
@@ -96,9 +113,15 @@ func TestTicketTools(t *testing.T) {
 		t.Fatalf("locked %d, card %+v", len(h.u.locked), h.u.b.Card(c.ID))
 	}
 	want := "read ABC-1,move ABC-1 Done,move ABC-1 In Review,move ABC-1 In Review,move ABC-1 To Do,move ABC-1 Nope,move ABC-1 Locked," +
-		"edit ABC-1 Fix the login|,comment ABC-1 On it,comment ABC-1 Done here"
+		"edit ABC-1 Fix the login||me|High||,search login|,search none|,search some|,search |project = ABC,comment ABC-1 On it,comment ABC-1 Done here"
 	if got := strings.Join(*did, ","); got != want {
 		t.Fatalf("did %s", got)
+	}
+	if text, ok := h.u.ticketOp("Acme", "ticket_edit", json.RawMessage(`{"ticket":"`+abc1+`","add_labels":["web","ux"],"remove_labels":["old"]}`)); !ok || (*did)[len(*did)-1] != "edit ABC-1 ||||web+ux|old" {
+		t.Fatalf("labels: %q %v", text, *did)
+	}
+	if text, ok := h.u.ticketOp("Acme", "ticket_search", json.RawMessage(`{"text":"Locked"}`)); ok || !strings.Contains(text, "unlock") {
+		t.Fatalf("search locked: %q", text)
 	}
 	if text, ok := h.u.ticketOp("Acme", "ticket_nope", json.RawMessage(`{"ticket":"`+abc1+`"}`)); ok || text != "no tool ticket_nope" {
 		t.Fatalf("unknown: %q", text)
@@ -132,10 +155,11 @@ func TestByCategory(t *testing.T) {
 // card's session too; other tools keep their line.
 func TestTicketAsk(t *testing.T) {
 	for in, want := range map[string]string{
-		`mcp__desk__ticket_move {"ticket":"ABC-1","status":"Done"}`:                            "Move ABC-1 to Done",
-		`mcp__desk__ticket_edit {"org":"Acme","ticket":"ABC-1","title":"T","description":"D"}`: `Edit ABC-1 (Acme): title "T", description "D"`,
-		`mcp__desk__ticket_comment {"ticket":"#4","text":"` + strings.Repeat("x", 400) + `"}`:  `Comment on #4: "` + strings.Repeat("x", 299) + `…"`,
-		`mcp__desk__ticket_read {"ticket":"ABC-1"}`:                                            "",
+		`mcp__desk__ticket_move {"ticket":"ABC-1","status":"Done"}`:                                                                           "Move ABC-1 to Done",
+		`mcp__desk__ticket_edit {"org":"Acme","ticket":"ABC-1","title":"T","description":"D"}`:                                                `Edit ABC-1 (Acme): title "T", description "D"`,
+		`mcp__desk__ticket_comment {"ticket":"#4","text":"` + strings.Repeat("x", 400) + `"}`:                                                 `Comment on #4: "` + strings.Repeat("x", 299) + `…"`,
+		`mcp__desk__ticket_read {"ticket":"ABC-1"}`:                                                                                           "",
+		`mcp__desk__ticket_edit {"ticket":"ABC-1","assignee":"Ana Ruiz","priority":"High","add_labels":["web"],"remove_labels":["old","ux"]}`: "Edit ABC-1: assignee Ana Ruiz, priority High, add labels web, remove labels old, ux",
 		`Bash {"command":"ls"}`: "",
 	} {
 		tool, input, _ := strings.Cut(in, " ")

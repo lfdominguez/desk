@@ -3,6 +3,7 @@ package links
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -33,10 +34,10 @@ func TestTicketJira(t *testing.T) {
 	if _, _, err := Move(ctx, l, "Deployed", cfg); err == nil || !strings.Contains(err.Error(), "it can go to: To Do") {
 		t.Fatalf("no such status: %v", err)
 	}
-	if err := Edit(ctx, l, "New title", "It **fails**", cfg); err != nil || !strings.Contains(posted[1], `"summary":"New title"`) || !strings.Contains(posted[1], `"type":"strong"`) {
+	if err := Edit(ctx, l, Fields{Title: "New title", Body: "It **fails**"}, cfg); err != nil || !strings.Contains(posted[1], `"summary":"New title"`) || !strings.Contains(posted[1], `"type":"strong"`) {
 		t.Fatalf("edit: %v %v", err, posted)
 	}
-	if err := Edit(ctx, l, "", " ", cfg); err == nil {
+	if err := Edit(ctx, l, Fields{Title: "", Body: " "}, cfg); err == nil {
 		t.Fatal("nothing to change")
 	}
 	if err := Comment(ctx, l, "Looked into it", cfg); err != nil || !strings.HasPrefix(posted[2], "POST ") || !strings.Contains(posted[2], "Looked into it") {
@@ -45,8 +46,9 @@ func TestTicketJira(t *testing.T) {
 	if err := Comment(ctx, l, "", cfg); err == nil {
 		t.Fatal("an empty comment")
 	}
-	if got, err := Read(ctx, l, cfg); err == nil || got != "" {
-		t.Fatalf("read through a failing describe: %q %v", got, err) // the fake has no API v2
+	want := "ABC-1 (Bug, In Progress, labels web): Login fails\nIt fails\nIt can move to: To Do, Test, Done\nAssigned to: QA Seven\nComments:\n- QA Seven, 2026-11-27: Seen on Safari"
+	if got, err := Read(ctx, l, cfg); err != nil || got != want {
+		t.Fatalf("read: %q %v", got, err)
 	}
 	none := kanban.Link{URL: "https://other.example.com/browse/XYZ-1", Kind: KindJira, Ref: "XYZ-1"}
 	for _, f := range ticketOps {
@@ -71,7 +73,9 @@ var ticketOps = []func(context.Context, kanban.Link, orgs.Config) error{
 		_, _, err := Move(ctx, l, "Done", cfg)
 		return err
 	},
-	func(ctx context.Context, l kanban.Link, cfg orgs.Config) error { return Edit(ctx, l, "t", "", cfg) },
+	func(ctx context.Context, l kanban.Link, cfg orgs.Config) error {
+		return Edit(ctx, l, Fields{Title: "t"}, cfg)
+	},
 	func(ctx context.Context, l kanban.Link, cfg orgs.Config) error { return Comment(ctx, l, "c", cfg) },
 }
 
@@ -92,7 +96,7 @@ func TestTicketLinear(t *testing.T) {
 	if _, _, err := Move(ctx, l, "Shipped", cfg); err == nil || !strings.Contains(err.Error(), "it has: Backlog") {
 		t.Fatalf("no such state: %v", err)
 	}
-	if err := Edit(ctx, l, "Fix the login", "Steps", cfg); err != nil || f.made["title"] != "Fix the login" || f.made["description"] != "Steps" {
+	if err := Edit(ctx, l, Fields{Title: "Fix the login", Body: "Steps"}, cfg); err != nil || f.made["title"] != "Fix the login" || f.made["description"] != "Steps" {
 		t.Fatalf("edit: %v %v", err, f.made)
 	}
 	if err := Comment(ctx, l, "On it", cfg); err != nil || f.comment != "On it" {
@@ -103,7 +107,7 @@ func TestTicketLinear(t *testing.T) {
 		t.Fatalf("read: %q %v", got, err)
 	}
 	f.noMove = true
-	if err := Edit(ctx, l, "x", "", cfg); err == nil {
+	if err := Edit(ctx, l, Fields{Title: "x", Body: ""}, cfg); err == nil {
 		t.Fatal("linear refusing the edit")
 	}
 	f.notMade = true
@@ -150,7 +154,20 @@ func TestTicketIssues(t *testing.T) {
 				state[which] = "opened"
 			}
 		}
-		w.Write([]byte(`{"state":"` + state[which] + `","title":"Login fails","body":"gh body","description":"gl body","labels":` +
+		switch {
+		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/comments"):
+			var cs []string
+			for i := range 12 {
+				cs = append(cs, fmt.Sprintf(`{"user":{"login":"dev%d"},"body":"Note %d","created_at":"2026-11-%02dT10:00:00Z"}`, i, i, i+1))
+			}
+			w.Write([]byte("[" + strings.Join(cs, ",") + "]"))
+			return
+		case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/notes"):
+			w.Write([]byte(`[{"author":{"username":"bot"},"body":"changed the label","system":true,"created_at":"2026-11-02T10:00:00Z"},
+				{"author":{"username":"dev"},"body":"Same here","created_at":"2026-11-01T10:00:00Z"}]`))
+			return
+		}
+		w.Write([]byte(`{"state":"` + state[which] + `","title":"Login fails","body":"gh body","description":"gl body","assignees":[{"login":"me","username":"me"}],"labels":` +
 			map[string]string{"gh": `[{"name":"bug"}]`, "gl": `["bug"]`}[which] + `}`))
 	}))
 	defer srv.Close()
@@ -183,7 +200,7 @@ func TestTicketIssues(t *testing.T) {
 		if _, _, err := Move(ctx, l, "Test", cfg); err == nil {
 			t.Fatalf("%s: open or closed only", l.Ref)
 		}
-		if err := Edit(ctx, l, "Login fails on Safari", "Steps", cfg); err != nil {
+		if err := Edit(ctx, l, Fields{Title: "Login fails on Safari", Body: "Steps"}, cfg); err != nil {
 			t.Fatal(err)
 		}
 		if err := Comment(ctx, l, "On it", cfg); err != nil {
@@ -203,8 +220,15 @@ func TestTicketIssues(t *testing.T) {
 	if strings.Join(sent, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("sent:\n%s", strings.Join(sent, "\n"))
 	}
-	if got, err := Read(ctx, gl, cfg); err != nil || !strings.HasPrefix(got, "grp/app #5 (open, labels bug): Login fails\ngl body\nIt can move to: closed") {
+	if got, err := Read(ctx, gl, cfg); err != nil || got != "grp/app #5 (open, labels bug): Login fails\ngl body\nIt can move to: closed\nAssigned to: me\nComments:\n- dev, 2026-11-01: Same here" {
 		t.Fatalf("read: %q %v", got, err)
+	}
+	if got, err := Read(ctx, gh, cfg); err != nil || !strings.Contains(got, "\nAssigned to: me\nThe latest 10 of its 12 comments:\n- dev2, 2026-11-03: Note 2\n") ||
+		!strings.HasSuffix(got, "- dev11, 2026-11-12: Note 11") {
+		t.Fatalf("read github: %q %v", got, err)
+	}
+	if err := Edit(ctx, gh, Fields{Assignee: "me"}, cfg); err == nil || !strings.Contains(err.Error(), "only Jira and Linear") {
+		t.Fatalf("github assignee: %v", err)
 	}
 	if s, tone, err := Check(ctx, gl, cfg); s != "open" || tone != ToneWait || err != nil {
 		t.Fatalf("check: %q %q %v", s, tone, err)

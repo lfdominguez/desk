@@ -73,20 +73,21 @@ and an autopilot's Claude get `cards` and `card_read` only.
 
 ## Any ticket
 
-Four tools work any ticket of the organization's trackers (Jira and Linear issues, GitHub and
+Five tools work any ticket of the organization's trackers (Jira and Linear issues, GitHub and
 GitLab issues), not only the card's, through the organization's accounts. `ticket` takes the
 ticket's URL, or a Jira or Linear key.
 
 | Tool | Arguments | What it does |
 |---|---|---|
-| `ticket_read` | `ticket` | its title, status, labels and description (Jira, Linear, GitHub and GitLab), and the statuses it can move to |
+| `ticket_read` | `ticket` | its title, status, labels and description (Jira, Linear, GitHub and GitLab), the statuses it can move to, who it's assigned to and its latest 10 comments |
+| `ticket_search` | `text` or `jql` | finds tickets in the organization's Jira and Linear accounts, whatever their status or assignee: `text` in their titles, descriptions and comments, or a JQL query (Jira only); the first 25 of each account, each with its URL |
 | `ticket_move` | `ticket`, `status` | moves it to a status by its name: a Jira transition, a Linear state, a GitHub or GitLab issue `open` or `closed`. A card linking it follows, as when you [change its status](/orgs/tickets/#change-its-status) in the Tickets view |
-| `ticket_edit` | `ticket`, `title`, `description` (one at least) | changes its title, its description (Markdown, made Jira's own format for Jira), or both |
+| `ticket_edit` | `ticket`, then any of `title`, `description`, `assignee`, `priority`, `add_labels`, `remove_labels` | changes its title and description (Markdown, made Jira's own format for Jira), and on a Jira or Linear ticket its assignee (`me`, `none`, or a person by name or email; a name that fits several asks which), priority (the tracker's names: Linear's Urgent, High, Medium, Low, None) and labels (Linear's by name, the team's or the workspace's). What's left out stays |
 | `ticket_comment` | `ticket`, `text` | adds a comment, in Markdown |
 
-`ticket_read` is allowed without asking. The other three change a ticket in your tracker, so
+`ticket_read` and `ticket_search` are allowed without asking. The other three change a ticket in your tracker, so
 each asks you first, in the card's permission box, said as what it does: *Move ABC-123 to Done*,
-*Edit ABC-123: title "…"*, *Comment on ABC-123: "…"*. **Allow every** allows that tool for
+*Edit ABC-123: assignee Ana, priority High, add labels web*, *Comment on ABC-123: "…"*. **Allow every** allows that tool for
 the card until desk quits. Unlike `ticket_status`, they need no workflow and reach tickets
 assigned to anyone.
 

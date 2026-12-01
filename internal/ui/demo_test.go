@@ -106,8 +106,11 @@ func TestDemo(t *testing.T) {
 	if s, _ := prMerge(context.Background(), pr, "", orgs.Config{}); s != "PR #604 merged (3f2a9c1)" || prReview(context.Background(), pr, "approve", "", orgs.Config{}) != nil {
 		t.Fatal(s)
 	}
-	if ticketEdit(context.Background(), kanban.Link{}, "t", "", orgs.Config{}) != nil || ticketComment(context.Background(), kanban.Link{}, "c", orgs.Config{}) != nil {
+	if ticketEdit(context.Background(), kanban.Link{}, links.Fields{Title: "t"}, orgs.Config{}) != nil || ticketComment(context.Background(), kanban.Link{}, "c", orgs.Config{}) != nil {
 		t.Fatal("the demo's ticket writes fail")
+	}
+	if ts, _ := ticketSearch(context.Background(), h.u.orgConfig("Acme"), "login", ""); len(ts) != 3 {
+		t.Fatal(ts)
 	}
 	if l, _ := createTicket(context.Background(), orgs.Config{}, "x", ""); l.Ref != "ABC-152" {
 		t.Fatal(l)

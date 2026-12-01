@@ -54,6 +54,11 @@ func Assigned(ctx context.Context, cfg orgs.Config) ([]Ticket, error) {
 }
 
 func jiraAssigned(ctx context.Context, j orgs.Jira, cfg orgs.Config) ([]Ticket, error) {
+	return jiraSearch(ctx, j, cfg, "assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC", 100)
+}
+
+// jiraSearch is the first max issues jql finds in Jira account j.
+func jiraSearch(ctx context.Context, j orgs.Jira, cfg orgs.Config, jql string, max int) ([]Ticket, error) {
 	if j.URL == "" || j.Secret == (orgs.Secret{}) {
 		return nil, nil
 	}
@@ -63,8 +68,7 @@ func jiraAssigned(ctx context.Context, j orgs.Jira, cfg orgs.Config) ([]Ticket, 
 	}
 	// ponytail: Jira Cloud's search; Server/Data Center has /rest/api/2/search instead.
 	base := strings.TrimRight(j.URL, "/")
-	q := url.Values{"jql": {"assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC"},
-		"fields": {"summary,status,project"}, "maxResults": {"100"}}
+	q := url.Values{"jql": {jql}, "fields": {"summary,status,project"}, "maxResults": {fmt.Sprint(max)}}
 	var v struct {
 		Issues []struct {
 			Key    string

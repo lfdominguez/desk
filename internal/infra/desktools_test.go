@@ -35,7 +35,7 @@ func TestDeskMCP(t *testing.T) {
 		t.Errorf("served: %s", s)
 	}
 	cfg, allow := DeskMCP("/run/x.sock")
-	if !strings.Contains(cfg, `"desk"]`) || strings.Join(allow, ",") != "mcp__desk__cards,mcp__desk__card_read,mcp__desk__digest,mcp__desk__card_create,mcp__desk__card_message,mcp__desk__ticket_read,mcp__desk__pr_read" {
+	if !strings.Contains(cfg, `"desk"]`) || strings.Join(allow, ",") != "mcp__desk__cards,mcp__desk__card_read,mcp__desk__digest,mcp__desk__card_create,mcp__desk__card_message,mcp__desk__ticket_read,mcp__desk__ticket_search,mcp__desk__pr_read" {
 		t.Errorf("config %s allows %v", cfg, allow)
 	}
 }

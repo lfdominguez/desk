@@ -30,8 +30,8 @@ func IsTicket(l kanban.Link) bool {
 // desk column stands for.
 func Category(column string) string { return category(column) }
 
-// Read is ticket l as text for a Claude: Describe's, then the statuses it
-// can move to.
+// Read is ticket l as text for a Claude: Describe's, the statuses it can
+// move to, who it is assigned to and its latest comments.
 func Read(ctx context.Context, l kanban.Link, cfg orgs.Config) (string, error) {
 	d, err := Describe(ctx, l, cfg)
 	if err != nil {
@@ -40,7 +40,8 @@ func Read(ctx context.Context, l kanban.Link, cfg orgs.Config) (string, error) {
 	if _, to, err := Moves(ctx, l, cfg); err == nil && len(to) > 0 {
 		d += "\nIt can move to: " + strings.Join(to, ", ")
 	}
-	return d, nil
+	p, err := people(ctx, l, cfg)
+	return d + p, err
 }
 
 // Moves is ticket l's status now and the ones it can move to from there:
@@ -146,53 +147,23 @@ func Move(ctx context.Context, l kanban.Link, status string, cfg orgs.Config) (n
 	return "", "", notTicket(l)
 }
 
-// Edit changes ticket l's title and description, each when not "" (the
-// description in Markdown, as Jira's document format for Jira).
-func Edit(ctx context.Context, l kanban.Link, title, body string, cfg orgs.Config) error {
-	title, body = strings.TrimSpace(title), strings.TrimSpace(body)
-	if title == "" && body == "" {
-		return fmt.Errorf("nothing to change: give a title or a description")
+// Edit changes ticket l's fields that f gives: title, description
+// (Markdown, as Jira's document format for Jira), and for Jira and Linear
+// its assignee, priority and labels.
+func Edit(ctx context.Context, l kanban.Link, f Fields, cfg orgs.Config) error {
+	f = f.trim()
+	if f.Title == "" && f.Body == "" && !f.people() {
+		return fmt.Errorf("nothing to change: give a title, description, assignee, priority or labels")
 	}
 	switch l.Kind {
 	case KindJira:
-		ji, err := jiraOf(ctx, l, cfg)
-		if err != nil {
-			return err
-		}
-		f := map[string]any{}
-		if title != "" {
-			f["summary"] = title
-		}
-		if body != "" {
-			d, err := adf.FromMarkdown(body)
-			if err != nil {
-				return fmt.Errorf("description: %w", err)
-			}
-			f["description"] = d
-		}
-		return doJSON(ctx, "PUT", ji.issue, ji.a, map[string]any{"fields": f}, nil)
+		return editJira(ctx, l, f, cfg)
 	case KindLinear:
-		t, err := linearOf(ctx, l, cfg)
-		if err != nil {
-			return err
-		}
-		in := map[string]any{}
-		if title != "" {
-			in["title"] = title
-		}
-		if body != "" {
-			in["description"] = body
-		}
-		var v struct {
-			IssueUpdate struct{ Success bool } `json:"issueUpdate"`
-		}
-		err = gql(ctx, t.a, `mutation($id: String!, $in: IssueUpdateInput!) { issueUpdate(id: $id, input: $in) { success } }`,
-			map[string]any{"id": t.ID, "in": in}, &v)
-		if err == nil && !v.IssueUpdate.Success {
-			err = fmt.Errorf("linear didn't change %s", l.Ref)
-		}
-		return err
+		return editLinear(ctx, l, f, cfg)
 	case KindGitHubIssue, KindGitLabIssue:
+		if f.people() {
+			return fmt.Errorf("%s: only Jira and Linear tickets take an assignee, priority or labels here", l.Ref)
+		}
 		is, err := openIssue(ctx, l, cfg)
 		if err != nil {
 			return err
@@ -201,11 +172,11 @@ func Edit(ctx context.Context, l kanban.Link, title, body string, cfg orgs.Confi
 		if l.Kind == KindGitLabIssue {
 			method, desc = "PUT", "description"
 		}
-		if title != "" {
-			in["title"] = title
+		if f.Title != "" {
+			in["title"] = f.Title
 		}
-		if body != "" {
-			in[desc] = body
+		if f.Body != "" {
+			in[desc] = f.Body
 		}
 		return doJSON(ctx, method, is.api, is.a, in, nil)
 	}
@@ -337,6 +308,7 @@ type issue struct {
 	title string
 	body  string
 	tags  []string
+	who   []string // its assignees
 }
 
 // openIssue reads GitHub or GitLab issue l through the organization's account.
@@ -355,11 +327,15 @@ func openIssue(ctx context.Context, l kanban.Link, cfg orgs.Config) (issue, erro
 		var v struct {
 			State, Title, Body string
 			Labels             []struct{ Name string }
+			Assignees          []struct{ Login string }
 		}
 		err = getJSON(ctx, is.api, a, &v)
 		is.state, is.title, is.body = v.State, v.Title, v.Body
 		for _, x := range v.Labels {
 			is.tags = append(is.tags, x.Name)
+		}
+		for _, x := range v.Assignees {
+			is.who = append(is.who, x.Login)
 		}
 		return is, err
 	}
@@ -371,9 +347,13 @@ func openIssue(ctx context.Context, l kanban.Link, cfg orgs.Config) (issue, erro
 	var v struct {
 		State, Title, Description string
 		Labels                    []string
+		Assignees                 []struct{ Username string }
 	}
 	err = getJSON(ctx, is.api, a, &v)
 	is.state, is.title, is.body, is.tags = v.State, v.Title, v.Description, v.Labels
+	for _, x := range v.Assignees {
+		is.who = append(is.who, x.Username)
+	}
 	if is.state == "opened" {
 		is.state = "open"
 	}

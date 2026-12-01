@@ -28,6 +28,22 @@ func fakeJira(t *testing.T, status, assignee *string, posted *[]string) (*httpte
 				a = `{"accountId":"` + *assignee + `"}`
 			}
 			w.Write([]byte(`{"fields":{"status":` + *status + `,"assignee":` + a + `}}`))
+		case r.URL.Path == "/rest/api/2/issue/ABC-1":
+			w.Write([]byte(`{"fields":{"summary":"Login fails","description":"It fails","status":{"name":"In Progress"},"issuetype":{"name":"Bug"},
+				"labels":["web"],"assignee":{"displayName":"QA Seven"},"comment":{"comments":[
+				{"author":{"displayName":"QA Seven"},"created":"2026-11-27T08:00:00.000+0000","body":"Seen on\nSafari"}]}}}`))
+		case r.URL.Path == "/rest/api/3/user/assignable/search":
+			switch r.URL.Query().Get("query") {
+			case "ana":
+				w.Write([]byte(`[{"accountId":"u-ana","displayName":"Ana Ruiz","emailAddress":"ana@globex.com"},{"accountId":"u-anabel","displayName":"Anabel Soto"}]`))
+			case "Bruno":
+				w.Write([]byte(`[{"accountId":"u-bruno","displayName":"Bruno Díaz"}]`))
+			default:
+				w.Write([]byte(`[]`))
+			}
+		case r.URL.Path == "/rest/api/3/search/jql":
+			*posted = append(*posted, "JQL "+r.URL.Query().Get("jql")+" "+r.URL.Query().Get("maxResults"))
+			w.Write([]byte(`{"issues":[{"key":"ABC-1","fields":{"summary":"Login fails","status":{"name":"In Progress"},"project":{"key":"ABC"}}}]}`))
 		case r.URL.Path == "/rest/api/3/myself":
 			w.Write([]byte(`{"accountId":"me-1"}`))
 		case r.Method == "GET" && r.URL.Path == "/rest/api/3/issue/ABC-1/transitions":

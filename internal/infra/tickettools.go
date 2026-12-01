@@ -6,7 +6,7 @@ import (
 )
 
 // TicketTools are the ticket and pull request tools' names.
-var TicketTools = []string{"ticket_read", "ticket_move", "ticket_edit", "ticket_comment", "pr_read", "pr_comment", "pr_review", "pr_merge"}
+var TicketTools = []string{"ticket_read", "ticket_search", "ticket_move", "ticket_edit", "ticket_comment", "pr_read", "pr_comment", "pr_review", "pr_merge"}
 
 // TicketWrites are the tools that change a ticket or a pull request: Claude
 // Code asks the user before each (CardMCP and DeskMCP leave them out of the
@@ -20,9 +20,18 @@ var ticketToolDefs = []map[string]any{
 	{
 		"name": "ticket_read",
 		"description": "One ticket (a Jira or Linear issue, a GitHub or GitLab issue) by its URL or key: title, status, labels, " +
-			"description, and the statuses it can move to.",
+			"description, the statuses it can move to, who it is assigned to and its latest comments.",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
 			"ticket": ticketArg}, "required": []string{"ticket"}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "ticket_search",
+		"description": "Find tickets in the organization's Jira and Linear accounts, whatever their status or assignee: by text (in " +
+			"titles, descriptions and comments), or by a JQL query for Jira. The first 25 of each account, with their URLs for ticket_read.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"text": map[string]any{"type": "string", "description": "What to look for."},
+			"jql":  map[string]any{"type": "string", "description": "A Jira JQL query, in place of text (Jira only)."}}},
 		"annotations": map[string]any{"readOnlyHint": true},
 	},
 	{
@@ -35,12 +44,17 @@ var ticketToolDefs = []map[string]any{
 			"required": []string{"ticket", "status"}},
 	},
 	{
-		"name":        "ticket_edit",
-		"description": "Change a ticket's title or description (or both), when the user asks. The user approves it first.",
+		"name": "ticket_edit",
+		"description": "Change a ticket's title or description, and a Jira or Linear ticket's assignee, priority or labels, when the " +
+			"user asks; what's left out stays. The user approves it first.",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
-			"ticket":      ticketArg,
-			"title":       map[string]any{"type": "string", "description": "The new title; leave out to keep it."},
-			"description": map[string]any{"type": "string", "description": "The new description, Markdown, whole; leave out to keep it."}},
+			"ticket":        ticketArg,
+			"title":         map[string]any{"type": "string", "description": "The new title."},
+			"description":   map[string]any{"type": "string", "description": "The new description, Markdown, whole."},
+			"assignee":      map[string]any{"type": "string", "description": "\"me\", \"none\" to unassign, or a person's name or email."},
+			"priority":      map[string]any{"type": "string", "description": "The priority's name: Jira's (Highest, High, Medium…), Linear's (Urgent, High, Medium, Low, None)."},
+			"add_labels":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Labels to add."},
+			"remove_labels": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Labels to take off."}},
 			"required": []string{"ticket"}},
 	},
 	{
@@ -102,7 +116,8 @@ func withOrg(tools []map[string]any) []map[string]any {
 		s := maps.Clone(t["inputSchema"].(map[string]any))
 		props := maps.Clone(s["properties"].(map[string]any))
 		props["org"] = map[string]any{"type": "string", "description": "The organization whose accounts reach the ticket."}
-		s["properties"], s["required"] = props, append([]string{"org"}, s["required"].([]string)...)
+		req, _ := s["required"].([]string) // ticket_search has none
+		s["properties"], s["required"] = props, append([]string{"org"}, req...)
 		t["inputSchema"] = s
 		out = append(out, t)
 	}

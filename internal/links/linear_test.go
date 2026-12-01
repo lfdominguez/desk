@@ -53,6 +53,17 @@ func (f *fakeLin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case strings.Contains(q, "users(first"):
+		data["viewer"] = map[string]string{"id": "me"}
+		data["users"] = map[string]any{"nodes": []map[string]string{{"id": "u-ana", "name": "Ana Ruiz", "displayName": "ana", "email": "ana@globex.com"},
+			{"id": "u-anabel", "name": "Anabel Soto", "displayName": "anabel", "email": "anabel@globex.com"}}}
+	case strings.Contains(q, "issueLabels"):
+		data["issueLabels"] = map[string]any{"nodes": []map[string]string{{"id": "l-bug", "name": "Bug"}, {"id": "l-ux", "name": "UX"}}}
+	case strings.Contains(q, "searchIssues"):
+		data["searchIssues"] = map[string]any{"nodes": []map[string]any{
+			{"identifier": "ENG-1", "title": "Fix login", "url": "https://linear.app/acme/issue/ENG-1/fix-login", "state": map[string]string{"name": "Done"}, "team": map[string]string{"key": "ENG"}},
+			{"identifier": "OPS-4", "title": "Login keys", "url": "https://linear.app/acme/issue/OPS-4", "state": map[string]string{"name": "Todo"}, "team": map[string]string{"key": "OPS"}},
+		}}
 	case strings.Contains(q, "commentCreate"):
 		f.comment = fmt.Sprint(in.Variables["body"])
 		data["commentCreate"] = map[string]bool{"success": !f.notMade && in.Variables["id"] == "uuid-1"}
@@ -92,9 +103,12 @@ func (f *fakeLin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.Contains(q, "issue(id"):
 		is := map[string]any{"id": "uuid-1", "identifier": "ENG-1", "title": "Fix login", "description": "It **fails**", "priorityLabel": "High",
 			"state": f.stateOf(f.state), "team": map[string]string{"id": "team-1", "key": "ENG"},
-			"labels": map[string]any{"nodes": []map[string]string{{"name": "bug"}}}}
+			"labels": map[string]any{"nodes": []map[string]string{{"name": "bug"}}},
+			"comments": map[string]any{"nodes": []map[string]any{
+				{"body": "Second", "createdAt": "2026-11-29T10:00:00Z", "user": map[string]string{"name": "Ana Ruiz"}},
+				{"body": "First", "createdAt": "2026-11-28T09:00:00Z"}}}}
 		if f.assignee != "" {
-			is["assignee"] = map[string]string{"id": f.assignee}
+			is["assignee"] = map[string]string{"id": f.assignee, "name": "Ana Ruiz"}
 		}
 		data["viewer"], data["issue"] = map[string]string{"id": "me"}, is
 	}
