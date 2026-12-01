@@ -35,6 +35,11 @@ day). A release's section here is its notes on GitHub. The format follows
   writes: commands show in their pane and file changes in their approval, so the conversation keeps
   to what you and Claude say. The session report and the audit log still have every call.
 
+### Fixed
+
+- A Jira link to a site the organization has no `[[jira]]` account for shows "no Jira account" on
+  its chip, like other providers' links, instead of a warning reported to Sentry on every check.
+
 ## [2026.11.29] - 2026-11-29
 
 ### Changed

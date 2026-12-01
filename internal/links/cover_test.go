@@ -166,8 +166,12 @@ func TestCheckJiraMore(t *testing.T) {
 	if _, _, err := check(ctx, l, cfg); err == nil {
 		t.Error("a failing secret: no error")
 	}
-	if _, _, err := check(ctx, l, orgs.Config{}); err == nil || !strings.Contains(err.Error(), "no [[jira]]") {
+	var na *NoAccountError
+	if _, _, err := check(ctx, l, orgs.Config{}); !errors.As(err, &na) || na.Provider != "Jira" {
 		t.Errorf("no account: %v", err)
+	}
+	if _, err := Describe(ctx, l, orgs.Config{}); !errors.As(err, &na) {
+		t.Errorf("describe, no account: %v", err)
 	}
 }
 

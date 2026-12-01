@@ -25,7 +25,7 @@ func Describe(ctx context.Context, l kanban.Link, cfg orgs.Config) (string, erro
 	case KindJira:
 		j, ok := jiraFor(cfg, u.Hostname(), l.Ref)
 		if !ok {
-			return "", fmt.Errorf("no [[jira]] for %s in desk.toml", u.Host)
+			return "", &NoAccountError{"Jira", u.Host}
 		}
 		a, err := auth(ctx, cfg, j.Email, j.Secret)
 		if err != nil {
