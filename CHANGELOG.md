@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2026.12.01.2] - 2026-12-01
+
 ### Fixed
 
 - A Claude running `desk --help` (or any argument desk doesn't know) no longer opens a second,
@@ -901,7 +903,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.01.1...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.01.2...HEAD
+[2026.12.01.2]: https://github.com/lfdominguez/desk/compare/2026.12.01.1...2026.12.01.2
 [2026.12.01.1]: https://github.com/lfdominguez/desk/compare/2026.12.01...2026.12.01.1
 [2026.12.01]: https://github.com/lfdominguez/desk/compare/2026.11.29...2026.12.01
 [2026.11.29]: https://github.com/lfdominguez/desk/compare/2026.11.26.1...2026.11.29
