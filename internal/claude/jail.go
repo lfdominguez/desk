@@ -70,7 +70,7 @@ func Jail(cmd *exec.Cmd, home, dir string) *exec.Cmd {
 	if filepath.Base(cmd.Path) == "bwrap" { // a profile: before its command
 		at := slices.Index(cmd.Args, "--")
 		cmd.Args = slices.Concat(cmd.Args[:at], args, cmd.Args[at:])
-		return cmd
+		return jailed(cmd)
 	}
 	bwrap := bwrapBin()
 	if bwrap == "" {
@@ -81,6 +81,20 @@ func Jail(cmd *exec.Cmd, home, dir string) *exec.Cmd {
 	ssh := sshBinds(home, filepath.Join(home, ".claude"))
 	c := exec.Command(bwrap, slices.Concat([]string{"--dev-bind", "/", "/"}, ssh, args, []string{"--", cmd.Path}, cmd.Args[1:])...)
 	c.Env, c.Dir = cmd.Env, cmd.Dir
+	return jailed(c)
+}
+
+// Jailed is set (to 1) in what runs in a session's sandbox. desk run there
+// finds desk's data folder empty, so no board lock to meet the running
+// desk's: it refuses to open a second window instead.
+const Jailed = "DESK_JAILED"
+
+// jailed marks c's environment with Jailed.
+func jailed(c *exec.Cmd) *exec.Cmd {
+	if c.Env == nil {
+		c.Env = os.Environ()
+	}
+	c.Env = append(c.Env, Jailed+"=1")
 	return c
 }
 
@@ -113,7 +127,7 @@ func sandboxed(cmd *exec.Cmd, hide, keep []string) *exec.Cmd {
 	}
 	c := exec.Command(sandboxExec, slices.Concat([]string{"-p", profile, cmd.Path}, cmd.Args[1:])...)
 	c.Env, c.Dir = cmd.Env, cmd.Dir
-	return c
+	return jailed(c)
 }
 
 func isDir(p string) bool {

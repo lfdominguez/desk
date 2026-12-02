@@ -114,6 +114,16 @@ func exeOnPath(exe string, err error) {
 	}
 }
 
+// usage is what desk --help prints.
+const usage = `usage: desk [command]
+
+  desk                       open the board
+  desk --version             print the version
+  desk demo                  open a made-up board
+  desk peer <op> …           talk to the running desk's infra Claude (desk peer help)
+  desk servers import-asbru  turn Ásbrú's SSH connections into a servers file
+`
+
 // run is desk with args (os.Args); it returns the exit code, or never
 // returns once the window is up (app.Main).
 func run(args []string) int {
@@ -140,6 +150,9 @@ func run(args []string) int {
 		case "servers": // import-asbru: Ásbrú's SSH hosts as a servers file
 			return infra.ServersMain(args[2:], os.Stdout, os.Stderr)
 		case "demo": // made-up organizations and scripted sessions, for recordings
+			if os.Getenv(claude.Jailed) != "" {
+				break // refused below, before making its world
+			}
 			dir, err := ui.Demo()
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "desk demo:", err)
@@ -151,7 +164,19 @@ func run(args []string) int {
 				ui.DemoInfra(args[2], os.Stdin, os.Stdout)
 			}
 			return 0
+		case "-h", "--help", "help":
+			fmt.Print(usage)
+			return 0
+		default: // a typo or a flag desk doesn't have: never a window
+			fmt.Fprintf(os.Stderr, "desk: unknown command %q\n%s", args[1], usage)
+			return 2
 		}
+	}
+	// a session's sandbox hides the board and its lock: a desk there would
+	// open a second, empty window beside the running one
+	if os.Getenv(claude.Jailed) != "" {
+		fmt.Fprintln(os.Stderr, "desk: can't open the board inside a session's sandbox; `desk peer` reaches the running desk")
+		return 1
 	}
 	loginPath(runtime.GOOS == "darwin")
 	exeOnPath(infra.Self())

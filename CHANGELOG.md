@@ -6,6 +6,12 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A Claude running `desk --help` (or any argument desk doesn't know) no longer opens a second,
+  empty desk window: unknown arguments print the commands and exit, and `desk` inside a
+  session's sandbox refuses to open a window.
+
 ## [2026.12.01.1] - 2026-12-01
 
 ### Changed

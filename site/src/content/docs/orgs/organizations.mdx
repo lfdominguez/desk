@@ -144,6 +144,10 @@ Claude, and an infra tab's local panes. Inside it:
 A local pane's shell counts as that tab's own, so `desk peer` from it is refused, as from any
 infra tab.
 
+What runs walled in has `DESK_JAILED=1` set. `desk` (or `desk demo`) run there refuses to open a
+window: it would find no board and no lock, and open a second, empty desk beside yours. The
+subcommands still work.
+
 On macOS, the same sessions run under the system's own sandbox (`sandbox-exec`): the same folders
 can't be read or written (they aren't empty, they refuse), the same ones stay. A process a session
 leaves running in the background stays in its sandbox, but desk may then take its calls for your

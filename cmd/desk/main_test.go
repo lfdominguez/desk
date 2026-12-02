@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lfdominguez/desk/internal/claude"
 	"github.com/lfdominguez/desk/internal/kanban"
 )
 
@@ -139,6 +140,28 @@ func TestSubcommands(t *testing.T) {
 	})
 	if code != 0 || !strings.Contains(out, `"id":1`) || !strings.Contains(out, `"result":{}`) {
 		t.Errorf("mcp: %d %q", code, out)
+	}
+}
+
+// TestArgs: --help prints the usage, anything unknown says so and exits 2,
+// and inside a session's sandbox desk refuses the window (and the demo's):
+// none opens.
+func TestArgs(t *testing.T) {
+	appMain = func() { t.Fatal("window opened") }
+	defer func() { appMain = nil }()
+	var code int
+	if out := stdio(t, "", func() { code = run([]string{"desk", "--help"}) }); code != 0 || !strings.Contains(out, "desk peer") {
+		t.Errorf("--help: %d %q", code, out)
+	}
+	if code := run([]string{"desk", "-x"}); code != 2 {
+		t.Errorf("unknown: %d", code)
+	}
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Setenv(claude.Jailed, "1")
+	for _, a := range [][]string{{"desk"}, {"desk", "demo"}} {
+		if code := run(a); code != 1 {
+			t.Errorf("%q in a sandbox: %d", a, code)
+		}
 	}
 }
 

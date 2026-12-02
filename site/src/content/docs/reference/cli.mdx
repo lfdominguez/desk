@@ -9,13 +9,16 @@ description: Every desk subcommand and flag, including the ones desk only runs i
 |---|---|
 | `desk` | Opens the board. |
 | `desk --version`, `desk version` | Prints `desk <version>` and exits. |
+| `desk --help`, `desk -h`, `desk help` | Prints the commands and exits. |
 | `desk demo` | Opens a made-up board with nothing of yours read or written. See [The demo](/start/demo/). |
 | `desk peer …` | Talks to the infra Claude of a running desk. |
 | `desk servers import-asbru …` | Turns Ásbrú's SSH connections into a servers file. |
 | `desk mcp …` | Internal: the MCP server desk gives its Claude sessions. |
 | `desk demo-infra <socket>` | Internal: the demo's scripted infra Claude. |
 
-Anything else after `desk` is ignored, and the board opens.
+Anything else after `desk` prints `desk: unknown command` with the commands, and exits with status 2; no window opens.
+
+Inside a session's sandbox (`DESK_JAILED` set, see [Organizations](/orgs/organizations/)), `desk` and `desk demo` exit with status 1 instead of opening a window.
 
 ## desk --version
 

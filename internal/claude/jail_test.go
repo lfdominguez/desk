@@ -40,11 +40,12 @@ func TestJail(t *testing.T) {
 	want := []string{filepath.Join(bin, "bwrap"), "--dev-bind", "/", "/", "--unshare-pid",
 		"--tmpfs", other, "--tmpfs", walls, "--tmpfs", filepath.Join(home, "Secure", "Claudes"),
 		"--bind", images, images, "--", "/opt/claude", "-p", "--add-dir=" + images}
-	if !slices.Equal(c.Args, want) || c.Dir != dir {
-		t.Fatalf("wrapped:\n%q\nwant\n%q", c.Args, want)
+	if !slices.Equal(c.Args, want) || c.Dir != dir || !slices.Contains(c.Env, Jailed+"=1") || len(c.Env) < 2 {
+		t.Fatalf("wrapped:\n%q\nwant\n%q\nenv %d", c.Args, want, len(c.Env))
 	}
 	prof := exec.Command(filepath.Join(bin, "bwrap"), "--dev-bind", "/", "/", "--bind", "a", "b", "--", "/opt/claude", "-p")
-	if c := Jail(prof, home, dir); !slices.Equal(c.Args[6:9], []string{"b", "--unshare-pid", "--tmpfs"}) || c.Args[len(c.Args)-3] != "--" {
+	prof.Env = []string{"A=1"}
+	if c := Jail(prof, home, dir); !slices.Equal(c.Args[6:9], []string{"b", "--unshare-pid", "--tmpfs"}) || c.Args[len(c.Args)-3] != "--" || !slices.Equal(c.Env, []string{"A=1", Jailed + "=1"}) {
 		t.Fatalf("a profile's bwrap: %q", c.Args)
 	}
 	t.Setenv("PATH", t.TempDir())
@@ -110,7 +111,7 @@ func TestJailSeatbelt(t *testing.T) {
 	q := func(p string) string { return `(subpath "` + strings.ReplaceAll(real(p), `"`, `\"`) + `")` }
 	want := "(version 1)\n(allow default)\n(deny file-read* file-write* " + q(other) + " " + q(filepath.Join(home, "Secure", "Claudes")) + ")\n" +
 		"(allow file-read* file-write* " + q(prof) + " " + q(dir) + ")\n"
-	if c.Path != sandboxExec || len(c.Args) != 5 || c.Args[1] != "-p" || c.Args[2] != want || c.Args[3] != "/opt/claude" || c.Dir != dir || c.Env[0] != cmd.Env[0] {
+	if c.Path != sandboxExec || len(c.Args) != 5 || c.Args[1] != "-p" || c.Args[2] != want || c.Args[3] != "/opt/claude" || c.Dir != dir || c.Env[0] != cmd.Env[0] || c.Env[1] != Jailed+"=1" {
 		t.Fatalf("%q\nprofile want\n%s", c.Args, want)
 	}
 	confine(t, func(string) (hide, keep []string) { return nil, nil })
