@@ -211,6 +211,7 @@ func TestExpected(t *testing.T) {
 		"telegram sendMessage: Service Unavailable":            true,
 		"telegram getUpdates: Internal Server Error":           true,
 		"dial tcp: lookup jira.example.com: no such host":      true,
+		"http2: server sent GOAWAY and closed the connection":  true,
 		"dial tcp 192.0.2.1:22: connect: connection refused":   true,
 		"ssh: handshake failed: ssh: unable to authenticate":   true,
 		"x509: certificate signed by unknown authority":        true,

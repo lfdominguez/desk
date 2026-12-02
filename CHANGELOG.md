@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Telegram closing desk's connection to start a fresh one (HTTP/2 GOAWAY) is no longer reported
+  to Sentry as an error: it is the network, and the next poll reconnects.
+
 ## [2026.12.01.2] - 2026-12-01
 
 ### Fixed
