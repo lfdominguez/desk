@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2026.12.02] - 2026-12-02
+
 ### Changed
 
 - **Desk Control's tool messages**: a card's tools in its Telegram topic are now one message per
@@ -17,7 +19,6 @@ day). A release's section here is its notes on GitHub. The format follows
 
 - Desk Control's tool summaries no longer show Markdown escapes (`\/`, `\&`) literally, and paths
   in them are no longer turned into bot commands.
-
 - Telegram closing desk's connection to start a fresh one (HTTP/2 GOAWAY) is no longer reported
   to Sentry as an error: it is the network, and the next poll reconnects.
 
@@ -918,7 +919,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.01.2...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.02...HEAD
+[2026.12.02]: https://github.com/lfdominguez/desk/compare/2026.12.01.2...2026.12.02
 [2026.12.01.2]: https://github.com/lfdominguez/desk/compare/2026.12.01.1...2026.12.01.2
 [2026.12.01.1]: https://github.com/lfdominguez/desk/compare/2026.12.01...2026.12.01.1
 [2026.12.01]: https://github.com/lfdominguez/desk/compare/2026.11.29...2026.12.01
