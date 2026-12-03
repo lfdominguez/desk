@@ -271,6 +271,9 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 				if u.win == nil {
 					top = append(top, ib("pnDetach", kit.IcoPopOut, "Open in its own window (Ctrl+Shift+O)", func() { u.detach(id) }))
 				}
+				if c.AdHoc {
+					top = append(top, ib("pnBoard", kit.IcoBoard, "Put it on the board as a card", func() { u.toBoard(id) }))
+				}
 				if c.Worktree != "" {
 					top = append(top, ib("pnReview", kit.IcoEye, "Review its branch "+c.Branch+": the changes, merge, push, a request", func() { u.openReview(id) }))
 				}
@@ -298,7 +301,7 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 				}),
 				layout.Rigid(kit.VGap(6)),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return k.Label(gtx, c.Title, 16, kit.CText, kit.Semi(kit.Sans), 3)
+					return k.Label(gtx, cardTitle(c), 16, kit.CText, kit.Semi(kit.Sans), 3)
 				}),
 				layout.Rigid(kit.VGap(4)),
 				layout.Rigid(k.Lbl(where, 12, kit.CText3, kit.Mono)),

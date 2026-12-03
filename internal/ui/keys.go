@@ -45,7 +45,7 @@ func (u *ui) keys(gtx layout.Context) {
 	// editor, so the shortcuts only listen on the board itself: not while
 	// typing, in a dialog or in a card's session view.
 	if !u.quiet(gtx) {
-		filters = append(filters, keys.Filters(nil, "board.new", "board.search", "card.edit", "card.terminal")...)
+		filters = append(filters, keys.Filters(nil, "board.new", "board.session", "board.search", "card.edit", "card.terminal")...)
 		filters = append(filters, key.Filter{Name: key.NameReturn})
 		for _, n := range []key.Name{key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow} {
 			filters = append(filters, key.Filter{Name: n, Optional: key.ModShortcut})
@@ -102,6 +102,8 @@ func (u *ui) keys(gtx layout.Context) {
 			u.runUndo()
 		case keys.Is("board.new", e):
 			u.newCard(u.selCol())
+		case keys.Is("board.session", e):
+			u.startSession()
 		case keys.Is("board.search", e):
 			gtx.Execute(key.FocusCmd{Tag: &u.search})
 		case e.Name == key.NameReturn && e.Modifiers == 0: // the session

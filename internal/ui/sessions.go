@@ -75,6 +75,9 @@ func (u *ui) sayMsg(id string, m kanban.ChatMsg) {
 // moveTo puts card id in the column titled t, if there is one and it isn't
 // there already.
 func (u *ui) moveTo(id, t string) {
+	if c := u.b.Card(id); c != nil && c.AdHoc { // off the board: its column means nothing
+		return
+	}
 	if col, _ := u.b.Find(id); col >= 0 && col != u.b.Column(t) && u.b.Column(t) >= 0 {
 		telemetry.Crumb("card", u.b.Card(id).Key()+" → "+t)
 		u.b.MoveBefore(id, u.b.Column(t), "")
@@ -99,6 +102,9 @@ func cardLang(c *kanban.Card) string {
 // firstPrompt is what a new session hears before the user's words: the
 // card itself.
 func firstPrompt(c *kanban.Card, text string) string {
+	if c.AdHoc { // no card to tell about
+		return text
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Card %s: %s\n", c.Key(), c.Title)
 	if c.Notes != "" {
@@ -344,6 +350,9 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 	if p == nil {
 		base := c.Session.Cost // the process reports its own total; the card adds earlier ones
 		o := claude.Options{Home: u.home, Org: acct, Dir: u.cardDir(c), Root: orgs.Dir(u.root, c.Org, ""), System: claude.System(c.Key(), c.Title, c.Org)}
+		if c.AdHoc {
+			o.System = claude.AdHoc(c.Org)
+		}
 		var err error
 		if o.Args, err = u.agentArgs(c); err == nil {
 			o.Env, u.via[id], err = u.modelEnv(c.Org, "card")
@@ -352,7 +361,10 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 			u.showToast(c.Key()+": "+err.Error(), true)
 			return
 		}
-		o.System += cardLang(c) + u.companyPrompt(c) + u.workflowPrompt(c) + u.aboutMe(c.Org)
+		if !c.AdHoc { // a card's own: its languages, the company, the ticket workflow
+			o.System += cardLang(c) + u.companyPrompt(c) + u.workflowPrompt(c)
+		}
+		o.System += u.aboutMe(c.Org)
 		if c.Alert != "" {
 			o.System += claude.AlertSnooze
 		}
@@ -403,6 +415,9 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 	if !quiet {
 		u.say(id, "you", text)
 		c.Last = text
+		if c.AdHoc && c.Title == "" {
+			c.Title = adhocTitle(text)
+		}
 	}
 	c.Status, c.Note, c.Updated = kanban.StatusWorking, "", time.Now()
 	u.moveTo(id, "In progress") // work going on is never in Review or Done

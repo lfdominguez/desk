@@ -262,7 +262,10 @@ func TestDirectivesMore(t *testing.T) {
 	if s := ServerWork("ABC-123", "Acme"); !strings.Contains(s, "--from ABC-123") || !strings.Contains(s, "Acme organization's servers") {
 		t.Fatalf("%s", s)
 	}
-	if s := System("DESK-1", "t", "Acme"); !strings.Contains(s, "board for the Acme organization") {
+	if s := System("DESK-1", "t", "Acme"); !strings.Contains(s, "board for the Acme organization") || !strings.HasSuffix(s, shellRules) {
+		t.Fatalf("%s", s)
+	}
+	if s := AdHoc("Acme"); !strings.Contains(s, "for the Acme organization: an ad-hoc conversation") || strings.Contains(s, "DESK-") || !strings.HasSuffix(s, shellRules) {
 		t.Fatalf("%s", s)
 	}
 	if s := Workspace("DESK-7", "Fix it"); !strings.Contains(s, `workspace Claude of card DESK-7 ("Fix it")`) || !strings.Contains(s, "suggest_to_card") || !strings.HasSuffix(s, DrawingTools) {

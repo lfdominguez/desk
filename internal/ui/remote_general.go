@@ -36,6 +36,7 @@ var gnCommands = []tgbot.Command{
 	{Name: "find", What: "Find cards: /find login"},
 	{Name: "card", What: "One card: /card DESK-12"},
 	{Name: "new", What: "A new card: /new @Acme fix the login !high"},
+	{Name: "session", What: "An ad-hoc session, no card: /session Acme/api why is the build slow?"},
 	{Name: "tickets", What: "Tickets assigned to you"},
 	{Name: "alerts", What: "Nagios alerts"},
 	{Name: "ci", What: "CI that failed or is running"},
@@ -164,6 +165,8 @@ func (u *ui) gnText(m *tgbot.Message) {
 		u.gnCard(arg)
 	case "new":
 		u.gnNewCmd(arg)
+	case "session":
+		u.gnSession(arg)
 	case "tickets":
 		u.gnPost(u.gnTickets(arg), nil, "")
 	case "alerts":
@@ -255,7 +258,7 @@ func (u *ui) gnBoard(org string) string {
 	for _, col := range u.b.Columns {
 		var cs []kanban.Card
 		for _, c := range col.Cards {
-			if c.Parent == "" && (org == "" || c.Org == org) {
+			if c.Parent == "" && !c.AdHoc && (org == "" || c.Org == org) { // the board's own
 				cs = append(cs, c)
 			}
 		}

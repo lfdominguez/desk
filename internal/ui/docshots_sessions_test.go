@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"gioui.org/f32"
+	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 
 	"github.com/lfdominguez/desk/internal/claude"
@@ -154,6 +155,7 @@ func init() {
 		scene{"sess-terminal", sessTerminal},
 		scene{"sess-full", sessFull},
 		scene{"sess-image", sessImage},
+		scene{"sess-adhoc", sessAdhoc},
 	)
 }
 
@@ -603,4 +605,34 @@ func sessImage(s *shooter) {
 	s.move(sessPt(10, 10))
 	s.settle()
 	s.shot("sess-image", cut{"composer", sessRows(sessPanelX, x.Min.Y-scaled(image.Pt(0, 16)).Y, send.Max.Y+scaled(image.Pt(0, 12)).Y), false})
+}
+
+// sessAdhoc is an ad-hoc session: Ctrl+Shift+N's palette asking which
+// organization, then the session listed in Agent Sessions, its header with
+// Put it on the board.
+func sessAdhoc(s *shooter) {
+	s.key("N", key.ModShortcut|key.ModShift)
+	s.settle()
+	s.shot("sess-adhoc-pick", cut{"box", dp(444, 78, 1156, 494), false})
+	s.u.pal.q.SetText("New session in Acme") // typ's edit lands at the start, not after the query
+	s.settle()
+	s.key(key.NameReturn, 0)
+	s.settle()
+	id := strings.TrimPrefix(s.u.view, "sess:")
+	if s.u.b.Card(id) == nil {
+		s.t.Fatalf("no session opened: view %q, palette %q", s.u.view, s.u.pal.q.Text())
+	}
+	ask := "Which services still read the old billing bucket?"
+	s.u.say(id, "you", ask)
+	s.u.say(id, "claude", "Two of them: the **exporter** (`billing/export/writer.go`) and the nightly **reconcile** job, which reads last month's files from it.")
+	c := s.u.b.Card(id)
+	c.Title, c.Status, c.Last = adhocTitle(ask), kanban.StatusWaiting, ask
+	s.u.save()
+	board := s.at("pnBoard")
+	row := s.at("side" + "sess:" + id)
+	s.move(sessPt(10, 10))
+	s.settle()
+	s.shot("sess-adhoc",
+		cut{"sessions", image.Rect(0, row.Min.Y-scaled(image.Pt(0, 60)).Y, scaled(image.Pt(232, 0)).X, row.Max.Y+scaled(image.Pt(0, 6)).Y), true},
+		cut{"head", image.Rect(scaled(image.Pt(233, 0)).X, sessTop, board.Max.X+scaled(image.Pt(260, 0)).X, board.Max.Y+scaled(image.Pt(0, 70)).Y), true})
 }

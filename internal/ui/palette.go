@@ -17,6 +17,7 @@ import (
 	"github.com/lfdominguez/desk/internal/fzf"
 	"github.com/lfdominguez/desk/internal/infra"
 	"github.com/lfdominguez/desk/internal/keys"
+	"github.com/lfdominguez/desk/internal/orgs"
 	"github.com/lfdominguez/desk/internal/ui/kit"
 )
 
@@ -45,7 +46,8 @@ type palette struct {
 	sel   int    // the selected item, in the order shown
 	focus bool   // focus q on the next frame
 	list  layout.List
-	files []*palItem // the workspace's files, walked as it opened there
+	files []*palItem          // the workspace's files, walked as it opened there
+	dirs  map[string][]string // each organization's folders, read as it opened: New session in one
 	// what palRowsKept last worked out, and for what
 	rowsKey string
 	rows    []palRow
@@ -77,6 +79,10 @@ func (u *ui) openPalette() {
 	p := &palette{focus: true, list: layout.List{Axis: layout.Vertical}}
 	p.q.SingleLine = true
 	u.pal, u.menu = p, nil
+	p.dirs = map[string][]string{}
+	for _, o := range u.orgList {
+		p.dirs[o] = u.subdirs(orgs.Dir(u.root, o, ""))
+	}
 	if id, ok := strings.CutPrefix(u.view, "ws:"); ok {
 		p.files = u.wsFileItems(id)
 	}
@@ -161,6 +167,15 @@ func (u *ui) palItems() []*palItem {
 			u.newCard(u.selCol())
 			u.edit.org.SetText(o)
 		})
+	}
+	act("session", "New session", keys.Cap("board.session"), kit.IcoChat, u.startSession)
+	for _, o := range u.orgList {
+		act("session:"+o, "New session in "+o, "", kit.IcoChat, func() { u.newSession(o, "") })
+		if u.pal != nil {
+			for _, d := range u.pal.dirs[o] {
+				act("session:"+o+"/"+d, "New session in "+o+" / "+d, "", kit.IcoChat, func() { u.newSession(o, d) })
+			}
+		}
 	}
 	act("settings", "Settings", "", kit.IcoEdit, func() { u.openConfig(u.lastOrg) })
 	for _, o := range u.orgList {
@@ -334,6 +349,7 @@ func (u *ui) paletteDialog(gtx layout.Context) {
 	}
 	if p.focus {
 		gtx.Execute(key.FocusCmd{Tag: &p.q})
+		p.q.SetCaret(p.q.Len(), p.q.Len()) // after a query given to it (startSession's): typing goes on from its end
 		p.focus = false
 	}
 	var act func() // a click: run after drawing

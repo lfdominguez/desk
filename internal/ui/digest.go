@@ -89,7 +89,7 @@ func (u *ui) digestText(org string, since time.Time) string {
 			continue
 		}
 		for _, c := range u.b.Columns[i].Cards {
-			if (org == "" || c.Org == org) && !c.Updated.Before(since) && c.Parent == "" {
+			if (org == "" || c.Org == org) && !c.Updated.Before(since) && c.Parent == "" && !c.AdHoc {
 				add(col, c)
 			}
 		}

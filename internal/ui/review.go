@@ -49,7 +49,7 @@ func (u *ui) cardDir(c *kanban.Card) string {
 // wantsWorktree says whether card c's new session (exists false) first
 // gets a worktree: its organization asks for them and it has none yet.
 func (u *ui) wantsWorktree(c *kanban.Card, exists bool) bool {
-	return !exists && c.Worktree == "" && !u.wtTried[c.ID] && c.Pilot == nil && u.orgConfig(c.Org).Git.Worktrees
+	return !exists && c.Worktree == "" && !u.wtTried[c.ID] && c.Pilot == nil && !c.AdHoc && u.orgConfig(c.Org).Git.Worktrees
 }
 
 // makeWorktree gives card id its worktree off the UI goroutine (git may

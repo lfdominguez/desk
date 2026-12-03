@@ -79,7 +79,7 @@ func (u *ui) tgWidgetData() string {
 	for _, col := range u.b.Columns {
 		n := 0
 		for _, c := range col.Cards {
-			if c.Parent == "" {
+			if c.Parent == "" && !c.AdHoc {
 				n++
 			}
 		}

@@ -460,19 +460,25 @@ func (u *ui) choice(gtx layout.Context, id string, names []string, cur int, tint
 func (u *ui) dirChoices(s *sheet, org string) (dir, q string, dirs []string) {
 	dir, q = u.dirQuery(s, org)
 	if at := orgs.Dir(u.root, org, dir); s.dirsOf != at { // read a folder once, not every frame
-		s.dirsOf, s.dirs = at, nil
-		ents, _ := os.ReadDir(at)
-		for _, e := range ents {
-			nest := slices.ContainsFunc(u.orgList, func(o string) bool { return orgs.Dir(u.root, o, "") == filepath.Join(at, e.Name()) })
-			if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !nest { // a nested org is picked as itself
-				s.dirs = append(s.dirs, e.Name())
-			}
-		}
+		s.dirsOf, s.dirs = at, u.subdirs(at)
 	}
 	if dir != "" && q == "" && !strings.HasSuffix(strings.TrimSpace(s.dir.Text()), "/") {
 		return dir, q, nil
 	}
 	return dir, q, fzf.Sort(q, s.dirs, func(d string) string { return d })
+}
+
+// subdirs is folder at's subfolders a session can start in: not hidden,
+// not a nested organization (picked as itself).
+func (u *ui) subdirs(at string) (dirs []string) {
+	ents, _ := os.ReadDir(at)
+	for _, e := range ents {
+		nest := slices.ContainsFunc(u.orgList, func(o string) bool { return orgs.Dir(u.root, o, "") == filepath.Join(at, e.Name()) })
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !nest {
+			dirs = append(dirs, e.Name())
+		}
+	}
+	return dirs
 }
 
 // dirQuery splits the folder field: a folder inside org that exists is

@@ -119,7 +119,7 @@ func (u *ui) count(v string) int {
 	n, done := 0, u.b.Column("Done")
 	for ci := range u.b.Columns {
 		for j := range u.b.Columns[ci].Cards {
-			if c := &u.b.Columns[ci].Cards[j]; ci != done && inView(v, *c, now) && u.pilotOf(c) == nil {
+			if c := &u.b.Columns[ci].Cards[j]; ci != done && inView(v, *c, now) && u.pilotOf(c) == nil && !c.AdHoc {
 				n++
 			}
 		}
@@ -222,7 +222,7 @@ func (u *ui) sections() []struct {
 		if doneIDs[c.ID] && u.terms[c.ID] == nil && u.asks[c.ID] == nil && u.view != "sess:"+c.ID && u.view != "ws:"+c.ID { // finished: the archive has it
 			continue
 		}
-		it := sideItem{"sess:" + c.ID, c.Key() + " " + c.Title, kit.IcoRing, cmp.Or(statusColor[c.Status], kit.CText3)}
+		it := sideItem{"sess:" + c.ID, c.Key() + " " + cardTitle(&c), kit.IcoRing, cmp.Or(statusColor[c.Status], kit.CText3)}
 		if ico := statusIcon[c.Status]; ico != nil {
 			it.ico = ico
 		}
@@ -231,7 +231,7 @@ func (u *ui) sections() []struct {
 			it.ico, it.c = kit.IcoTerminal, kit.CGreen
 		case u.asks[c.ID] != nil:
 			it.ico, it.c = kit.IcoWarn, kit.COrange
-		case c.Session.ID == "":
+		case c.Session.ID == "" && !c.AdHoc: // an ad-hoc one is listed from the start: it has no other place
 			continue
 		}
 		if pl := u.pilotOf(&c); pl != nil {

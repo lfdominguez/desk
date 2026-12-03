@@ -38,6 +38,7 @@ export default defineConfig({
 					items: [
 						'sessions/panel',
 						'sessions/full-window',
+						'sessions/adhoc',
 						'sessions/questions',
 						'sessions/shell',
 						'sessions/subagents',

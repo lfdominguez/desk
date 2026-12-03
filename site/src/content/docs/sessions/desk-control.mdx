@@ -157,6 +157,7 @@ whole board. The commands are in the chat's menu:
 | `/find login` | Cards on the board and in the archive that match, as desk's search matches. |
 | `/card DESK-12` | One card: its header, notes and last reply. **Start it** when it hasn't started, **Stop its turn** while it works. Reply to the message to write to its Claude. |
 | `/new @Acme fix the login #auth !high tomorrow` | A new card in To do, read as the [new card dialog](/board/cards/) reads it. Without an organization, buttons ask which. **Improve it** runs it through Improve with Claude, as the dialog's Improve (the tickets and pull requests it links read first), and the card takes the draft unless it started meanwhile; **Start it** starts it. |
+| `/session Acme/api why is the build slow?` | An [ad-hoc session](/sessions/adhoc/) in that organization (and folder, when it names one), asked the question when there is one. Without an organization, buttons ask which. Reply to its message to talk to it; with the organization mirrored it gets its topic like a card. |
 | `/tickets`, `/alerts`, `/ci` | Your assigned tickets, Nagios alerts, and the CI that failed or is running; each takes an organization too. |
 | `/digest`, `/digest week` | The [Digest](/board/digest/): today, `yesterday` or `week`. |
 | `/company`, `/company Acme` | The [Company](/orgs/company/) in words: each organization's cards with a session by state (needs you, stuck, your turn, working, ready), the leads with briefs waiting, the last hand-offs and what it spent today. |

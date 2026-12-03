@@ -1,0 +1,60 @@
+---
+title: Ad-hoc sessions
+description: A Claude in one of your organizations, with no card to set up, kept off the board until you want it there.
+---
+
+An ad-hoc session is a Claude to talk to in an organization, nothing more: no title or notes to
+write, no ticket, no worktree, no column to move through. Use it for a question, a look around
+the code, a one-off command.
+
+## Starting one
+
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>, or pick **New session** in the
+[palette](/board/palette/). With an organization in view (its row in the sidebar), or only one
+organization, the session opens at once in its folder; otherwise the palette lists **New
+session in** each organization, and each of its folders, to pick from.
+
+<figure class="cut">
+
+![The palette after Ctrl+Shift+N: "New session in" typed, New session in Acme on top, then Acme / api, Acme / web, Globex, Globex / billing, Globex / infra and Initech](../../../assets/shots/sess-adhoc-pick-box.png)
+
+<figcaption>Type a few letters of the organization or folder and press Enter.</figcaption>
+</figure>
+
+From your phone, [Desk Control](/sessions/desk-control/)'s `/session Acme/api why is the build
+slow?` opens one there and asks it; reply to its message to go on.
+
+It opens in the [full window](/sessions/full-window/) with an empty conversation. Its Claude
+starts with your first message.
+
+## What its Claude has
+
+It runs as an organization's card does: under the organization's Claude account, in its
+folder, with its skills, what you wrote in **Who am I**, desk's [card tools](/orgs/card-tools/)
+and, when the organization has servers, its infra Claude. You can still run a command yourself
+with `!`.
+
+What it doesn't get is the card around it: no "Card DESK-n" before your words, no instructions
+to set the card's status or make a ticket, no ticket workflow or company roles, no languages
+for a card, and no worktree even when the organization makes them for cards.
+
+## Where it lives
+
+It isn't on the board and never moves between columns. It is listed in the sidebar's
+[Agent Sessions](/board/sidebar/#agent-sessions) under its organization from the start, as
+*New session* until your first message, then by that message's first line. Its status dot
+shows whose turn it is, as a card's does, and Telegram's [Desk Control](/sessions/desk-control/)
+mirrors it like a card. Archive it from its header when you are done.
+
+<figure class="cut">
+
+![Agent Sessions under Acme: DESK-6 and the ad-hoc DESK-13 "Which services still read the old billing bucket?"](../../../assets/shots/sess-adhoc-sessions.png)
+
+</figure>
+
+## Putting it on the board
+
+When the conversation turns into work worth tracking, **Put it on the board** (the board icon in
+its header, beside the workspace's) makes it a card: in To do if it never started, Blocked or Review when that's where
+it stands, else In progress. From then on it is a card like any other; edit it (<kbd>E</kbd>)
+to give it notes, labels or a better title.

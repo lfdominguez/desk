@@ -118,9 +118,19 @@ The card shows your status; you set it with lines at the very end of a reply:
 - When you open or find a pull request, merge request or ticket this card should track, add a line: DESK-LINK: <url>
 - A card tracks one ticket, at most. When the user asks for a ticket and the card has none (no Jira, Linear or issue link), write the ticket's description as your reply and end it with: DESK-TICKET: <short title>. desk creates it in the organization's tracker, assigned to the user, links it to the card and tells you. If the card already has its ticket, don't make another: ask the user whether that work is a new card; if they say yes, add a line DESK-CARD: <what the new card is to do, one line>, and desk makes that card, with its own ticket, and tells you. Send it once.
 Otherwise write no DESK- lines; the card then shows it is the user's turn.
-The user can run a command themselves by sending it with "!" in front (it runs in the card's folder, under their login). When you need them to run one, give it as a single line they can send that way. When it ends you get it as <bash-input>, <bash-stdout> and <bash-stderr> lines (stderr holds the exit status when it failed); carry on from its output.
-The user watches your shell commands on the board. Give every Bash call a description that explains, in one plain sentence, what the command does and why you run it now (not a restatement of the command: "Run the licensing crate's tests to check the renewal fix", not "cargo test").`, key, title, where)
+`+shellRules, key, title, where)
 }
+
+// AdHoc is an ad-hoc session's system prompt: a conversation the user
+// opened in org, no card's task, so none of System's DESK- lines.
+func AdHoc(org string) string {
+	return fmt.Sprintf("You are a Claude session the user opened on their desk board for the %s organization: an ad-hoc conversation, not a card's task. Help with whatever they ask.\n", org) + shellRules
+}
+
+// shellRules are the "!" commands and the Bash descriptions, for every
+// session the user watches on the board.
+const shellRules = `The user can run a command themselves by sending it with "!" in front (it runs in the card's folder, under their login). When you need them to run one, give it as a single line they can send that way. When it ends you get it as <bash-input>, <bash-stdout> and <bash-stderr> lines (stderr holds the exit status when it failed); carry on from its output.
+The user watches your shell commands on the board. Give every Bash call a description that explains, in one plain sentence, what the command does and why you run it now (not a restatement of the command: "Run the licensing crate's tests to check the renewal fix", not "cargo test").`
 
 // Take pulls the DESK- lines out of a reply.
 func Take(text string) (clean string, d Directives) {

@@ -25,6 +25,7 @@ var All = []Binding{
 	{ID: "session.window", Scope: "Anywhere", What: "The session in view in its own window", Def: []Chord{ctlSh("O")}},
 
 	{ID: "board.new", Scope: "Board and card menu", What: "New card", Def: []Chord{ctl("N")}},
+	{ID: "board.session", Scope: "Board and card menu", What: "New ad-hoc session: a Claude in an organization, no card", Def: []Chord{ctlSh("N")}},
 	{ID: "board.search", Scope: "Board and card menu", What: "Search the cards", Def: []Chord{bare("/"), ctl("F")}, Bare: true},
 	{ID: "board.select", Scope: "Board and card menu", What: "Select a card", Fixed: "↑ ↓ ← →"},
 	{ID: "board.move", Scope: "Board and card menu", What: "Move the selected card", Fixed: "Ctrl+↑ ↓ ← →"},
