@@ -75,6 +75,42 @@ func groupPress(from int64, data string) tgbot.Update {
 		Message: &tgbot.Message{ID: 9, Chat: tgbot.Chat{ID: -100555, Type: "supergroup"}}}}
 }
 
+// TestRemoteTools: a run of tools is one message, edited as tools come
+// (no new message per batch), its summary plain text with the count and
+// the latest step; Claude's text closes it, and the next run starts its own.
+func TestRemoteTools(t *testing.T) {
+	h := newHarness(t)
+	f := remoteOn(t, h, "full")
+	c := h.u.b.Add(h.u.b.Column("In progress"), kanban.Card{Title: "Fix login", Org: "Acme", Status: kanban.StatusWorking})
+	h.u.say(c.ID, "claude", "Looking.")
+	h.u.save()
+	h.topicOf(c.ID)
+	n := len(posted(f))
+	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Read  /x/a.go", Path: "/x/a.go"})
+	h.u.save()
+	h.topicOf(c.ID)
+	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Bash  cd /x && go test", Detail: "Run the tests"})
+	h.u.save()
+	h.pumpUntil("the run edited", func() bool { return f.Last("editMessageText") != nil && h.topicOf(c.ID).Sent == 3 })
+	if p := posted(f); len(p) != n+1 || p[n] != "<details><summary>🔧 Read: a.go</summary>\n\n- **Read** `/x/a.go`\n\n</details>" {
+		t.Fatalf("posted %q", p[n:])
+	}
+	ed := fmt.Sprint(f.Last("editMessageText")["rich_message"])
+	if !strings.Contains(ed, "🔧 2 tools · Bash: Run the tests</summary>") || !strings.Contains(ed, "- **Bash** Run the tests") {
+		t.Fatalf("edited %s", ed)
+	}
+	h.u.say(c.ID, "claude", "Found it.")
+	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Edit  /x/a.go", Path: "/x/a.go"})
+	h.u.save()
+	h.pumpUntil("a new run", func() bool { return h.topicOf(c.ID).Sent == 5 })
+	if p := posted(f); len(p) != n+3 || p[n+1] != "Found it." || !strings.Contains(p[n+2], "🔧 Edit: a.go") {
+		t.Fatalf("posted %q", p[n:])
+	}
+	if tp := h.topicOf(c.ID); tp.Tools == nil || tp.Tools.N != 1 {
+		t.Fatalf("open run %+v", tp.Tools)
+	}
+}
+
 // TestRemoteTopic: a card with a conversation gets a topic named by its
 // state, a pinned header, its last message; then what's said follows (the
 // user's in desk, Claude's, its tools run together), a request with its
@@ -117,8 +153,9 @@ func TestRemoteTopic(t *testing.T) {
 	}
 
 	h.u.say(c.ID, "you", "also the logout")
-	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Bash: go test ./..."})
-	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Edit auth.go"})
+	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Bash  go test ./...", Detail: "Run the tests"})
+	h.u.home = "/home/me"
+	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "tool", Text: "Edit  /home/me/auth.go"})
 	h.u.say(c.ID, "claude", "Fixed with token ghp_"+strings.Repeat("a", 36))
 	h.u.say(c.ID, "error", "a hiccup")
 	h.u.sayMsg(c.ID, kanban.ChatMsg{Who: "lead", Name: "CTO", Text: "approved"})
@@ -126,7 +163,7 @@ func TestRemoteTopic(t *testing.T) {
 	h.u.save()
 	h.topicOf(c.ID)
 	last := posted(f)[len(posted(f))-1]
-	for _, s := range []string{"**🧑 You** · _in desk_\n\nalso the logout", "<details><summary>🔧 2 tools</summary>", "```\nBash: go test ./...\nEdit auth.go\n```", "‹redacted›", "**⚠️ Error**\n\na hiccup", "**💬 CTO**", "\n\n---\n\n"} {
+	for _, s := range []string{"**🧑 You** · _in desk_\n\nalso the logout", "<details><summary>🔧 2 tools · Edit: auth.go</summary>", "- **Bash** Run the tests\n- **Edit** `~/auth.go`", "‹redacted›", "**⚠️ Error**\n\na hiccup", "**💬 CTO**", "\n\n---\n\n"} {
 		if !strings.Contains(last, s) {
 			t.Fatalf("%q lacks %q", last, s)
 		}
@@ -196,9 +233,15 @@ func TestRemoteTopic(t *testing.T) {
 	h.u.phoneUpdate(groupMsg(42, th, "/stop"))
 	h.pumpUntil("stopping", func() bool { p := f.Last("sendMessage"); return p != nil && p["text"] == "Stopping its turn." })
 	h.u.phoneUpdate(groupMsg(42, th, "/help"))
-	h.pumpUntil("help", func() bool { p := f.Last("sendMessage"); return p != nil && strings.Contains(p["text"].(string), "/stop stops") })
+	h.pumpUntil("help", func() bool {
+		p := f.Last("sendMessage")
+		return p != nil && strings.Contains(p["text"].(string), "/stop stops")
+	})
 	h.u.phoneUpdate(groupMsg(42, th, ""))
-	h.pumpUntil("text only", func() bool { p := f.Last("sendMessage"); return p != nil && strings.Contains(p["text"].(string), "voice notes reach") })
+	h.pumpUntil("text only", func() bool {
+		p := f.Last("sendMessage")
+		return p != nil && strings.Contains(p["text"].(string), "voice notes reach")
+	})
 
 	f.Files = map[string][]byte{"big": []byte("\x89PNG\r\n\x1a\n....")}
 	pic := groupMsg(42, th, "")
@@ -221,7 +264,10 @@ func TestRemoteTopic(t *testing.T) {
 	doc := groupMsg(42, th, "")
 	doc.Message.Document = &tgbot.File{ID: "gone", Mime: "image/png"}
 	h.u.phoneUpdate(doc)
-	h.pumpUntil("no picture", func() bool { p := f.Last("sendMessage"); return p != nil && strings.Contains(p["text"].(string), "Couldn't take") })
+	h.pumpUntil("no picture", func() bool {
+		p := f.Last("sendMessage")
+		return p != nil && strings.Contains(p["text"].(string), "Couldn't take")
+	})
 	n = len(fk.prompts)
 	h.u.phoneUpdate(groupMsg(7, th, "from someone else"))
 	h.u.phoneUpdate(groupMsg(42, th+100, "in no card's topic"))
@@ -412,6 +458,38 @@ func TestRemoteRun(t *testing.T) {
 	rmRun(ctx, bot, j)
 	if !strings.HasPrefix(j.failure, "send a request") {
 		t.Fatalf("%q", j.failure)
+	}
+	// a run of tools whose message is gone goes on in a new one; a refused
+	// post stops there
+	tools := func() *rmJob {
+		return &rmJob{id: "c1", t: rmTopic{Chat: -100, Thread: 4}, edit: &rmTools{Msg: 77, N: 1, Lines: []string{"- **Read**"}, Last: "Read"}, sent: 3}
+	}
+	j = tools()
+	f.Fail("editMessageText", "Bad Request: message to edit not found")
+	rmRun(ctx, bot, j)
+	if j.failure != "" || j.t.Tools == nil || j.t.Tools.Msg == 77 || j.t.Tools.Msg == 0 {
+		t.Fatalf("%q %+v", j.failure, j.t.Tools)
+	}
+	j = tools()
+	f.Fail("editMessageText", "Bad Request: message to edit not found")
+	f.Fail("sendRichMessage", "Forbidden")
+	if rmRun(ctx, bot, j); !strings.HasPrefix(j.failure, "send the tools") {
+		t.Fatalf("%q", j.failure)
+	}
+	j = tools()
+	j.edit, j.trail = nil, &rmTools{N: 1}
+	f.Fail("sendRichMessage", "Forbidden")
+	if rmRun(ctx, bot, j); !strings.HasPrefix(j.failure, "send the tools") {
+		t.Fatalf("%q", j.failure)
+	}
+	// a long run lists its last tools and counts the rest; an argument
+	// with a backtick stays code
+	var r rmTools
+	for range rmToolsKeep + 2 {
+		r.add((&ui{}).toolLine(kanban.ChatMsg{}, "Bash  echo `date`"))
+	}
+	if p := r.post(); !strings.Contains(p, "🔧 32 tools · Bash</summary>") || !strings.Contains(p, "_2 earlier_\n- **Bash** `` echo `date` ``") || strings.Count(p, "- **Bash**") != rmToolsKeep {
+		t.Fatalf("%s", p)
 	}
 	for _, step := range []struct{ method, act string }{{"deleteForumTopic", "delete"}} {
 		f.Fail(step.method, "Bad Request: no")

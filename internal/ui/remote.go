@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,17 +35,18 @@ import (
 
 // rmTopic is a card's topic as desk last left it.
 type rmTopic struct {
-	Chat    int64  `json:"chat"`
-	Thread  int64  `json:"thread"`
-	Header  int64  `json:"header"` // the pinned header's message
-	Name    string `json:"name"`
-	Head    string `json:"head"` // the header as last sent
-	Sent    int    `json:"sent"` // the card's chat messages mirrored
-	Closed  bool   `json:"closed,omitempty"`
-	Said    string `json:"said,omitempty"` // Notify: the turn's end last told
-	Ask     string `json:"ask,omitempty"`  // the request whose buttons are up
-	AskMsg  int64  `json:"ask_msg,omitempty"`
-	AskText string `json:"ask_text,omitempty"`
+	Chat    int64    `json:"chat"`
+	Thread  int64    `json:"thread"`
+	Header  int64    `json:"header"` // the pinned header's message
+	Name    string   `json:"name"`
+	Head    string   `json:"head"` // the header as last sent
+	Sent    int      `json:"sent"` // the card's chat messages mirrored
+	Closed  bool     `json:"closed,omitempty"`
+	Said    string   `json:"said,omitempty"` // Notify: the turn's end last told
+	Ask     string   `json:"ask,omitempty"`  // the request whose buttons are up
+	AskMsg  int64    `json:"ask_msg,omitempty"`
+	AskText string   `json:"ask_text,omitempty"`
+	Tools   *rmTools `json:"tools,omitempty"` // the run of tools whose message is the topic's last, edited as tools come
 }
 
 // remote is the topics and the plan under way.
@@ -186,6 +189,8 @@ type rmJob struct {
 	name    string // a new name ("": as it is)
 	head    string // a new header
 	posts   []string
+	edit    *rmTools   // the open run of tools, grown: its message edited
+	trail   *rmTools   // a run of tools after the posts: a message of its own, left open
 	ask     *tgbot.Out // a request's message, buttons and all
 	askID   string
 	askEnd  string // the old request's message once it's answered
@@ -310,7 +315,7 @@ func (u *ui) rmCard(c *kanban.Card, col string, archived bool) *rmJob {
 	}
 	j.sent, j.said = len(msgs), j.t.Said
 	if mode != orgs.MirrorOff && j.t.Sent < len(msgs) {
-		j.posts = u.rmPosts(c.ID, mode, msgs[j.t.Sent:])
+		j.posts, j.edit, j.trail = u.rmPosts(c.ID, mode, msgs[j.t.Sent:], j.t.Tools)
 	}
 	if mode == orgs.MirrorNotify && c.Status != kanban.StatusWorking && c.Status != kanban.StatusIdle && j.t.Said != c.Status+c.Note {
 		j.said = c.Status + c.Note
@@ -338,7 +343,7 @@ func (u *ui) rmCard(c *kanban.Card, col string, archived bool) *rmJob {
 	if j.t.Ask != "" && cur != j.t.Ask {
 		j.askEnd = j.t.AskText + "\n\n→ answered"
 	}
-	if !j.create && j.act == "" && j.name == "" && j.head == "" && len(j.posts) == 0 && j.ask == nil && j.askEnd == "" && j.sent == j.t.Sent && j.said == j.t.Said {
+	if !j.create && j.act == "" && j.name == "" && j.head == "" && len(j.posts) == 0 && j.edit == nil && j.trail == nil && j.ask == nil && j.askEnd == "" && j.sent == j.t.Sent && j.said == j.t.Said {
 		return nil
 	}
 	return j
@@ -414,19 +419,24 @@ func rmHead(c *kanban.Card, col string) string {
 
 // rmPosts are new chat messages as the mode shows them, packed into as few
 // rich posts as fit (every post a message of its own, paced): a divider
-// between messages, who said it in bold, a run of tools folded away.
-func (u *ui) rmPosts(id, mode string, msgs []kanban.ChatMsg) []string {
+// between messages, who said it in bold. A run of tools is one message,
+// edited as tools come: open is the run whose message is still the
+// topic's last (nil: none), edit what it becomes when msgs go on with it,
+// trail a run left open at the end, to post on its own.
+func (u *ui) rmPosts(id, mode string, msgs []kanban.ChatMsg, open *rmTools) (posts []string, edit, trail *rmTools) {
 	var parts []string
-	var tools []string
+	run, grew := open, false
 	flushTools := func() {
-		if len(tools) > 0 {
-			what := fmt.Sprintf("🔧 %d tools", len(tools))
-			if len(tools) == 1 {
-				what = "🔧 " + tgfmt.Escape(tgfmt.Clip(tools[0], 48))
+		switch {
+		case run == nil:
+		case run == open:
+			if grew {
+				edit = run
 			}
-			parts = append(parts, tgfmt.Details(what, tgfmt.Fence("", clipKeep(strings.Join(tools, "\n"), 3000))))
-			tools = nil
+		default:
+			parts = append(parts, run.post())
 		}
+		run, open = nil, nil
 	}
 	for _, m := range msgs {
 		text := tgfmt.Redact(strings.TrimSpace(m.Text))
@@ -438,7 +448,14 @@ func (u *ui) rmPosts(id, mode string, msgs []kanban.ChatMsg) []string {
 			continue
 		case m.Who == "tool":
 			if mode == orgs.MirrorFull {
-				tools = append(tools, text)
+				if run == nil {
+					run = &rmTools{}
+				} else if run == open { // a copy: the topic's own changes only once it's sent
+					c := *open
+					c.Lines = slices.Clone(open.Lines)
+					run, open, grew = &c, &c, true
+				}
+				run.add(u.toolLine(m, text))
 			}
 			continue
 		case mode == orgs.MirrorNotify:
@@ -456,8 +473,74 @@ func (u *ui) rmPosts(id, mode string, msgs []kanban.ChatMsg) []string {
 			parts = append(parts, "**💬 "+tgfmt.Escape(cmp.Or(m.Name, m.Who))+"**\n\n"+text)
 		}
 	}
-	flushTools()
-	return rmPack(parts)
+	if run != nil && run != open {
+		trail = run
+	} else if run != nil && grew {
+		edit = run
+	}
+	return rmPack(parts), edit, trail
+}
+
+// rmTools is a run of tools in one message: how many, the last few as
+// list items, the latest one's summary.
+type rmTools struct {
+	Msg   int64    `json:"msg,omitempty"`
+	N     int      `json:"n"`
+	Lines []string `json:"lines"`
+	Last  string   `json:"last"`
+}
+
+// rmToolsKeep is how many of a run's tools its message lists.
+const rmToolsKeep = 30
+
+func (r *rmTools) add(line, last string) {
+	r.N++
+	r.Lines = append(r.Lines, line)
+	if len(r.Lines) > rmToolsKeep {
+		r.Lines = r.Lines[len(r.Lines)-rmToolsKeep:]
+	}
+	r.Last = last
+}
+
+// post is the run folded under its count and latest step. A summary isn't
+// Markdown: plain text, HTML-escaped.
+func (r *rmTools) post() string {
+	what := "🔧 " + r.Last
+	if r.N > 1 {
+		what = fmt.Sprintf("🔧 %d tools · %s", r.N, r.Last)
+	}
+	body := strings.Join(r.Lines, "\n")
+	if r.N > len(r.Lines) {
+		body = fmt.Sprintf("_%d earlier_\n", r.N-len(r.Lines)) + body
+	}
+	return tgfmt.Details(html.EscapeString(tgfmt.Clip(what, 80)), body)
+}
+
+// toolLine is tool message m (text redacted) as a list item and as a short
+// summary: the command's description when Claude gave one, else its
+// argument as code (so Telegram doesn't take /home for a bot command); the
+// summary names a file by its base, never a raw command.
+func (u *ui) toolLine(m kanban.ChatMsg, text string) (line, last string) {
+	name, arg, _ := strings.Cut(text, "  ")
+	if u.home != "" {
+		arg = strings.ReplaceAll(arg, u.home, "~")
+	}
+	line, last = "- **"+tgfmt.Escape(name)+"**", name
+	switch detail := tgfmt.Redact(strings.TrimSpace(m.Detail)); {
+	case detail != "":
+		line += " " + tgfmt.Escape(detail)
+		last += ": " + detail
+	case arg != "":
+		if strings.Contains(arg, "`") {
+			line += " `` " + arg + " ``"
+		} else {
+			line += " `" + arg + "`"
+		}
+		if m.Path != "" || name == "Read" || name == "Edit" || name == "Write" {
+			last += ": " + filepath.Base(arg)
+		}
+	}
+	return line, last
 }
 
 // rmPack joins parts with a divider into posts of at most tgfmt.RichMax,
@@ -557,10 +640,29 @@ func rmRun(ctx context.Context, bot *tgbot.Bot, j *rmJob) {
 		}
 		t.Head = j.head
 	}
+	if j.edit != nil {
+		if err := bot.Change(ctx, j.edit.Msg, tgbot.Out{Chat: t.Chat, Markdown: j.edit.post()}); err != nil && !tgbot.NotModified(err) {
+			// gone (deleted in Telegram): the run goes on in a new message
+			msg, err := bot.Post(ctx, tgbot.Out{Chat: t.Chat, Thread: t.Thread, Markdown: j.edit.post()})
+			if fail("send the tools", err) {
+				return
+			}
+			j.edit.Msg = msg
+		}
+		t.Tools = j.edit
+	}
 	for _, p := range j.posts {
 		if _, err := bot.Post(ctx, tgbot.Out{Chat: t.Chat, Thread: t.Thread, Markdown: p}); fail("send a message", err) {
 			return
 		}
+		t.Tools = nil // no longer the topic's last
+	}
+	if j.trail != nil {
+		msg, err := bot.Post(ctx, tgbot.Out{Chat: t.Chat, Thread: t.Thread, Markdown: j.trail.post()})
+		if fail("send the tools", err) {
+			return
+		}
+		j.trail.Msg, t.Tools = msg, j.trail
 	}
 	t.Sent, t.Said = j.sent, j.said
 	if j.askEnd != "" {

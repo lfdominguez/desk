@@ -350,7 +350,7 @@ func (u *ui) gnCard(key string) {
 	if s := strings.TrimSpace(c.Notes); s != "" {
 		md += "\n\n" + clipKeep(s, 1500)
 	}
-	if posts := u.rmPosts(c.ID, orgs.MirrorSummary, lastOf(u.chat(c.ID), boardReadMsgs)); len(posts) > 0 {
+	if posts, _, _ := u.rmPosts(c.ID, orgs.MirrorSummary, lastOf(u.chat(c.ID), boardReadMsgs), nil); len(posts) > 0 {
 		md += "\n\n———\n\n" + posts[len(posts)-1]
 	}
 	md += "\n\n_Reply to this message to write to its Claude._"

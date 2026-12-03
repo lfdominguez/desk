@@ -6,7 +6,17 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Desk Control's tool messages**: a card's tools in its Telegram topic are now one message per
+  run, edited as tools come, instead of a new "🔧 2 tools" message for every few. Its summary shows
+  the count and the latest step; inside, each command reads as the description Claude gave it, and
+  files and arguments as code, with your home folder as `~`.
+
 ### Fixed
+
+- Desk Control's tool summaries no longer show Markdown escapes (`\/`, `\&`) literally, and paths
+  in them are no longer turned into bot commands.
 
 - Telegram closing desk's connection to start a fresh one (HTTP/2 GOAWAY) is no longer reported
   to Sentry as an error: it is the network, and the next poll reconnects.
