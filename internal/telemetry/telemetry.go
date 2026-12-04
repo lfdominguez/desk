@@ -81,6 +81,10 @@ func Error(class, msg string) {
 	sentry.CaptureEvent(ev)
 }
 
+// Warn logs msg as a warning of class (Logs), no event: what desk got over
+// by itself, a lost display it reopened, shouldn't open an issue.
+func Warn(class, msg string) { log(sentry.LevelWarning, class, msg) }
+
 // Started notes in log that desk version started, so a crash after it is
 // reported with the version that crashed, not the one reporting it.
 func Started(log, version string) {

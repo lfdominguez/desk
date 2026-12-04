@@ -143,6 +143,7 @@ func TestLogsMetrics(t *testing.T) {
 	Log("start", "desk started")
 	log(sentry.LevelWarning, "k", "careful")
 	Error("window", "lost")
+	Warn("window", "lost, reopening")
 	Report("telegram poll", errors.New("timeout"))
 	Stall("main", "event", time.Second, "")
 	Count("desk.x", 2, "a", "b", "odd")

@@ -158,7 +158,8 @@ Restart desk. Its reports then show in the project's **Issues**:
   errors and signals in C code (a GPU driver, with no Go frames) all count. Crashes from before
   the DSN was set aren't sent.
 - **Errors**, level `error`, tag `class: window`: each other `crash.log` line as it's written (a
-  window lost, a window away from its events).
+  window that never came back, a window away from its events). A window lost and opened again
+  isn't one: desk got over it, so it goes only as a breadcrumb and, with Logs, a warning.
 
 That much goes with a DSN alone. Each switch under it in **Settings → Diagnostics** (each a key
 of `[sentry]`, off until you turn it on) adds more:

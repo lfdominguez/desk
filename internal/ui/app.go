@@ -380,7 +380,7 @@ func (u *ui) loop(next func() event.Event) error {
 			return err
 		}
 		if failed == 0 { // the retries' own errors (no display yet) would fill the log
-			u.crashNote("window lost, reopening: %v", err)
+			u.lostNote("window lost, reopening: %v", err)
 		}
 		failed++
 		u.drew = false
@@ -392,8 +392,17 @@ func (u *ui) loop(next func() event.Event) error {
 
 // crashNote adds a line to crash.log beside the board, and reports it to Sentry.
 func (u *ui) crashNote(format string, args ...any) {
-	msg := fmt.Sprintf(format, args...)
-	telemetry.Error("window", msg)
+	u.note(telemetry.Error, fmt.Sprintf(format, args...))
+}
+
+// lostNote is crashNote for what desk recovers from by itself (a window it
+// reopens): a warning log and a breadcrumb, not an error event.
+func (u *ui) lostNote(format string, args ...any) {
+	u.note(telemetry.Warn, fmt.Sprintf(format, args...))
+}
+
+func (u *ui) note(report func(class, msg string), msg string) {
+	report("window", msg)
 	telemetry.Crumb("window", msg)
 	if f, err := os.OpenFile(filepath.Join(filepath.Dir(u.path), "crash.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 		fmt.Fprintf(f, "%s %s\n", time.Now().Format(time.RFC3339), msg)

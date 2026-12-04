@@ -280,7 +280,7 @@ func (u *ui) detachedEvent(d *detached, ev event.Event) int {
 			return winDone
 		}
 		if e.Err != nil && !u.closing {
-			u.crashNote("window of %s lost, reopening: %v", d.id, e.Err)
+			u.lostNote("window of %s lost, reopening: %v", d.id, e.Err)
 			return winLost
 		}
 		if !u.closing { // closed by the user: back into the main window

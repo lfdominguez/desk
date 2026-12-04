@@ -14,6 +14,12 @@ day). A release's section here is its notes on GitHub. The format follows
   <question>` from your phone; it stays off the board, listed in Agent Sessions and named by
   your first message, and Put it on the board makes it a card.
 
+### Fixed
+
+- desk no longer crashes when the desktop's session bus goes away (a desktop session restarting)
+  after it showed a notification.
+- Sentry: a window lost and opened again is a warning, not an error issue.
+
 ## [2026.12.02] - 2026-12-02
 
 ### Changed

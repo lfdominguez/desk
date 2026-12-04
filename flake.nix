@@ -19,7 +19,7 @@
           pname = "desk";
           inherit version;
           src = ./.;
-          vendorHash = "sha256-5rwwAlbIZyFZvg/6UA6z5kpuu+BNz2jDDu6OiUj0+ZI=";
+          vendorHash = "sha256-+uWYYaiW9FW818SzQ/UQYv3YGn5FLRRJkDqWT3dLwWY=";
           subPackages = [ "cmd/desk" ];
           tags = [ "nox11" ];
           env.CGO_CFLAGS_ALLOW = "-fno-strict-overflow";
