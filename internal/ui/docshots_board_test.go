@@ -313,7 +313,7 @@ func boardSideEnd(s *shooter) {
 
 // boardSearchBox is the toolbar's search field.
 func boardSearchBox(s *shooter) image.Rectangle {
-	a, n := s.at("tbArchive"), s.at("tbNew")
+	a, n := s.at("tbArchive"), s.at("tbSession")
 	return around(image.Rect(a.Max.X+int(4*shotScale), n.Min.Y, n.Min.X-int(6*shotScale), n.Max.Y), 4)
 }
 

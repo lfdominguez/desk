@@ -1418,6 +1418,11 @@ func TestCoverToolbar(t *testing.T) {
 	if h.u.edit == nil {
 		t.Fatal("New card")
 	}
+	h.u.edit = nil
+	h.clickScan("tbSession", bar)
+	if h.u.pal == nil || h.u.pal.q.Text() != "New session in " {
+		t.Fatal("New session didn't ask for the organization")
+	}
 }
 
 // TestCoverFrameViews: a session that was working when desk closed is

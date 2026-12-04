@@ -714,6 +714,21 @@ func (u *ui) toolbar(gtx layout.Context) layout.Dimensions {
 				layout.Rigid(u.searchBox),
 				layout.Rigid(kit.HGap(8)),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					d, ok := k.Button(gtx, "tbSession", kit.CPanelCard, kit.CHover, kit.RCtl, layout.Inset{Top: 5, Bottom: 5, Left: 10, Right: 10}, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+							layout.Rigid(kit.Icon(13, kit.CText, kit.IcoChat)),
+							layout.Rigid(kit.HGap(6)),
+							layout.Rigid(k.Lbl("New session", 12, kit.CText, kit.Semi(kit.Sans))),
+							layout.Rigid(kit.HGap(8)),
+							layout.Rigid(k.Lbl(keys.Cap("board.session"), 11, kit.CText3, kit.Sans)))
+					})
+					if ok {
+						u.startSession()
+					}
+					return d
+				}),
+				layout.Rigid(kit.HGap(6)),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					d, ok := k.Button(gtx, "tbNew", kit.CAcc, kit.CAccText, kit.RCtl, layout.Inset{Top: 5, Bottom: 5, Left: 10, Right: 10}, func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(kit.Icon(13, kit.CWhite, kit.IcoPlus)),
