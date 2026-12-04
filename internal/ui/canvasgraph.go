@@ -260,7 +260,7 @@ func (u *ui) cardGraph(c *kanban.Card, now time.Time) cvGraph {
 		wire("main", "Links", "link:"+l.URL, "Link")
 	}
 	for _, a := range c.Artifacts {
-		g.nodes = append(g.nodes, cvNode{id: "link:" + a, title: artifactName(a), fam: famDesk, col: 2, band: 1, frame: "Delivery", open: "url:" + a,
+		g.nodes = append(g.nodes, cvNode{id: "link:" + a, title: artifactName(c, a), fam: famDesk, col: 2, band: 1, frame: "Delivery", open: "url:" + a,
 			rows: []cvRow{{name: "Link", in: true, sock: sockLink}, {name: "page", value: "published by the session"}}})
 		wire("main", "Links", "link:"+a, "Link")
 	}

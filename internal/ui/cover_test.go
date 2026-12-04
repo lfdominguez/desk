@@ -716,11 +716,15 @@ func TestCoverUsageHelpers(t *testing.T) {
 	if got := resets(later); got != later.Local().Format("Mon 15:04") {
 		t.Errorf("later %q", got)
 	}
-	if got := artifactName("https://claude.ai/artifact/0123456789abcdef"); got != "Artifact 01234567" {
+	named := &kanban.Card{ArtNames: map[string]string{"https://claude.ai/artifact/abc": "Q3 report"}}
+	if got := artifactName(named, "https://claude.ai/artifact/0123456789abcdef"); got != "Artifact 01234567" {
 		t.Errorf("long id %q", got)
 	}
-	if got := artifactName("https://claude.ai/artifact/abc"); got != "Artifact abc" {
+	if got := artifactName(&kanban.Card{}, "https://claude.ai/artifact/abc"); got != "Artifact abc" {
 		t.Errorf("short id %q", got)
+	}
+	if got := artifactName(named, "https://claude.ai/artifact/abc"); got != "Q3 report" {
+		t.Errorf("titled %q", got)
 	}
 	gtx := gtxOf(400)
 	if d := meter(50)(gtx); d.Size != image.Pt(44, 5) {

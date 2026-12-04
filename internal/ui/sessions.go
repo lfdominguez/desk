@@ -416,7 +416,7 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 		u.say(id, "you", text)
 		c.Last = text
 		if c.AdHoc && c.Title == "" {
-			c.Title = adhocTitle(text)
+			c.Title = adhocTitle(text) // until Haiku's
 		}
 	}
 	c.Status, c.Note, c.Updated = kanban.StatusWorking, "", time.Now()
@@ -552,6 +552,12 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		if !slices.Contains(c.Artifacts, e.Text) {
 			c.Artifacts = append(c.Artifacts, e.Text)
 		}
+		if e.Title != "" { // an update without one keeps the name it had
+			if c.ArtNames == nil {
+				c.ArtNames = map[string]string{}
+			}
+			c.ArtNames[e.Text] = e.Title
+		}
 	case claude.KindResult:
 		delete(u.asks, id) // a request the turn left unanswered is void
 		if u.peerOut[id] != "" {
@@ -559,6 +565,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		}
 		c.Session.Window = max(c.Session.Window, e.Window)
 		c.Session.Turns++
+		u.titleSoon(id) // its name follows what the work turned into, once it rests
 		if at := u.turnAt[id]; !at.IsZero() {
 			c.Session.Work += int(time.Since(at).Seconds())
 			delete(u.turnAt, id)

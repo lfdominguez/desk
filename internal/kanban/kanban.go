@@ -39,47 +39,50 @@ const DateLayout = "2006-01-02"
 const Prefix = "DESK"
 
 type Card struct {
-	ID        string    `json:"id"`
-	Num       int       `json:"num,omitempty"`
-	Title     string    `json:"title"`
-	Notes     string    `json:"notes,omitempty"`
-	Labels    []string  `json:"labels,omitempty"`
-	Priority  int       `json:"priority,omitempty"`
-	Due       string    `json:"due,omitempty"`       // DateLayout, "" none
-	Org       string    `json:"org,omitempty"`       // a folder of ~/Work, "" none
-	Dir       string    `json:"dir,omitempty"`       // where Claude runs, inside the org's folder ("" the folder itself)
-	Agent     string    `json:"agent,omitempty"`     // the Claude Code agent its session runs as, "" none
-	Lang      string    `json:"lang,omitempty"`      // what the card and its ticket are written in, "" the settings'
-	ChatLang  string    `json:"chat_lang,omitempty"` // what its Claude speaks with the user in, "" the settings'
-	Status    string    `json:"status,omitempty"`
-	Note      string    `json:"note,omitempty"` // the status's why
-	Last      string    `json:"last,omitempty"` // the latest message, either side
-	Links     []Link    `json:"links,omitempty"`
-	Session   Session   `json:"session,omitzero"`
-	Allowed   float64   `json:"allowed,omitempty"`      // Session.Cost when the user last wrote: its budget counts from there
-	Artifacts []string  `json:"artifacts,omitempty"`    // claude.ai artifacts the session published
-	Pushed    string    `json:"pushed,omitempty"`       // the column its tickets were last moved to match
-	Ticket    bool      `json:"ticket,omitempty"`       // its Claude creates its ticket before any work`
-	Remote    bool      `json:"remote,omitempty"`       // its terminal's Claude runs with Remote Control
-	Alert     string    `json:"alert,omitempty"`        // the monitoring alert it investigates: "org|host|service"
-	Projects  []string  `json:"projects,omitempty"`     // its workspace's folders beyond its own (absolute)
-	Tabs      []string  `json:"tabs,omitempty"`         // the files open in its workspace, in order (absolute)
-	WSSession string    `json:"ws_session,omitempty"`   // its workspace Claude's session (claude --resume)
-	Draft     string    `json:"draft,omitempty"`        // a message to its Claude written but not sent
-	DraftImgs []string  `json:"draft_images,omitempty"` // the images pasted in it: [Image n] is DraftImgs[n-1], "" once removed
-	Detached  bool      `json:"detached,omitempty"`     // its session has a window of its own (ui's detach.go)
-	Pilot     *Pilot    `json:"pilot,omitempty"`        // its Claude runs other cards on autopilot (ui's autopilot.go)
-	Parent    string    `json:"parent,omitempty"`       // the autopilot card running this one, by ID
-	AdHoc     bool      `json:"adhoc,omitempty"`        // an ad-hoc session: off the board, no card setup (ui's adhoc.go)
-	Worktree  string    `json:"worktree,omitempty"`     // its own git worktree, where its session runs (ui's review.go), "" none
-	Branch    string    `json:"branch,omitempty"`       // the worktree's branch
-	Base      string    `json:"base,omitempty"`         // the branch it left and merges back into
-	Logged    int       `json:"logged,omitempty"`       // Session.Work seconds already logged on its ticket (ui's worklog)
-	Created   time.Time `json:"created"`
-	Updated   time.Time `json:"updated,omitzero"` // last change by anyone: the card's age
-	Archived  time.Time `json:"archived,omitzero"`
-	From      string    `json:"from,omitempty"`    // archived: the column it left
-	Finished  time.Time `json:"finished,omitzero"` // when it went to Done
+	ID        string            `json:"id"`
+	Num       int               `json:"num,omitempty"`
+	Title     string            `json:"title"`
+	Notes     string            `json:"notes,omitempty"`
+	Labels    []string          `json:"labels,omitempty"`
+	Priority  int               `json:"priority,omitempty"`
+	Due       string            `json:"due,omitempty"`       // DateLayout, "" none
+	Org       string            `json:"org,omitempty"`       // a folder of ~/Work, "" none
+	Dir       string            `json:"dir,omitempty"`       // where Claude runs, inside the org's folder ("" the folder itself)
+	Agent     string            `json:"agent,omitempty"`     // the Claude Code agent its session runs as, "" none
+	Lang      string            `json:"lang,omitempty"`      // what the card and its ticket are written in, "" the settings'
+	ChatLang  string            `json:"chat_lang,omitempty"` // what its Claude speaks with the user in, "" the settings'
+	Status    string            `json:"status,omitempty"`
+	Note      string            `json:"note,omitempty"` // the status's why
+	Last      string            `json:"last,omitempty"` // the latest message, either side
+	Links     []Link            `json:"links,omitempty"`
+	Session   Session           `json:"session,omitzero"`
+	Allowed   float64           `json:"allowed,omitempty"`        // Session.Cost when the user last wrote: its budget counts from there
+	Artifacts []string          `json:"artifacts,omitempty"`      // claude.ai artifacts the session published
+	ArtNames  map[string]string `json:"artifact_names,omitempty"` // what each of Artifacts is called, by URL
+	Named     bool              `json:"named,omitempty"`          // the user titled it: Haiku leaves the title alone (ui's titles.go)
+	TitleSum  string            `json:"title_sum,omitempty"`      // what Haiku last named it from, hashed: the same isn't asked about twice
+	Pushed    string            `json:"pushed,omitempty"`         // the column its tickets were last moved to match
+	Ticket    bool              `json:"ticket,omitempty"`         // its Claude creates its ticket before any work`
+	Remote    bool              `json:"remote,omitempty"`         // its terminal's Claude runs with Remote Control
+	Alert     string            `json:"alert,omitempty"`          // the monitoring alert it investigates: "org|host|service"
+	Projects  []string          `json:"projects,omitempty"`       // its workspace's folders beyond its own (absolute)
+	Tabs      []string          `json:"tabs,omitempty"`           // the files open in its workspace, in order (absolute)
+	WSSession string            `json:"ws_session,omitempty"`     // its workspace Claude's session (claude --resume)
+	Draft     string            `json:"draft,omitempty"`          // a message to its Claude written but not sent
+	DraftImgs []string          `json:"draft_images,omitempty"`   // the images pasted in it: [Image n] is DraftImgs[n-1], "" once removed
+	Detached  bool              `json:"detached,omitempty"`       // its session has a window of its own (ui's detach.go)
+	Pilot     *Pilot            `json:"pilot,omitempty"`          // its Claude runs other cards on autopilot (ui's autopilot.go)
+	Parent    string            `json:"parent,omitempty"`         // the autopilot card running this one, by ID
+	AdHoc     bool              `json:"adhoc,omitempty"`          // an ad-hoc session: off the board, no card setup (ui's adhoc.go)
+	Worktree  string            `json:"worktree,omitempty"`       // its own git worktree, where its session runs (ui's review.go), "" none
+	Branch    string            `json:"branch,omitempty"`         // the worktree's branch
+	Base      string            `json:"base,omitempty"`           // the branch it left and merges back into
+	Logged    int               `json:"logged,omitempty"`         // Session.Work seconds already logged on its ticket (ui's worklog)
+	Created   time.Time         `json:"created"`
+	Updated   time.Time         `json:"updated,omitzero"` // last change by anyone: the card's age
+	Archived  time.Time         `json:"archived,omitzero"`
+	From      string            `json:"from,omitempty"`    // archived: the column it left
+	Finished  time.Time         `json:"finished,omitzero"` // when it went to Done
 }
 
 // Pilot is how an autopilot card runs its cards: what reaches the user.

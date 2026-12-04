@@ -14,6 +14,18 @@ day). A release's section here is its notes on GitHub. The format follows
   <question>` from your phone; it stays off the board, listed in Agent Sessions and named by
   your first message, and Put it on the board makes it a card.
 
+### Changed
+
+- **Cards name themselves**: Haiku titles every card from its request and conversation once
+  its session rests after a turn, and again later when the work has turned into something
+  else, no Improve needed; never twice about the same conversation. A title you write in the
+  card's editor stays yours.
+
+### Fixed
+
+- A card's artifacts are only the pages its session published (no longer an Artifact type or
+  a page it only read), and each is listed by its title instead of its id.
+
 ## [2026.12.02] - 2026-12-02
 
 ### Changed

@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -55,9 +56,21 @@ func TestParseUsage(t *testing.T) {
 	if e := Parse([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu1","is_error":true,"content":"no"}]}}`)); !e[0].Error {
 		t.Fatalf("a failed tool: %+v", e)
 	}
-	e = Parse([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu9","content":"Published: https://claude.ai/code/artifact/0b1c-2d and https://claude.ai/code/artifact/0b1c-2d"}]}}`))
+	e = Parse([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu9","content":"Published /tmp/at home/a.html at https://claude.ai/code/artifact/0b1c-2d (Version 1). To update: https://claude.ai/code/artifact/other"}]}}`))
 	if len(e) != 2 || e[0].Kind != KindToolDone || e[1].Kind != KindArtifact || e[1].Text != "https://claude.ai/code/artifact/0b1c-2d" || e[1].ToolID != "tu9" {
 		t.Fatalf("%+v", e)
+	}
+	for _, said := range []string{"Created a new Artifact at https://claude.ai/artifact/New1 (version 1) from the Artifact type https://claude.ai/artifact/Type1",
+		"Updated the Artifact at https://claude.ai/artifact/New1 (Version 2). Its page comes from the Artifact type https://claude.ai/artifact/Type1"} {
+		j, _ := json.Marshal(said)
+		if e := Parse([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu","content":` + string(j) + `}]}}`)); len(e) != 2 || e[1].Text != "https://claude.ai/artifact/New1" {
+			t.Fatalf("the published one, not its type: %+v", e)
+		}
+	}
+	for _, said := range []string{"Quickstart for a design. type_url: https://claude.ai/artifact/Type1", "Published files of https://claude.ai/artifact/New1 (version 2)"} {
+		if e := Parse([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu","content":"` + said + `"}]}}`)); len(e) != 1 {
+			t.Fatalf("a quickstart or a list publishes nothing: %+v", e)
+		}
 	}
 	if e := Parse([]byte(`{"type":"assistant","message":{"content":[{"type":"text","text":"see https://claude.ai/code/artifact/0b1c-2d"}]}}`)); len(e) != 1 || e[0].Kind != KindText {
 		t.Fatalf("Claude's text publishes nothing: %+v", e)

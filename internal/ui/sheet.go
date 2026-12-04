@@ -226,6 +226,9 @@ func (u *ui) commit() {
 		ls = append(ls, l)
 	}
 	c := old
+	if old != nil && title != old.Title {
+		old.Named = true // the user's own title: Haiku no longer renames it
+	}
 	if s.id == "" {
 		n := u.b.Add(s.col, kanban.Card{})
 		c = u.b.Card(n.ID)

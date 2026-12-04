@@ -126,11 +126,14 @@ func TestStart(t *testing.T) {
 }
 
 // TestStartArtifacts: only the Artifact tool's result publishes; a link in
-// another tool's output (a grep over test fixtures) is not an artifact.
+// another tool's output (a grep over test fixtures) is not an artifact. Each
+// is named by the title it was given, else its file's.
 func TestStartArtifacts(t *testing.T) {
 	fakeClaude(t, false)
-	t.Setenv("FAKE_OUT", `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b1","name":"Bash","input":{}},{"type":"tool_use","id":"a1","name":"Artifact","input":{}}]}}
-{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"b1","content":"https://claude.ai/code/artifact/fake"},{"type":"tool_result","tool_use_id":"a1","content":"https://claude.ai/code/artifact/real"}]}}`)
+	page := filepath.Join(t.TempDir(), "report.html")
+	os.WriteFile(page, []byte("<html><head><title>Q3 &amp; costs</title></head></html>"), 0o600)
+	t.Setenv("FAKE_OUT", `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b1","name":"Bash","input":{}},{"type":"tool_use","id":"a1","name":"Artifact","input":{"file_path":"`+filepath.ToSlash(page)+`"}},{"type":"tool_use","id":"a2","name":"Artifact","input":{"title":"Landing page","type_url":"https://claude.ai/artifact/Type1"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"b1","content":"Published x at https://claude.ai/code/artifact/fake"},{"type":"tool_result","tool_use_id":"a1","content":"Published it at https://claude.ai/code/artifact/real"},{"type":"tool_result","tool_use_id":"a2","content":"Created a new Artifact at https://claude.ai/artifact/typed from the Artifact type https://claude.ai/artifact/Type1"}]}}`)
 	got := make(chan Event, 20)
 	if _, err := Start(Options{Home: t.TempDir(), Dir: t.TempDir()}, func(e Event) { got <- e }); err != nil {
 		t.Fatal(err)
@@ -138,14 +141,42 @@ func TestStartArtifacts(t *testing.T) {
 	var arts []string
 	for e := range got {
 		if e.Kind == KindArtifact {
-			arts = append(arts, e.Text)
+			arts = append(arts, e.Text+" "+e.Title)
 		}
 		if e.Kind == KindExit {
 			break
 		}
 	}
-	if !slices.Equal(arts, []string{"https://claude.ai/code/artifact/real"}) {
+	if !slices.Equal(arts, []string{"https://claude.ai/code/artifact/real Q3 & costs", "https://claude.ai/artifact/typed Landing page"}) {
 		t.Fatalf("%q", arts)
+	}
+}
+
+// TestFileTitle: a page's title, a Markdown heading, else the file's name.
+func TestFileTitle(t *testing.T) {
+	d := t.TempDir()
+	md := filepath.Join(d, "notes.md")
+	os.WriteFile(md, []byte("intro\n# Rollout plan\n## later\n"), 0o600)
+	bare := filepath.Join(d, "plain-page.html")
+	os.WriteFile(bare, []byte("<p>no title</p>"), 0o600)
+	empty := filepath.Join(d, "blank.html")
+	os.WriteFile(empty, []byte("<title> </title>"), 0o600)
+	for path, want := range map[string]string{md: "Rollout plan", bare: "plain-page", empty: "blank", filepath.Join(d, "gone.md"): "gone", "": ""} {
+		if got := fileTitle(path); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
+	}
+}
+
+// TestParseTitle: Haiku's structured title, tidied; nothing is an error.
+func TestParseTitle(t *testing.T) {
+	if got, err := parseTitle([]byte(`{"structured_output":{"title":" \"Fix  the login.\" "}}`)); err != nil || got != "Fix the login" {
+		t.Fatalf("%q %v", got, err)
+	}
+	for _, out := range []string{`{"is_error":true,"result":"limit"}`, `{"structured_output":{"title":" "}}`, `not json`} {
+		if _, err := parseTitle([]byte(out)); err == nil {
+			t.Errorf("%s: no error", out)
+		}
 	}
 }
 
@@ -318,6 +349,29 @@ func TestExplain(t *testing.T) {
 	}
 	t.Setenv("PATH", t.TempDir())
 	if _, err := Explain(context.Background(), home, "", t.TempDir(), "ls"); err == nil {
+		t.Fatal("no claude should be an error")
+	}
+}
+
+// TestTitle: Haiku's title for a card; a failed run or no claude is an error.
+func TestTitle(t *testing.T) {
+	fakeClaude(t, false)
+	home, args := t.TempDir(), filepath.Join(t.TempDir(), "args")
+	t.Setenv("FAKE_ARGS", args)
+	t.Setenv("FAKE_OUT", `{"structured_output":{"title":"Fix the login"}}`)
+	if s, err := Title(context.Background(), home, "", t.TempDir(), "Current title: login"); err != nil || s != "Fix the login" {
+		t.Fatalf("%q %v", s, err)
+	}
+	if a, _ := os.ReadFile(args); !strings.Contains(string(a), "--model haiku") || !strings.Contains(string(a), "Current title: login") {
+		t.Fatalf("args %s", a)
+	}
+	t.Setenv("FAKE_OUT", ``)
+	t.Setenv("FAKE_EXIT", "1")
+	if _, err := Title(context.Background(), home, "", t.TempDir(), "x"); err == nil || !strings.Contains(err.Error(), "exit status 1") {
+		t.Fatalf("failed run: %v", err)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, err := Title(context.Background(), home, "", t.TempDir(), "x"); err == nil {
 		t.Fatal("no claude should be an error")
 	}
 }

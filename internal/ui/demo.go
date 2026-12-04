@@ -322,6 +322,9 @@ func demoFakes() {
 	explainCmd = func(_ context.Context, _, _, _, cmd string, _ ...string) (string, error) {
 		return "`" + cmd + "` runs the package's tests verbosely, only those whose name matches the pattern.", nil
 	}
+	nameCard = func(context.Context, string, string, string, string, ...string) (string, error) {
+		return "", nil // the seeded titles stay
+	}
 	desktopNotify = func(string, string) {}
 }
 

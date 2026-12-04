@@ -70,7 +70,7 @@ the chip red whatever the review says. Its runs are in the organization's [CI vi
 
 <figure class="cut">
 
-![The panel's links: ABC-131 · In Review, PR #615 · approved — merge · CI passed, PR #609 · changes requested, #77 · closed, MR !12 · no GitLab account, and Artifact 3f2a9c1e · open in the browser](../../../assets/shots/cards-links-panel-links.png)
+![The panel's links: ABC-131 · In Review, PR #615 · approved — merge · CI passed, PR #609 · changes requested, #77 · closed, MR !12 · no GitLab account, and Gateway latency report · open in the browser](../../../assets/shots/cards-links-panel-links.png)
 
 <figcaption>In the session panel, every link shows. Click one to open it in your browser.</figcaption>
 </figure>
@@ -131,5 +131,7 @@ A card's session has Claude Code's claude.ai Artifact tools (desk turns them on
 with `CLAUDE_CODE_ARTIFACT=1`: Claude Code leaves them off in the stream-json mode
 desk runs it in), as long as the account allows artifacts.
 When a card's session publishes an artifact (a page Claude made), desk lists it
-under the card's links in the session panel: **Artifact _id_ · open in the browser**.
-Click it to open it.
+under the card's links in the session panel by its title: **_title_ · open in the browser**
+(the title Claude gave it, else its page's `<title>` or its Markdown's first heading, else the
+file's name). Click it to open it. Only what the session published counts: pages Claude only
+read, listed or started from (an Artifact type) aren't listed.

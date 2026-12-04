@@ -138,8 +138,12 @@ func resets(t time.Time) string {
 	return t.Format("Mon 15:04")
 }
 
-// artifactName is how an artifact's chip reads: its id's start.
-func artifactName(url string) string {
+// artifactName is how card c's artifact at url reads: its title, else (one
+// published before desk kept titles) its id's start.
+func artifactName(c *kanban.Card, url string) string {
+	if t := c.ArtNames[url]; t != "" {
+		return t
+	}
 	id := path.Base(url)
 	if len(id) > 8 {
 		id = id[:8]
