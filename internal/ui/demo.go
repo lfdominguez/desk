@@ -289,7 +289,10 @@ func demoFakes() {
 	prRead = func(_ context.Context, l kanban.Link, _ orgs.Config) (string, error) {
 		return l.Ref + " (approved — merge · CI passed) by me: Fix the flaky checkout e2e test\nfix-e2e → main, 3 files +42 −7, merge: clean", nil
 	}
-	prReview = func(context.Context, kanban.Link, string, string, orgs.Config) error { return nil }
+	prDiff = func(_ context.Context, l kanban.Link, _ string, _ orgs.Config) (string, error) {
+		return "=== e2e/checkout.spec.ts\n+           41 | await page.waitForURL('/thanks')\n", nil
+	}
+	prReview = func(context.Context, kanban.Link, string, string, []links.LineNote, orgs.Config) error { return nil }
 	prMerge = func(_ context.Context, l kanban.Link, _ string, _ orgs.Config) (string, error) {
 		return l.Ref + " merged (3f2a9c1)", nil
 	}

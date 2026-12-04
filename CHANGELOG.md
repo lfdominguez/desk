@@ -13,6 +13,12 @@ day). A release's section here is its notes on GitHub. The format follows
   button or the palette's New session opens one, in an organization or one of its folders, and Desk Control's `/session Acme/api
   <question>` from your phone; it stays off the board, listed in Agent Sessions and named by
   your first message, and Put it on the board makes it a card.
+- **Line-by-line code reviews**: a card's Claude (and the desk Claude) reads a pull or merge
+  request's change with its lines numbered (`pr_diff`) and reviews it with comments on specific
+  lines (`pr_review`'s `comments`). On GitLab they go out as one real review, published
+  together with its summary and marked as requesting changes when it does; on GitHub as one
+  review. Every line is checked before anything is sent, and you see each comment before you
+  allow it.
 
 ### Changed
 

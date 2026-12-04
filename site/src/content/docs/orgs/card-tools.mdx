@@ -93,19 +93,36 @@ assigned to anyone.
 
 ## Pull and merge requests
 
-Four more work any pull request (GitHub) or merge request (GitLab) of the organization's
+Five more work any pull request (GitHub) or merge request (GitLab) of the organization's
 repositories, through its accounts. `url` is the request's URL.
 
 | Tool | Arguments | What it does |
 |---|---|---|
 | `pr_read` | `url` | its title, author, branches, size (files, lines added and removed), whether it can merge, its reviews and CI now, and its description |
+| `pr_diff` | `url`, `path` (optional) | its change, file by file, each line numbered before and after the change (only `path`'s with it). A long change names the files it leaves out, to ask for one by one |
 | `pr_comment` | `url`, `text` | adds a comment, in Markdown |
-| `pr_review` | `url`, `verdict`, `body` | reviews it: `approve`, `changes` (asks for changes) or `comment`, with `body` saying what (needed but to approve). GitLab approves; its changes and comments go as a comment |
+| `pr_review` | `url`, `verdict`, `body`, `comments` | reviews it: `approve`, `changes` (asks for changes) or `comment`, with `body` saying what and `comments` on lines of the change (a body or a comment is needed but to approve). See below |
 | `pr_merge` | `url`, `method` (optional) | merges it: `merge` (the default), `squash` or, on GitHub, `rebase`. The repository's rules still apply: one that needs approvals or passing checks refuses, and Claude says why |
 
-`pr_read` is allowed without asking. The other three ask you first, as the ticket tools do:
-*Merge https://github.com/acme-corp/api/pull/612 (squash)*, *Approve …*, *Ask for changes on …: "…"*,
-*Comment on …: "…"*. Bitbucket pull requests aren't covered yet.
+Each of `pr_review`'s `comments` is a `path`, a `line`, a `side` and a `body` (Markdown; a
+` ```suggestion ` block proposes the change). `side` is `new` (the default: an added or unchanged
+line, by its number after the change) or `old` (a removed line, by its number before), as
+`pr_diff` numbers them. desk checks every comment's line against the change before sending
+anything, so a review with one wrong line sends nothing and Claude hears which line was wrong.
+
+- **GitHub**: one review with the comments on their lines.
+- **GitLab**: one review as GitLab's own: each comment a draft note on its line, then all
+  published together with `body` as the summary, the review marked as requesting changes for
+  `changes` (else reviewed), and for `approve` the merge request approved after. If the account
+  already has unpublished draft comments on that merge request (written in GitLab), they would go
+  out with the review, so desk refuses until they are published or deleted there. A draft that
+  fails takes back the ones made before it. Without comments, GitLab's changes and comments go as
+  a comment, as before.
+
+`pr_read` and `pr_diff` are allowed without asking. The other three ask you first, as the ticket
+tools do: *Merge https://github.com/acme-corp/api/pull/612 (squash)*, *Approve …*, *Ask for changes
+on …: "…"*, *Comment on …: "…"*; a review lists each line comment under it (`api/retry.go:42: "…"`).
+Bitbucket pull requests aren't covered yet.
 
 ## The workspace's tools
 
