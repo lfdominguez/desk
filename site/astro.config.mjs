@@ -47,6 +47,7 @@ export default defineConfig({
 						'sessions/workspace',
 						'sessions/review',
 						'sessions/terminal',
+						'sessions/editors',
 						'sessions/usage',
 						'sessions/phone',
 						'sessions/desk-control',

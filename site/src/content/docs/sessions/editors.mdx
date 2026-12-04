@@ -1,0 +1,85 @@
+---
+title: Your editor (Zed)
+description: desk's cards as agent threads in Zed, over the Agent Client Protocol, while desk keeps running them.
+---
+
+desk isn't an IDE, and you don't have to leave yours. `desk acp` makes the running desk an agent
+for any editor that speaks the [Agent Client Protocol](https://agentclientprotocol.com) (ACP),
+Zed first: its agent panel lists your cards, opens one with its conversation, and talks to the
+same Claude session desk shows. Both stay live: a reply streams in Zed and in desk at once, and a
+permission can be answered in either.
+
+## Setting up Zed
+
+Turn it on first: **Settings → IDE → Zed** (desk's own settings, `[ide] zed` in
+`settings.toml`), then **Save**. It is off by default: off, desk answers every call of `desk acp`
+with *Zed is off in desk: turn it on in Settings → IDE*, and the session header has no **Open in
+Zed**. Turning it off later also stops a Zed already connected.
+
+Then add desk as a custom agent in Zed's `settings.json`:
+
+```json
+{
+  "agent_servers": {
+    "desk": {
+      "type": "custom",
+      "command": "desk",
+      "args": ["acp"],
+      "env": {}
+    }
+  }
+}
+```
+
+Use the full path to `desk` if Zed's environment doesn't have it on `PATH` (an AppImage's path,
+for one). desk must be running: `desk acp` only connects Zed to it, and without a desk it exits
+with *desk is not running*.
+
+## Opening a card in Zed
+
+In a card's session, the header's **Open in Zed** (the arrow, shown when Zed is installed:
+`zed`, or `zeditor`/`zedit` as some distributions name it) opens the card's folder in Zed, its
+worktree when it has one. Open desk in Zed's agent panel and that card's thread is first in its
+history. Zed can't be told to open a given thread, so you pick it there, once.
+
+Two cards on one repository:
+
+- **With worktrees** (`[git] worktrees`), each card has its own folder, so Zed opened on one card
+  lists only that card's thread (and those of cards whose folder is the repository itself).
+- **Without**, both cards share the folder and both threads are listed; the one you opened Zed
+  from comes first.
+
+No card is tied to a Zed window: each thread is one card, several can be open side by side, and
+each message goes to its own thread's card.
+
+## What Zed sees
+
+Open a project in Zed, then desk in its agent panel.
+
+- **Threads** are your cards: those whose folder (or worktree) is the project's folder, inside
+  it, or around it, and that have a session, newest first, named `DESK-n · title`. Opening one
+  replays its conversation (the card you last opened with Open in Zed first): your messages, Claude's replies and each tool as a finished step.
+- **A new thread** is an [ad-hoc session](/sessions/adhoc/) in the organization whose folder holds
+  the project. A project outside every organization is refused.
+- **Your message** goes to the card as if typed in desk. Images go along as `[Image n]`; files
+  and selections you mention arrive as `@path` (with `:from-to` lines), and a file's text Zed
+  embeds goes inline.
+- **Claude's turn** streams back: text, each tool as a step (edits with their diff, the files
+  they touch), and its end. Stop in Zed interrupts the turn.
+- **Permissions** show in both. The first answer wins: Allow once, Always allow (the tool for the
+  rest of desk's run, as desk's own Allow every) or Reject. A question with choices (an
+  interview) is answered in desk.
+
+## Limits
+
+- A card that is busy refuses a message from Zed until its turn ends.
+- What you type in desk shows in Zed only when the thread is opened again.
+- Claude reads files from disk: save in Zed before asking about a change.
+- A card's worktree is a folder of its own: open it in Zed to see that card's thread there.
+- The MCP servers Zed passes are ignored: a card's Claude has desk's tools.
+- An answer given in desk doesn't close Zed's permission prompt; answering it there does nothing.
+
+## Security
+
+`desk acp` connects through `$XDG_RUNTIME_DIR/desk/acp/<pid>.sock`, readable by you only. A
+Claude desk started can't use it: from a card's own session it would drive other cards.

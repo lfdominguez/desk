@@ -431,6 +431,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 	if c == nil {
 		return
 	}
+	u.acpEvent(id, e)
 	c.Updated = time.Now()
 	before := c.Status
 	defer func() { // looked up again: a column move leaves c pointing at another card's slot

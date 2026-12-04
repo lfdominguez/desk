@@ -41,6 +41,7 @@ Pull requests, tickets, CI, alerts and the org's servers sit next to the work. `
 | 🖥️ **Infra workspace** | Live SSH panes of the org's servers, from a plain OpenSSH config (or imported from Ásbrú), shared with an infrastructure Claude that asks before every change. |
 | 💬 **Rich conversation** | Markdown with highlighted code, diffs of every edit, explained shell commands, subagents and background shells, permission prompts and interviews inline. |
 | 🧑‍💻 **Full TUI too** | Any card opens in the real Claude Code TUI, inside desk, on the same session. |
+| 🪄 **Your editor** | Keep Zed: `desk acp` puts your cards in its agent panel as threads of the same sessions, live in both. |
 | 🚢 **Review & ship** | Per org, each new card works on its own git branch and worktree. Its Review shows the branch's commits and every changed file as a diff, then pushes it, opens a GitHub PR or GitLab MR, or fast-forwards main and takes the card to Done. |
 | 📝 **Digest & work time** | The sidebar's Digest writes your standup from the board (done, in review, blocked, in progress, by org) to copy, or to your phone each morning. Each card's Claude's work time is kept and, per account, logged on its Jira or Linear ticket at Done. |
 | ⚡ **Triggers** | Per org rules in `desk.toml` that act by themselves: a new assigned ticket makes its card, failed CI tells the card's Claude to fix it, a long monitoring alert opens an investigation, a schedule makes a card every Monday at 9. |
@@ -389,6 +390,13 @@ runs under.
   selected or the change you're viewing goes with your message, it suggests changes as diffs, and
   the card's Claude can ask it things (`ask_workspace`). A diff's **`</>`** opens the file on that
   change, marked in the gutter.
+- **Your editor (Zed)**: turn it on in Settings → IDE (off by default); then `desk acp` makes the
+  running desk an Agent Client Protocol agent. Add it
+  to Zed's `settings.json` as `"agent_servers": {"desk": {"type": "custom", "command": "desk",
+  "args": ["acp"], "env": {}}}` and Zed's agent panel lists the cards of the project you have
+  open, replays their conversation and talks to the same session desk shows; a new thread is an
+  ad-hoc session, permissions can be answered in either. A session's **Open in Zed** opens the
+  card's folder (its worktree) in Zed with its thread first in the list.
 - **Artifacts** the session publishes are listed under the card's links, by their titles.
 - **Selecting text**: drag or double-click, copied as you let go; Claude's replies select with
   formatting kept, and **Copy** takes a whole reply as Markdown. The keyboard stays in the message

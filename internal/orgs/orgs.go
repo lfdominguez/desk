@@ -452,6 +452,7 @@ type settings struct {
 	Keys     map[string]string `toml:"keys,omitempty"`      // shortcuts the user rebound, by internal/keys ID
 	Me       string            `toml:"me,omitempty"`        // who the user is, told to every Claude desk starts (AboutMe)
 	UserMCP  bool              `toml:"user_mcp,omitempty"`  // cards load the user's own MCP servers too (UserMCP)
+	IDE      IDE               `toml:"ide,omitempty"`       // the editors desk works with (ide.go)
 	Sentry   Sentry            `toml:"sentry,omitempty"`    // where desk reports its own crashes (internal/telemetry)
 	Phone    Phone             `toml:"phone,omitempty"`     // an older settings.toml's bot, moved to Telegram's by migrateTelegram
 	Telegram Telegram          `toml:"telegram,omitempty"`  // Desk Control (telegram.go)
@@ -463,8 +464,8 @@ type settings struct {
 // paired with (0: the first /start pairs it).
 type Phone struct {
 	Secret
-	Chat   int64 `toml:"chat_id,omitempty"`
-	Always bool  `toml:"always,omitempty"` // also while a desk window has the focus
+	Chat   int64  `toml:"chat_id,omitempty"`
+	Always bool   `toml:"always,omitempty"` // also while a desk window has the focus
 	Screen bool   `toml:"screen,omitempty"` // /screen in an Infra topic shows a terminal's text
 	Quiet  string `toml:"quiet,omitempty"`  // "22:00-07:00": messages then arrive without a sound
 	Redact string `toml:"redact,omitempty"` // a regexp masked, besides the secrets desk knows, before anything leaves

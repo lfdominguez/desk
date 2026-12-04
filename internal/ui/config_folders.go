@@ -43,6 +43,7 @@ func (u *ui) loadFolders(d *cfgDialog) {
 	d.langs.eds["me"] = &widget.Editor{} // several lines
 	d.langs.ed("me").SetText(orgs.Me())
 	d.langs.on["user_mcp"] = orgs.UserMCP()
+	d.langs.on["zed"] = orgs.IDESettings().Zed
 	d.langs.old, d.langs.base = true, d.langs.snap()
 	d.phone, d.tgacct, d.diag = loadPhone()
 	for _, f := range orgs.Folders(u.root) {
@@ -102,6 +103,10 @@ func (u *ui) saveFolders(d *cfgDialog) bool {
 	}
 	if err == nil && d.langs.edited() {
 		err = orgs.SaveUserMCP(d.langs.on["user_mcp"])
+	}
+	if err == nil && d.langs.edited() {
+		err = orgs.SaveIDE(orgs.IDE{Zed: d.langs.on["zed"]})
+		u.zedOn.Store(d.langs.on["zed"])
 	}
 	if err == nil {
 		err = d.savePhone()

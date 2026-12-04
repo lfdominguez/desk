@@ -367,13 +367,14 @@ Here `me` is a table, not settings.toml's string: a `me = "…"` line makes the 
 
 ## settings.toml
 
-desk's own settings, not an organization's, are in `~/.config/desk/settings.toml`. desk's pages in **Settings** (General, Search folders, Phone,
+desk's own settings, not an organization's, are in `~/.config/desk/settings.toml`. desk's pages in **Settings** (General, IDE, Search folders, Phone,
 Keyboard shortcuts, Diagnostics) edit them.
 
 | Key | Type | Default | What it does |
 |---|---|---|---|
 | `me` | string | none | **Who am I?**: who you are, in your own words, told to every Claude desk starts. See [Who am I](/orgs/settings/#who-am-i). |
 | `user_mcp` | bool | `false` | **Cards use my MCP servers**: card sessions load your own MCP servers too, not only desk's. See [Cards use my MCP servers](/orgs/settings/#cards-use-my-mcp-servers). |
+| `[ide] zed` | bool | `false` | **Settings → IDE → Zed**: `desk acp` answers Zed's agent panel, and a session's header gets **Open in Zed**. See [Editors](/sessions/editors/). |
 | `card_lang` | string | `English` | The language cards, tickets and Improve with Claude write in. |
 | `chat_lang` | string | `English` | The language Claude speaks with you in. |
 | `zoom` | int | `100` | The text size of the terminals and the session panel, in percent, from 50 to 300. <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> and <kbd>Ctrl</kbd>+<kbd>0</kbd> change it. |

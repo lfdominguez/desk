@@ -3,10 +3,10 @@ package ui
 import (
 	"cmp"
 	"fmt"
-	"regexp"
 	"image"
 	"image/color"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,6 +36,7 @@ type cfgPart struct {
 // order around Keyboard shortcuts (cfgKeys, its own page).
 var deskParts = []cfgPart{
 	{"general", "General", "Who you are, the languages new cards start with, the text size, and whether cards use your MCP servers.", "who am i me languages card chat text size zoom mcp servers tools"},
+	{"ide", "IDE", "The editors desk works with: Zed's agent panel and Open in Zed.", "ide editor zed acp agent client protocol open"},
 	{"folders", "Search folders", "The folders desk searches for organizations.", "folders depth only toml root organizations scan"},
 	{"telegram", "Telegram", "Desk Control: a bot for the cards that need you, and a group per organization with a topic per card.", "telegram phone bot token pair chat always notify account api folder group forum topic mirror desk control"},
 	{"diag", "Diagnostics", "Where desk reports its own crashes.", "diagnostics sentry dsn crash error freeze stall breadcrumbs logs metrics agent monitoring telemetry"},
@@ -141,6 +142,8 @@ func (u *ui) cfgShown() (title, sub string, body layout.Widget) {
 			body = u.cfgTelegram
 		case "diag":
 			body = u.cfgDiag
+		case "ide":
+			body = u.cfgIDE
 		}
 		return p.title, p.about, body
 	}
@@ -656,6 +659,15 @@ func (u *ui) cfgTelegram(gtx layout.Context) layout.Dimensions {
 }
 
 // cfgDiag is the Diagnostics part: where desk reports its crashes.
+// cfgIDE is the IDE part: the editors desk works with, each off until turned on.
+func (u *ui) cfgIDE(gtx layout.Context) layout.Dimensions {
+	d := u.cfg
+	return d.list.Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+		return u.cfgToggle(gtx, "cfgZed", d.langs, "zed", "Zed",
+			"Zed's agent panel works your cards through desk (`desk acp`, see the docs' Editors page), and a session's header gets Open in Zed. Off, desk refuses Zed.")
+	})
+}
+
 func (u *ui) cfgDiag(gtx layout.Context) layout.Dimensions {
 	k, d := u.k, u.cfg
 	return d.list.Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {

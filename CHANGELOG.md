@@ -19,6 +19,12 @@ day). A release's section here is its notes on GitHub. The format follows
   together with its summary and marked as requesting changes when it does; on GitHub as one
   review. Every line is checked before anything is sent, and you see each comment before you
   allow it.
+- **Your editor (Zed)**: turned on in the new **Settings → IDE** (off by default), `desk acp`
+  makes the running desk an agent for Zed (any Agent Client Protocol editor). Add it under `agent_servers` in Zed's settings and its agent panel lists the
+  cards of the project you have open, replays their conversation and talks to the same session
+  desk shows, live in both; a new thread is an ad-hoc session, and a permission can be answered in
+  Zed or desk. A session's **Open in Zed** button opens the card's folder (its worktree) in Zed,
+  with that card's thread first in the list.
 
 ### Changed
 

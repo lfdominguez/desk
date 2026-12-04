@@ -13,6 +13,7 @@ description: Every desk subcommand and flag, including the ones desk only runs i
 | `desk demo` | Opens a made-up board with nothing of yours read or written. See [The demo](/start/demo/). |
 | `desk peer …` | Talks to the infra Claude of a running desk. |
 | `desk servers import-asbru …` | Turns Ásbrú's SSH connections into a servers file. |
+| `desk acp` | An editor's agent (Zed): the running desk's cards over ACP. |
 | `desk mcp …` | Internal: the MCP server desk gives its Claude sessions. |
 | `desk demo-infra <socket>` | Internal: the demo's scripted infra Claude. |
 
@@ -80,6 +81,14 @@ conversation (a task, a question it asked you), a tell starts its next turn by i
 | `--timeout S` | `wait`'s limit, in seconds. |
 
 Flags may come before or after `ORG` or `ID`. A missing `ORG`, `ID` or text exits with code 2. When no desk is running, it says `desk is not running. Ask the user to start desk, then try again.`
+
+## desk acp
+
+```text
+desk acp
+```
+
+What an editor runs to use desk as its agent over the [Agent Client Protocol](https://agentclientprotocol.com): it pipes the editor's stdin and stdout to the running desk, which answers. Without a running desk it prints `desk acp: desk is not running…` and exits with status 1. Setup and what the editor sees: [Your editor (Zed)](/sessions/editors/).
 
 ## desk servers import-asbru
 

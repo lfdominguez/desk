@@ -189,3 +189,19 @@ func TestUserMCP(t *testing.T) {
 		t.Fatalf("the languages went: %q", c)
 	}
 }
+
+// TestIDE: Zed off until set, kept with the rest of the settings.
+func TestIDE(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("DESK_ROOT", t.TempDir())
+	if IDESettings().Zed {
+		t.Fatal("on by default")
+	}
+	SaveUserMCP(true)
+	if err := SaveIDE(IDE{Zed: true}); err != nil || !IDESettings().Zed {
+		t.Fatalf("saved: %v %+v", err, IDESettings())
+	}
+	if !UserMCP() {
+		t.Fatal("the rest went")
+	}
+}
