@@ -42,8 +42,8 @@ import (
 )
 
 type ui struct {
-	ciTold map[string]int // ci_failed tells per card and day (ciTell)
-	*pane    // the window being laid out's own state: mainPane, or a detached session's (detach.go)
+	ciTold   map[string]int // ci_failed tells per card and day (ciTell)
+	*pane                   // the window being laid out's own state: mainPane, or a detached session's (detach.go)
 	mainPane pane
 	detached map[string]*detached        // cards whose session has its own window, by card
 	mu       sync.Mutex                  // held by each window's event loop while it handles an event: they share u
@@ -107,72 +107,75 @@ type ui struct {
 	alList     layout.List
 	ci         map[string][]ciItem // the CI of its cards' requests and commits, by org (with any); tkGen bumps
 	cardSock   string              // where card sessions' desk tools call (cardtools.go); "" in tests
+	acps       []*acpClient        // the editors connected over ACP (acp.go)
+	zedOn      atomic.Bool         // settings.toml's [ide] zed: desk acp answers and Open in Zed shows (zed.go); read off the UI goroutine too
+	zedLast    string              // the card last opened in Zed, first in its thread list (zed.go)
 	ciList     layout.List
-	infra      *infra.Workspace              // the servers; nil in tests
-	infraStat  []infra.TabStatus             // its tabs as last told, for Desk Control's Infra topics (remote_infra.go)
-	tree       []infra.Org                   // its host tree, read once a frame
-	infraTasks []infra.Task                  // and the server tasks cards handed it
-	infraOn    bool                          // the workspace is what the user looks at
-	pick       string                        // the org whose server picker is open, "" none
-	pickQ      widget.Editor                 // its search
-	pickList   widget.List                   // its rows, with a scrollbar
-	pickSel    int                           // the row up/down moved to, enter opens
-	pickLast   string                        // the search pickSel was moved under: a new one starts at the top
-	pickFocus  bool                          // focus its search next frame
-	srvForm    *srvForm                      // the picker's form, adding or changing a server; nil closed
-	srvClickOf string                        // the org whose Servers row was clicked last, and when: a second click soon opens the picker
-	srvClickAt time.Time                     //
-	terms      map[string]*termTab           // cards' Claude Code TUIs, by card
-	login      *signIn                       // an account signing in again, in its dialog
-	asks       map[string]*askState          // Claude's open questions and permission requests, by card
-	allowed    map[string]map[string]bool    // per card, the tools allowed until desk quits (the ask's S)
-	rsels      map[string]*richSel           // chat markdown blocks the mouse selects, by block
-	chatSel    *richSel                      // the one with a selection
-	chatGrp    *selGroup                     // and its message's, when it has one
-	sgrps      map[string]*selGroup          // each message's blocks selecting as one, by "grp:"+id
-	md         mdPlace                       // where markdown is laying out its blocks
-	selGl      []text.Glyph                  // scratch for shaping them
-	termGen    atomic.Int64                  // bumps on terminal output, from its reader
-	shownTerm  atomic.Value                  // the card whose terminal the view shows (string), for its reader
-	limits     map[string]*planUsage         // plan limits, by Claude account
-	limGen     int                           // bumps when limits arrive, for sig
-	accts      map[string]string             // which Claude account and login, by account (accountName)
-	snoozed    map[string]time.Time          // alerts hidden until then, by alertKey (saved next to the board)
-	cardInfra  map[string]string             // cards whose Claude handed server work to an org's infra session: that org
-	noSplit    map[string]bool               // cards whose session view shows the chat alone, not beside the infra session
-	splitShown bool                          // a session view drew the infra session beside it this frame
-	splitFor   string                        // the card and org the split last asked infra to open
-	visKey     string                        // what vis was worked out for (board.go visible)
-	vis        map[int][]int                 // each column's visible card indices
-	cardHs     map[string]cardH              // each card's height as last laid out, to skip the ones scrolled out
-	selSeen    map[string]time.Time          // when each selectable text (sels, rsels) was last drawn
-	selSwept   time.Time                     // when sweepSels last looked
-	countKey   string                        // what counts were worked out for (views.go count)
-	counts     map[string]int                // board views' card counts
-	snoozeAsk  map[string]string             // cards whose Claude suggests snoozing their alert: why
-	snoozing   string                        // the alert whose snooze picker is open in Alerts
-	snoozeEd   widget.Editor                 // the pickers' custom duration
-	snoozeSel  int                           // the duration Snooze takes when nothing is typed
-	tasks      map[string][]*task            // sessions' subagents and background shells, by card
-	toolLines  map[string]string             // tool uses' lines, by id: a background shell's command
-	toolBy     map[string]string             // the subagent (its tool use) that made a tool use, by id; none: the session
-	toolCmds   map[string]string             // Bash tool uses' whole commands, by id
-	explains   map[string]*explained         // Haiku's explanations of shell commands, by command
-	exGen      int                           // bumps when one is asked or arrives, for sig
-	diffs      map[string][]diffLine         // Edits' changes as lines, by message
-	diffRowsOf map[string][]diffRow          // their rows, by message, view and width class
-	cellsOf    map[cellKey][]cell            // those rows' sides as highlighted characters
-	tableNat   map[string][]int              // markdown tables' natural column widths, by block
-	diffOpen   map[string]bool               // long changes shown whole, by message
-	rv         map[string]*rvState           // each card's Review view (review.go), by card id
-	rvGen      int                           // bumped when a Review's state changes
-	wtTried    map[string]bool               // cards whose worktree was made or tried this run
-	phone      *phoneState                   // the phone's Telegram bot (phone.go), nil none
-	tg         tgState                       // Settings' Telegram part: login and setup (telegram_setup.go)
-	rm         *remote                       // Desk Control's card topics (remote.go), nil without a bot
-	turnAt     map[string]time.Time          // when each card's running turn started (Session.Work)
-	logging    map[string]bool               // cards whose work time is being logged on their ticket
-	dgSpan     int                           // the Digest's span (digest.go)
+	infra      *infra.Workspace           // the servers; nil in tests
+	infraStat  []infra.TabStatus          // its tabs as last told, for Desk Control's Infra topics (remote_infra.go)
+	tree       []infra.Org                // its host tree, read once a frame
+	infraTasks []infra.Task               // and the server tasks cards handed it
+	infraOn    bool                       // the workspace is what the user looks at
+	pick       string                     // the org whose server picker is open, "" none
+	pickQ      widget.Editor              // its search
+	pickList   widget.List                // its rows, with a scrollbar
+	pickSel    int                        // the row up/down moved to, enter opens
+	pickLast   string                     // the search pickSel was moved under: a new one starts at the top
+	pickFocus  bool                       // focus its search next frame
+	srvForm    *srvForm                   // the picker's form, adding or changing a server; nil closed
+	srvClickOf string                     // the org whose Servers row was clicked last, and when: a second click soon opens the picker
+	srvClickAt time.Time                  //
+	terms      map[string]*termTab        // cards' Claude Code TUIs, by card
+	login      *signIn                    // an account signing in again, in its dialog
+	asks       map[string]*askState       // Claude's open questions and permission requests, by card
+	allowed    map[string]map[string]bool // per card, the tools allowed until desk quits (the ask's S)
+	rsels      map[string]*richSel        // chat markdown blocks the mouse selects, by block
+	chatSel    *richSel                   // the one with a selection
+	chatGrp    *selGroup                  // and its message's, when it has one
+	sgrps      map[string]*selGroup       // each message's blocks selecting as one, by "grp:"+id
+	md         mdPlace                    // where markdown is laying out its blocks
+	selGl      []text.Glyph               // scratch for shaping them
+	termGen    atomic.Int64               // bumps on terminal output, from its reader
+	shownTerm  atomic.Value               // the card whose terminal the view shows (string), for its reader
+	limits     map[string]*planUsage      // plan limits, by Claude account
+	limGen     int                        // bumps when limits arrive, for sig
+	accts      map[string]string          // which Claude account and login, by account (accountName)
+	snoozed    map[string]time.Time       // alerts hidden until then, by alertKey (saved next to the board)
+	cardInfra  map[string]string          // cards whose Claude handed server work to an org's infra session: that org
+	noSplit    map[string]bool            // cards whose session view shows the chat alone, not beside the infra session
+	splitShown bool                       // a session view drew the infra session beside it this frame
+	splitFor   string                     // the card and org the split last asked infra to open
+	visKey     string                     // what vis was worked out for (board.go visible)
+	vis        map[int][]int              // each column's visible card indices
+	cardHs     map[string]cardH           // each card's height as last laid out, to skip the ones scrolled out
+	selSeen    map[string]time.Time       // when each selectable text (sels, rsels) was last drawn
+	selSwept   time.Time                  // when sweepSels last looked
+	countKey   string                     // what counts were worked out for (views.go count)
+	counts     map[string]int             // board views' card counts
+	snoozeAsk  map[string]string          // cards whose Claude suggests snoozing their alert: why
+	snoozing   string                     // the alert whose snooze picker is open in Alerts
+	snoozeEd   widget.Editor              // the pickers' custom duration
+	snoozeSel  int                        // the duration Snooze takes when nothing is typed
+	tasks      map[string][]*task         // sessions' subagents and background shells, by card
+	toolLines  map[string]string          // tool uses' lines, by id: a background shell's command
+	toolBy     map[string]string          // the subagent (its tool use) that made a tool use, by id; none: the session
+	toolCmds   map[string]string          // Bash tool uses' whole commands, by id
+	explains   map[string]*explained      // Haiku's explanations of shell commands, by command
+	exGen      int                        // bumps when one is asked or arrives, for sig
+	diffs      map[string][]diffLine      // Edits' changes as lines, by message
+	diffRowsOf map[string][]diffRow       // their rows, by message, view and width class
+	cellsOf    map[cellKey][]cell         // those rows' sides as highlighted characters
+	tableNat   map[string][]int           // markdown tables' natural column widths, by block
+	diffOpen   map[string]bool            // long changes shown whole, by message
+	rv         map[string]*rvState        // each card's Review view (review.go), by card id
+	rvGen      int                        // bumped when a Review's state changes
+	wtTried    map[string]bool            // cards whose worktree was made or tried this run
+	phone      *phoneState                // the phone's Telegram bot (phone.go), nil none
+	tg         tgState                    // Settings' Telegram part: login and setup (telegram_setup.go)
+	rm         *remote                    // Desk Control's card topics (remote.go), nil without a bot
+	turnAt     map[string]time.Time       // when each card's running turn started (Session.Work)
+	logging    map[string]bool            // cards whose work time is being logged on their ticket
+	dgSpan     int                        // the Digest's span (digest.go)
 	dgList     layout.List
 	diffMode   map[string]int                // the view picked for a change (diffUnified…), by message; none Auto
 	diffGl     []text.Glyph                  // diffs' glyph buffer
@@ -225,6 +228,7 @@ func newUI(b *kanban.Board, path string) *ui {
 	u := &ui{w: new(app.Window), k: kit.New(), b: b, path: path, side: true, root: orgs.Root(), home: home,
 		chats: map[string][]kanban.ChatMsg{}, procs: map[string]session{}, via: map[string]string{}, pending: map[string]claude.Directives{}, said: map[string]bool{}, locked: map[string]*vault.LockedError{}, events: make(chan func(), 256),
 		tickets: map[string][]links.Ticket{}, tkSel: map[string]bool{}, ticketErr: map[string]string{}, alerts: map[string][]links.Alert{}, alertErr: map[string]string{}, ci: map[string][]ciItem{}, terms: map[string]*termTab{}, asks: map[string]*askState{}, allowed: map[string]map[string]bool{}, rsels: map[string]*richSel{}, sgrps: map[string]*selGroup{}, shellOut: map[string]string{}, peerOut: map[string]string{}, shellStop: map[string]context.CancelFunc{}, limits: map[string]*planUsage{}, tasks: map[string][]*task{}, toolLines: map[string]string{}, toolBy: map[string]string{}, toolCmds: map[string]string{}, explains: map[string]*explained{}, diffs: map[string][]diffLine{}, diffRowsOf: map[string][]diffRow{}, cellsOf: map[cellKey][]cell{}, tableNat: map[string][]int{}, selSeen: map[string]time.Time{}, diffOpen: map[string]bool{}, diffMode: map[string]int{}, pushing: map[string]bool{}, loading: map[string]int{}, accts: map[string]string{}, snoozeAsk: map[string]string{}, cardInfra: map[string]string{}, noSplit: map[string]bool{}, canvas: map[string]bool{}, cv: map[string]*cvView{}, earlier: map[string]bool{}, pushErr: map[string]string{}, sels: map[string]*widget.Selectable{}, ws: map[string]*wsState{}, wsPaths: map[string]string{}, draws: map[string]*drawState{}, libs: map[string]*drawLib{}, drawList: map[string][]drawItem{}, thumbs: map[string]drawThumb{}, imgThumbs: map[string]thumb{}, rv: map[string]*rvState{}, wtTried: map[string]bool{}, turnAt: map[string]time.Time{}, logging: map[string]bool{}}
+	u.zedOn.Store(orgs.IDESettings().Zed)
 	title := "desk"
 	if demo {
 		title = "desk demo" // apart from a real desk's window (and its window rules)
@@ -269,6 +273,9 @@ func (u *ui) startInfra() {
 		u.cardSock = sock
 	} else {
 		u.showToast("Card tools: "+err.Error(), true)
+	}
+	if _, err := infra.ServeACP(u.acpServe); err != nil {
+		u.showToast("Editors' agent (ACP): "+err.Error(), true)
 	}
 	u.infra.SetCards(infra.Cards{Is: cardKey.MatchString,
 		OrgOf: u.cardOrgAsk,

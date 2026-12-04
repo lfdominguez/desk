@@ -20,14 +20,14 @@ each organization's `desk.toml` (its accounts and everything else it sets).
 
 <figure class="cut">
 
-![The settings' nav: the Search settings box, then the desk group with General, Search folders, Telegram, Keyboard shortcuts and Diagnostics](../../../assets/shots/orgs-settings-general-nav.png)
+![The settings' nav: the Search settings box, then the desk group with General, IDE, Search folders, Telegram, Keyboard shortcuts and Diagnostics](../../../assets/shots/orgs-settings-general-nav.png)
 
 <figcaption>The search box, then desk's own pages.</figcaption>
 </figure>
 
 The left column has two groups under a search box:
 
-- **desk**: [General](#general), [Search folders](#search-folders), [Telegram](#telegram),
+- **desk**: [General](#general), [IDE](#ide), [Search folders](#search-folders), [Telegram](#telegram),
   **Keyboard shortcuts** (see [Changing shortcuts](/reference/keys/#changing-shortcuts)) and
   [Diagnostics](#diagnostics).
 - **Organizations · N**: every organization, a nested one under its outer one. Click one to open
@@ -142,6 +142,13 @@ its terminal) has desk's own tools and none of the MCP servers you set up for Cl
 server's tools are sent with every turn, whether the card uses them or not. Turn it on when your
 cards rely on one of yours. Sessions started after **Save** take the change; a running one keeps
 what it started with.
+
+## IDE
+
+The editors desk works with, each off until you turn it on. **Zed** (`[ide] zed` in
+`settings.toml`): `desk acp` answers Zed's agent panel, which lists your cards as threads, and a
+session's header gets **Open in Zed**. Off, desk refuses Zed, a connected one too, once you
+**Save**. Setting Zed up is on [Editors](/sessions/editors/).
 
 ## Search folders
 

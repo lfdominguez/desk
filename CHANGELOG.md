@@ -13,6 +13,12 @@ day). A release's section here is its notes on GitHub. The format follows
   button or the palette's New session opens one, in an organization or one of its folders, and Desk Control's `/session Acme/api
   <question>` from your phone; it stays off the board, listed in Agent Sessions and named by
   your first message, and Put it on the board makes it a card.
+- **Your editor (Zed)**: turned on in the new **Settings → IDE** (off by default), `desk acp` makes the running desk an agent for Zed (any Agent Client
+  Protocol editor). Add it under `agent_servers` in Zed's settings and its agent panel lists the
+  cards of the project you have open, replays their conversation and talks to the same session
+  desk shows, live in both; a new thread is an ad-hoc session, and a permission can be answered in
+  Zed or desk. A session's **Open in Zed** button opens the card's folder (its worktree) in Zed,
+  with that card's thread first in the list.
 
 ## [2026.12.02] - 2026-12-02
 

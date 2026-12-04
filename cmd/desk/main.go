@@ -120,6 +120,7 @@ const usage = `usage: desk [command]
   desk                       open the board
   desk --version             print the version
   desk demo                  open a made-up board
+  desk acp                   an editor's agent (Zed): the running desk's cards over ACP
   desk peer <op> …           talk to the running desk's infra Claude (desk peer help)
   desk servers import-asbru  turn Ásbrú's SSH connections into a servers file
 `
@@ -147,6 +148,8 @@ func run(args []string) int {
 			return 0
 		case "peer":
 			return infra.PeerMain(args[2:])
+		case "acp": // an editor's agent (Zed's agent_servers): the running desk's cards over ACP
+			return infra.ACPMain(os.Stdin, os.Stdout, os.Stderr)
 		case "servers": // import-asbru: Ásbrú's SSH hosts as a servers file
 			return infra.ServersMain(args[2:], os.Stdout, os.Stderr)
 		case "demo": // made-up organizations and scripted sessions, for recordings

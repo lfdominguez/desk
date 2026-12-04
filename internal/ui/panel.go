@@ -277,6 +277,9 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 				if c.Worktree != "" {
 					top = append(top, ib("pnReview", kit.IcoEye, "Review its branch "+c.Branch+": the changes, merge, push, a request", func() { u.openReview(id) }))
 				}
+				if u.zedOn.Load() && zedBin() != "" {
+					top = append(top, ib("pnZed", kit.IcoForward, "Open in Zed: its folder, and its thread first in Zed's desk agent", func() { u.zedOpen(id) }))
+				}
 				top = append(top,
 					ib("pnWS", kit.IcoCode, "Open the workspace: its files and a Claude that reads them", func() { u.openWS(id) }),
 					ib("pnDraw", kit.IcoShapes, "The card's drawings", func() { u.view = "drc:" + id }),
