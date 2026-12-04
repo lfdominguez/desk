@@ -8,6 +8,7 @@ package claude
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
@@ -45,10 +46,11 @@ const (
 // It reads the raw JSON, where Windows' backslashes come doubled.
 var shellOut = regexp.MustCompile(`with ID: (\w+)\. Output is being written to: ((?:[^\s"\\]|\\\\)+)`)
 
-// artifactURL is a published claude.ai artifact's link, taken only from the
-// Artifact tool's result (Start): any other tool's output (a grep over tests)
-// or Claude's text may quote one that was never published.
-var artifactURL = regexp.MustCompile(`https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9-]+`)
+// artifactURL is the link the Artifact tool's result says it published to,
+// taken only from that tool's result (Start): any other tool's output (a grep
+// over tests) or Claude's text may quote one never published, and the tool's
+// own results quote others too (an Artifact type's, read and list ones).
+var artifactURL = regexp.MustCompile(`(?:Published .+? at|Created a new Artifact at|Updated the Artifact at) (https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9-]+)`)
 
 type Event struct {
 	Kind    string
@@ -64,6 +66,7 @@ type Event struct {
 	Window  int      // result: the model's context window, tokens
 	Parent  string   // text, tool: the subagent's (its Agent tool use id) when not the session's own
 	ToolID  string   // tool: the tool use's id; artifact: the tool use whose result has it
+	Title   string   // tool: an Artifact use's title, if given; artifact: what it's called, "" unknown
 	Tool    string   // tool: the tool's name
 	To      string   // tool: SendMessage's addressee, a subagent (its task id) it resumes: its messages then name this tool use
 	Cmd     string   // tool: a Bash call's whole command (Text cuts it short)
@@ -240,8 +243,8 @@ func Parse(line []byte) []Event {
 					continue
 				}
 				out = append(out, Event{Kind: KindToolDone, ToolID: c.ToolUseID, Parent: ev.Parent, Error: c.IsError})
-				for _, u := range slices.Compact(artifactURL.FindAllString(string(c.Content), -1)) {
-					out = append(out, Event{Kind: KindArtifact, Text: u, ToolID: c.ToolUseID})
+				if m := artifactURL.FindStringSubmatch(string(c.Content)); m != nil {
+					out = append(out, Event{Kind: KindArtifact, Text: m[1], ToolID: c.ToolUseID})
 				}
 				if m := shellOut.FindStringSubmatch(string(c.Content)); m != nil {
 					out = append(out, Event{Kind: KindTask, Task: &Task{ID: m[1], Output: strings.ReplaceAll(strings.TrimSuffix(m[2], "."), `\\`, `\`)}})
@@ -278,6 +281,9 @@ func Parse(line []byte) []Event {
 								e.Edits = append(e.Edits, Edit{o, n})
 							}
 						}
+					case "Artifact": // what its artifact is called: the title it's given, else its file's (Start)
+						e.Path, _ = c.Input["file_path"].(string)
+						e.Title, _ = c.Input["title"].(string)
 					case "Write":
 						e.Path, _ = c.Input["file_path"].(string)
 						body, _ := c.Input["content"].(string)
@@ -435,14 +441,18 @@ func Start(o Options, on func(Event)) (*Proc, error) {
 	go func() {
 		sc := bufio.NewScanner(stdout)
 		sc.Buffer(make([]byte, 64*1024), 16<<20)
-		published := map[string]bool{} // the Artifact tool's uses: only their results publish
+		published := map[string]Event{} // the Artifact tool's uses: only their results publish
 		for sc.Scan() {
 			for _, e := range Parse(sc.Bytes()) {
 				if e.Kind == KindTool && e.Tool == "Artifact" {
-					published[e.ToolID] = true
+					published[e.ToolID] = e
 				}
-				if e.Kind == KindArtifact && !published[e.ToolID] {
-					continue
+				if e.Kind == KindArtifact {
+					t, ok := published[e.ToolID]
+					if !ok {
+						continue
+					}
+					e.Title = cmp.Or(t.Title, fileTitle(t.Path))
 				}
 				on(e)
 			}

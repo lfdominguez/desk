@@ -210,6 +210,7 @@ func init() {
 				{URL: "https://gitlab.example.com/acme/gateway/-/merge_requests/12", Kind: links.KindGitLabMR, Ref: "MR !12", State: "no GitLab account", Tone: links.ToneWait},
 			}
 			c.Artifacts = []string{"https://claude.ai/public/artifacts/3f2a9c1e-6b0d-4c5e-9a1f-2d7b8e4c0a11"}
+			c.ArtNames = map[string]string{c.Artifacts[0]: "Gateway latency report"}
 			s.u.save()
 			s.move(boardAway)
 			s.settle()

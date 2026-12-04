@@ -330,7 +330,7 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 					d, ok := k.Button(gtx, "pnArt"+c.ID+a, color.NRGBA{}, color.NRGBA{}, 3, layout.Inset{}, func(gtx layout.Context) layout.Dimensions {
 						return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 							layout.Rigid(kit.Icon(13, kit.CPurple, kit.IcoLink)), layout.Rigid(kit.HGap(6)),
-							layout.Rigid(k.Lbl(artifactName(a)+" · open in the browser", 12, kit.CAccText, kit.Sans)))
+							layout.Rigid(k.Lbl(artifactName(c, a)+" · open in the browser", 12, kit.CAccText, kit.Sans)))
 					})
 					k.Tip(gtx, "pnArt"+c.ID+a, d, a, false)
 					if ok {

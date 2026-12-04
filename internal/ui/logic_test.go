@@ -1001,9 +1001,9 @@ func TestOnEventEnds(t *testing.T) {
 		t.Fatalf("init %+v", card())
 	}
 	on(0, claude.Event{Kind: claude.KindUsage, Context: 1234})
-	on(0, claude.Event{Kind: claude.KindArtifact, Text: "https://example.com/a"})
-	on(0, claude.Event{Kind: claude.KindArtifact, Text: "https://example.com/a"})
-	if card().Session.Context != 1234 || len(card().Artifacts) != 1 {
+	on(0, claude.Event{Kind: claude.KindArtifact, Text: "https://example.com/a", Title: "Plan"})
+	on(0, claude.Event{Kind: claude.KindArtifact, Text: "https://example.com/a"}) // an update without a title keeps it
+	if card().Session.Context != 1234 || len(card().Artifacts) != 1 || card().ArtNames["https://example.com/a"] != "Plan" {
 		t.Fatalf("usage, artifacts %+v", card())
 	}
 	on(1.5, claude.Event{Kind: claude.KindResult, Error: true, Text: "API error\nmore detail", Cost: 0.25, Window: 200000, Tokens: 10})

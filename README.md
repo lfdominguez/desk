@@ -388,7 +388,7 @@ runs under.
   selected or the change you're viewing goes with your message, it suggests changes as diffs, and
   the card's Claude can ask it things (`ask_workspace`). A diff's **`</>`** opens the file on that
   change, marked in the gutter.
-- **Artifacts** the session publishes are listed under the card's links.
+- **Artifacts** the session publishes are listed under the card's links, by their titles.
 - **Selecting text**: drag or double-click, copied as you let go; Claude's replies select with
   formatting kept, and **Copy** takes a whole reply as Markdown. The keyboard stays in the message
   box meanwhile.

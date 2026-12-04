@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -39,6 +40,8 @@ func TestMain(m *testing.M) {
 	}
 	tgbot.Gap = func(int64) time.Duration { return 0 } // the fake Telegram takes everything at once
 	tgbot.All = 0
+	nameCard = func(context.Context, string, string, string, string, ...string) (string, error) { return "", nil } // never a real Haiku
+	titleIdle = 0                                                                                                  // a card rests at once
 	// A -cover test binary run without GOCOVERDIR (qa mutate's runs) would
 	// end each prog with a warning on its terminal.
 	var cover string
