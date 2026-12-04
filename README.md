@@ -302,8 +302,9 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   `ticket_read` (with its assignee and latest comments), `ticket_search` (text, or JQL for Jira),
   `ticket_move`, `ticket_edit` (title, description, and a Jira or Linear ticket's assignee,
   priority and labels) and `ticket_comment` read and work any ticket of the
-  org's trackers (Jira, Linear, GitHub and GitLab issues), and `pr_read`, `pr_comment`, `pr_review`
-  and `pr_merge` its pull and merge requests (GitHub, GitLab), each change allowed by you first.
+  org's trackers (Jira, Linear, GitHub and GitLab issues), and `pr_read`, `pr_diff`, `pr_comment`,
+  `pr_review` (with comments on lines of the change: one GitLab review, published together) and
+  `pr_merge` its pull and merge requests (GitHub, GitLab), each change allowed by you first.
   `servers`, `add_server`, `edit_server` and
   `remove_server` read and change the org's servers file (a server's address, user, port, key,
   group, any ssh option), each change shown to you as a diff to allow first; they come only to

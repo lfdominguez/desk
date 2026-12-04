@@ -97,27 +97,45 @@ func ReadPR(ctx context.Context, l kanban.Link, cfg orgs.Config) (string, error)
 }
 
 // Review gives pull or merge request l a verdict: "approve", "changes"
-// (request changes, with body saying which) or "comment" (body). GitLab
-// approves; its changes and comments go as a comment.
-func Review(ctx context.Context, l kanban.Link, verdict, body string, cfg orgs.Config) error {
+// (request changes, with body or notes saying which) or "comment" (body or
+// notes), with notes on lines of its change (LineNote, checked against it
+// before anything is sent). GitLab approves; with notes, they go as one
+// review (draft notes published together, the reviewer state set:
+// reviewLines), else its changes and comments go as a comment.
+func Review(ctx context.Context, l kanban.Link, verdict, body string, notes []LineNote, cfg orgs.Config) error {
 	event := map[string]string{"approve": "APPROVE", "changes": "REQUEST_CHANGES", "comment": "COMMENT"}[strings.ToLower(verdict)]
 	body = strings.TrimSpace(body)
 	switch {
 	case event == "":
 		return fmt.Errorf("a review is approve, changes or comment, not %q", verdict)
-	case event != "APPROVE" && body == "":
-		return fmt.Errorf("say what in body: a review that asks for changes or comments needs it")
+	case event != "APPROVE" && body == "" && len(notes) == 0:
+		return fmt.Errorf("say what in body or comments: a review that asks for changes or comments needs it")
 	}
 	pr, err := openPR(ctx, l, cfg)
 	if err != nil {
 		return err
 	}
 	if !pr.gitlab {
-		in := map[string]string{"event": event}
+		in := map[string]any{"event": event}
 		if body != "" {
 			in["body"] = body
 		}
+		if len(notes) > 0 {
+			if in["comments"], err = pr.githubLines(ctx, notes); err != nil {
+				return err
+			}
+		}
 		return doJSON(ctx, "POST", pr.api+"/reviews", pr.a, in, nil)
+	}
+	if len(notes) > 0 { // the comments first: an approval stays off a review that didn't land
+		state := "reviewed"
+		if event == "REQUEST_CHANGES" {
+			state = "requested_changes"
+		}
+		if err := pr.reviewLines(ctx, notes, body, state); err != nil || event != "APPROVE" {
+			return err
+		}
+		return doJSON(ctx, "POST", pr.api+"/approve", pr.a, map[string]string{}, nil)
 	}
 	if event == "APPROVE" {
 		if err := doJSON(ctx, "POST", pr.api+"/approve", pr.a, map[string]string{}, nil); err != nil || body == "" {

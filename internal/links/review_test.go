@@ -66,12 +66,12 @@ func TestPullRequests(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, v := range [][2]string{{"approve", ""}, {"changes", "Add a test"}, {"Comment", "Nice"}} {
-			if err := Review(ctx, l, v[0], v[1], cfg); err != nil {
+			if err := Review(ctx, l, v[0], v[1], nil, cfg); err != nil {
 				t.Fatalf("%s %s: %v", l.Ref, v[0], err)
 			}
 		}
 	}
-	if err := Review(ctx, gl, "approve", "LGTM", cfg); err != nil {
+	if err := Review(ctx, gl, "approve", "LGTM", nil, cfg); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := Merge(ctx, gh, "", cfg); got != "PR #9 merged (abcdef1)" || err != nil {
@@ -102,9 +102,9 @@ func TestPullRequests(t *testing.T) {
 		t.Fatalf("not merged: %v", err)
 	}
 	for name, err := range map[string]error{
-		"bad verdict":     Review(ctx, gh, "lgtm", "", cfg),
-		"changes, no why": Review(ctx, gh, "changes", " ", cfg),
-		"no account":      Review(ctx, kanban.Link{URL: "https://github.com/someone/else/pull/1", Kind: KindGitHubPR}, "approve", "", cfg),
+		"bad verdict":     Review(ctx, gh, "lgtm", "", nil, cfg),
+		"changes, no why": Review(ctx, gh, "changes", " ", nil, cfg),
+		"no account":      Review(ctx, kanban.Link{URL: "https://github.com/someone/else/pull/1", Kind: KindGitHubPR}, "approve", "", nil, cfg),
 		"gitlab rebase":   errOf(Merge(ctx, gl, "rebase", cfg)),
 		"bad method":      errOf(Merge(ctx, gh, "fast", cfg)),
 		"no account mr":   errOf(Merge(ctx, kanban.Link{URL: "https://gitlab.example.com/x/y/-/merge_requests/1", Kind: KindGitLabMR}, "", cfg)),
@@ -120,7 +120,7 @@ func TestPullRequests(t *testing.T) {
 			t.Errorf("%s: no error", name)
 		}
 	}
-	if err := Review(ctx, kanban.Link{URL: srv.URL + "/grp/other/-/merge_requests/1", Kind: KindGitLabMR}, "approve", "", cfg); err == nil {
+	if err := Review(ctx, kanban.Link{URL: srv.URL + "/grp/other/-/merge_requests/1", Kind: KindGitLabMR}, "approve", "", nil, cfg); err == nil {
 		t.Error("gitlab approve 404: no error")
 	}
 	if _, err := ReadPR(ctx, kanban.Link{URL: "https://github.com/globex-org/api/pull/9", Kind: KindGitHubPR, Ref: "PR #9"}, orgs.Config{GitHub: cfg.GitHub}); err != nil {

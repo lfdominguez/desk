@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -243,8 +244,14 @@ func TestPRTools(t *testing.T) {
 	replace(t, &prRead, func(_ context.Context, l kanban.Link, _ orgs.Config) (string, error) {
 		return l.Ref + " (waiting)", nil
 	})
-	replace(t, &prReview, func(_ context.Context, l kanban.Link, v, body string, _ orgs.Config) error {
+	replace(t, &prDiff, func(_ context.Context, l kanban.Link, path string, _ orgs.Config) (string, error) {
+		return "diff " + l.Ref + " " + path, nil
+	})
+	replace(t, &prReview, func(_ context.Context, l kanban.Link, v, body string, notes []links.LineNote, _ orgs.Config) error {
 		*did = append(*did, "review "+l.Ref+" "+v+"|"+body)
+		for _, n := range notes {
+			*did = append(*did, fmt.Sprintf("note %s:%d %s", n.Path, n.Line, n.Body))
+		}
 		if v == "nope" {
 			return errors.New("a review is approve, changes or comment")
 		}
@@ -282,17 +289,29 @@ func TestPRTools(t *testing.T) {
 	if got := strings.Join(*did, ","); got != "comment PR #9 On it,review PR #9 approve|,review PR #9 nope|,merge PR #9 squash,merge PR #9 " {
 		t.Fatalf("did %s", got)
 	}
+	if text, ok := call(c.ID, "pr_diff", map[string]string{"url": pr, "path": "a.go"}); !ok || text != "diff PR #9 a.go" {
+		t.Fatalf("diff: %q", text)
+	}
+	*did = nil
+	raw := `{"url":"` + pr + `","verdict":"changes","body":"See inline","comments":[{"path":"a.go","line":12,"body":"Off by one"}]}`
+	var text string
+	var ok bool
+	h.off(func() { text, ok = h.u.cardTool(c.ID, "pr_review", json.RawMessage(raw)) })
+	if !ok || text != "Reviewed PR #9: changes, 1 line comments." || strings.Join(*did, ",") != "review PR #9 changes|See inline,note a.go:12 Off by one" {
+		t.Fatalf("line review: %q %v %v", text, ok, *did)
+	}
 	cfg, _ := orgs.Load(h.u.root, "Acme")
-	if text, ok := h.u.prOp(cfg, kanban.Link{Ref: "PR #9"}, "pr_nope", "", "", "", ""); ok || text != "no tool pr_nope" {
+	if text, ok := h.u.prOp(cfg, kanban.Link{Ref: "PR #9"}, "pr_nope", ticketArgs{}); ok || text != "no tool pr_nope" {
 		t.Fatalf("unknown: %q", text)
 	}
 	for in, want := range map[string]string{
-		`mcp__desk__pr_merge {"url":"` + pr + `"}`:                                         "Merge " + pr + " (merge)",
-		`mcp__desk__pr_merge {"org":"Acme","url":"` + pr + `","method":"squash"}`:          "Merge " + pr + " (Acme) (squash)",
-		`mcp__desk__pr_review {"url":"` + pr + `","verdict":"approve"}`:                    "Approve " + pr,
-		`mcp__desk__pr_review {"url":"` + pr + `","verdict":"changes","body":"Add tests"}`: "Ask for changes on " + pr + `: "Add tests"`,
-		`mcp__desk__pr_comment {"url":"` + pr + `","text":"LGTM"}`:                         "Comment on " + pr + `: "LGTM"`,
-		`mcp__desk__pr_read {"url":"` + pr + `"}`:                                          "",
+		`mcp__desk__pr_merge {"url":"` + pr + `"}`:                                                                          "Merge " + pr + " (merge)",
+		`mcp__desk__pr_merge {"org":"Acme","url":"` + pr + `","method":"squash"}`:                                           "Merge " + pr + " (Acme) (squash)",
+		`mcp__desk__pr_review {"url":"` + pr + `","verdict":"approve"}`:                                                     "Approve " + pr,
+		`mcp__desk__pr_review {"url":"` + pr + `","verdict":"changes","body":"Add tests"}`:                                  "Ask for changes on " + pr + `: "Add tests"`,
+		`mcp__desk__pr_review {"url":"` + pr + `","verdict":"comment","comments":[{"path":"a.go","line":3,"body":"Why?"}]}`: "Review " + pr + "\n" + `a.go:3: "Why?"`,
+		`mcp__desk__pr_comment {"url":"` + pr + `","text":"LGTM"}`:                                                          "Comment on " + pr + `: "LGTM"`,
+		`mcp__desk__pr_read {"url":"` + pr + `"}`:                                                                           "",
 	} {
 		tool, input, _ := strings.Cut(in, " ")
 		if got := ticketAsk(&claude.Request{Tool: tool, Input: json.RawMessage(input)}); got != want {

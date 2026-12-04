@@ -6,7 +6,7 @@ import (
 )
 
 // TicketTools are the ticket and pull request tools' names.
-var TicketTools = []string{"ticket_read", "ticket_search", "ticket_move", "ticket_edit", "ticket_comment", "pr_read", "pr_comment", "pr_review", "pr_merge"}
+var TicketTools = []string{"ticket_read", "ticket_search", "ticket_move", "ticket_edit", "ticket_comment", "pr_read", "pr_diff", "pr_comment", "pr_review", "pr_merge"}
 
 // TicketWrites are the tools that change a ticket or a pull request: Claude
 // Code asks the user before each (CardMCP and DeskMCP leave them out of the
@@ -79,6 +79,15 @@ var prToolDefs = []map[string]any{
 		"annotations": map[string]any{"readOnlyHint": true},
 	},
 	{
+		"name": "pr_diff",
+		"description": "A pull or merge request's change, every file's hunks with each line numbered before and after the change: " +
+			"what pr_review's line comments name. A long change lists the files it leaves out; ask for those by path.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"url":  prArg,
+			"path": map[string]any{"type": "string", "description": "Only this file's change."}}, "required": []string{"url"}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
 		"name":        "pr_comment",
 		"description": "Add a comment (Markdown) to a pull or merge request, when the user asks. The user approves it first.",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
@@ -87,11 +96,20 @@ var prToolDefs = []map[string]any{
 	{
 		"name": "pr_review",
 		"description": "Review a pull or merge request, when the user asks: approve, ask for changes, or comment, with body saying what " +
-			"(needed but to approve). GitLab approves; its changes and comments go as a comment. The user approves it first.",
+			"and comments on lines of its change (read them with pr_diff first; a body or a comment is needed but to approve). Every " +
+			"comment's line is checked against the change before anything is sent. On GitLab the comments go as one review, " +
+			"published together with the body as its summary (changes marks it as requesting changes), then approve approves; " +
+			"without comments its changes and comments go as a comment. The user approves it first.",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
 			"url":     prArg,
 			"verdict": map[string]any{"type": "string", "enum": []string{"approve", "changes", "comment"}},
-			"body":    map[string]any{"type": "string", "description": "The review's text, Markdown."}},
+			"body":    map[string]any{"type": "string", "description": "The review's text, Markdown."},
+			"comments": map[string]any{"type": "array", "description": "Comments on lines of the change.", "items": map[string]any{
+				"type": "object", "required": []string{"path", "line", "body"}, "properties": map[string]any{
+					"path": map[string]any{"type": "string", "description": "The file, as pr_diff names it."},
+					"line": map[string]any{"type": "integer", "description": "Its line number on side's column of pr_diff."},
+					"side": map[string]any{"type": "string", "enum": []string{"new", "old"}, "description": "new (default): an added or unchanged line, by its number after; old: a removed line, by its number before."},
+					"body": map[string]any{"type": "string", "description": "The comment, Markdown (a ```suggestion block proposes a change)."}}}}},
 			"required": []string{"url", "verdict"}},
 	},
 	{

@@ -103,7 +103,10 @@ func TestDemo(t *testing.T) {
 	if s, _ := prRead(context.Background(), pr, orgs.Config{}); !strings.HasPrefix(s, "PR #604 (approved") {
 		t.Fatal(s)
 	}
-	if s, _ := prMerge(context.Background(), pr, "", orgs.Config{}); s != "PR #604 merged (3f2a9c1)" || prReview(context.Background(), pr, "approve", "", orgs.Config{}) != nil {
+	if s, _ := prMerge(context.Background(), pr, "", orgs.Config{}); s != "PR #604 merged (3f2a9c1)" || prReview(context.Background(), pr, "approve", "", nil, orgs.Config{}) != nil {
+		t.Fatal(s)
+	}
+	if s, _ := prDiff(context.Background(), pr, "", orgs.Config{}); !strings.Contains(s, "| await") {
 		t.Fatal(s)
 	}
 	if ticketEdit(context.Background(), kanban.Link{}, links.Fields{Title: "t"}, orgs.Config{}) != nil || ticketComment(context.Background(), kanban.Link{}, "c", orgs.Config{}) != nil {

@@ -32,6 +32,7 @@ var (
 	ticketComment = links.Comment
 	ticketSearch  = links.Search
 	prRead        = links.ReadPR
+	prDiff        = links.Diff
 	prReview      = links.Review
 	prMerge       = links.Merge
 )
@@ -55,7 +56,7 @@ func (u *ui) ticketOp(org, name string, raw json.RawMessage) (string, bool) {
 		if !ok || !links.IsPR(l) {
 			return fmt.Sprintf("%q is no pull or merge request desk reaches in %s: a GitHub pull request's or GitLab merge request's URL", a.URL, org), false
 		}
-		return u.prOp(cfg, l, name, a.Text, a.Verdict, a.Body, a.Method)
+		return u.prOp(cfg, l, name, a)
 	}
 	l, ok := links.Parse(a.Ticket, cfg)
 	if !ok || !links.IsTicket(l) {
@@ -89,9 +90,10 @@ func (u *ui) ticketOp(org, name string, raw json.RawMessage) (string, bool) {
 
 // ticketArgs are the ticket and pull request tools' arguments.
 type ticketArgs struct {
-	Org, Ticket, Status, Title, Description, Text, URL, Verdict, Body, Method, Assignee, Priority, JQL string
-	AddLabels                                                                                          []string `json:"add_labels"`
-	RemoveLabels                                                                                       []string `json:"remove_labels"`
+	Org, Ticket, Status, Title, Description, Text, URL, Verdict, Body, Method, Assignee, Priority, JQL, Path string
+	AddLabels                                                                                                []string         `json:"add_labels"`
+	RemoveLabels                                                                                             []string         `json:"remove_labels"`
+	Comments                                                                                                 []links.LineNote // pr_review's, on lines of the change
 }
 
 // searchTickets answers ticket_search: a line per ticket found, and what
@@ -114,7 +116,7 @@ func (u *ui) searchTickets(cfg orgs.Config, text, jql string) (string, bool) {
 }
 
 // prOp answers the pull request tools for l, off the UI goroutine.
-func (u *ui) prOp(cfg orgs.Config, l kanban.Link, name, text, verdict, body, method string) (string, bool) {
+func (u *ui) prOp(cfg orgs.Config, l kanban.Link, name string, a ticketArgs) (string, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	var said string
@@ -122,12 +124,18 @@ func (u *ui) prOp(cfg orgs.Config, l kanban.Link, name, text, verdict, body, met
 	switch name {
 	case "pr_read":
 		said, err = prRead(ctx, l, cfg)
+	case "pr_diff":
+		said, err = prDiff(ctx, l, a.Path, cfg)
 	case "pr_comment":
-		said, err = "Commented on "+l.Ref+".", ticketComment(ctx, l, text, cfg)
+		said, err = "Commented on "+l.Ref+".", ticketComment(ctx, l, a.Text, cfg)
 	case "pr_review":
-		said, err = "Reviewed "+l.Ref+": "+verdict+".", prReview(ctx, l, verdict, body, cfg)
+		said = "Reviewed " + l.Ref + ": " + a.Verdict
+		if n := len(a.Comments); n > 0 {
+			said += fmt.Sprintf(", %d line comments", n)
+		}
+		said, err = said+".", prReview(ctx, l, a.Verdict, a.Body, a.Comments, cfg)
 	case "pr_merge":
-		said, err = prMerge(ctx, l, method, cfg)
+		said, err = prMerge(ctx, l, a.Method, cfg)
 	default:
 		return "no tool " + name, false
 	}
@@ -308,11 +316,14 @@ func ticketAsk(r *claude.Request) string {
 	case "pr_merge":
 		return "Merge " + t + " (" + cmp.Or(a.Method, "merge") + ")"
 	case "pr_review":
-		verb := map[string]string{"approve": "Approve ", "changes": "Ask for changes on ", "comment": "Review "}[a.Verdict]
-		if a.Body == "" {
-			return cmp.Or(verb, "Review ") + t
+		s := cmp.Or(map[string]string{"approve": "Approve ", "changes": "Ask for changes on ", "comment": "Review "}[a.Verdict], "Review ") + t
+		if a.Body != "" {
+			s += ": " + strconv.Quote(clipKeep(a.Body, 300))
 		}
-		return cmp.Or(verb, "Review ") + t + ": " + strconv.Quote(clipKeep(a.Body, 300))
+		for _, n := range a.Comments { // each line's comment, so the user knows what goes where
+			s += fmt.Sprintf("\n%s:%d: %s", n.Path, n.Line, strconv.Quote(clipKeep(n.Body, 200)))
+		}
+		return s
 	case "ticket_edit":
 		var what []string
 		if a.Title != "" {
