@@ -85,7 +85,7 @@ comments in the file are not. If you keep a commented `desk.toml` by hand, edit 
 
 ## General
 
-![The General page: Who am I?, the two language fields, the text size and Cards use my MCP servers](../../../assets/shots/orgs-settings-general.png)
+![The General page: Who am I?, the two language fields, the text size, Cards use my MCP servers and SOUL](../../../assets/shots/orgs-settings-general.png)
 
 ### Who am I
 
@@ -103,6 +103,20 @@ workspace's, the leads, drawings, the infra Claude and Improve with Claude), to 
 and choices on you. It never overrides a repository's rules or what you ask in a message.
 
 An organization has its own in its [About me](#about-me) page.
+
+### SOUL
+
+**SOUL**, at the foot of General, is who desk's agent is. Every Claude desk starts (card sessions,
+ad-hoc sessions and their terminal, the workspace's, drawings', the leads, the desk Claude on your
+phone and the infra Claude) is told it ahead of [Who am I](#who-am-i). desk ships one: the agent
+is **pihelm**, direct and candid, and asked "who are you" it answers as pihelm, running on the
+Claude model it actually is, with its role (card, workspace, infra…), the organization and card it
+works in, and what it can do there. Whatever the role, it is the same pihelm.
+
+Rewrite it to change the agent's name, voice or manners. Saved as shipped, nothing is written, so
+a newer desk's own reaches you; your text is kept in `settings.toml` as `soul` (empty the field,
+or put the shipped text back, to drop it). An organization replaces it with a `.desk/SOUL.md` in its
+folder: whole, not added to.
 
 ### Languages
 

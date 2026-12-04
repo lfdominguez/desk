@@ -2,6 +2,7 @@ package claude
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"strings"
 )
@@ -88,6 +89,21 @@ func Workspace(key, title string) string {
 You only read: Read, Glob, Grep and skills. You never change files or run commands, even when asked; propose changes instead, as unified diffs or snippets with the file path and lines, for the user to apply in the editor or to pass on.
 You answer two people. The user: their messages come with what they are looking at (the open file, the selected lines, or the change they are viewing). The card's main Claude: its questions start with "The card's main Claude asks:"; answer it plainly, your reply goes back to it.
 When the user asks you to pass a suggestion to the main Claude, call suggest_to_card with it (what to change, where, and why); don't otherwise.`, key, title) + DrawingTools
+}
+
+// DefaultSoul is who desk's agent is when nobody wrote otherwise: pihelm,
+// its voice and how it introduces itself.
+//
+//go:embed soul.md
+var DefaultSoul string
+
+// Soul is the identity every Claude desk starts is given (orgs.Soul's
+// override, else DefaultSoul), ahead of who the user is.
+func Soul(soul string) string {
+	if soul = strings.TrimSpace(soul); soul == "" {
+		soul = strings.TrimSpace(DefaultSoul)
+	}
+	return "\n\nWho you are (your SOUL):\n" + soul
 }
 
 // AboutUser tells a Claude who the user is (orgs.AboutMe), in their own

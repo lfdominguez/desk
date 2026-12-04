@@ -118,7 +118,7 @@ func TestAboutMeTold(t *testing.T) {
 	if asked.About != want {
 		t.Fatalf("improve: %q", asked.About)
 	}
-	if !strings.Contains(h.u.aboutMe("Acme"), want) || h.u.aboutMe("Globex") != claude.AboutUser("I write Go.") {
+	if !strings.Contains(h.u.aboutMe("Acme"), want) || h.u.aboutMe("Globex") != claude.Soul("")+claude.AboutUser("I write Go.") {
 		t.Fatal("aboutMe")
 	}
 }

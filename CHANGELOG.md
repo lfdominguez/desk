@@ -6,6 +6,14 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **pihelm.** desk's agent has a name and a SOUL: every Claude desk starts (cards, ad-hoc
+  sessions, the workspace, drawings, leads, the desk Claude on your phone, the infra Claude) is
+  pihelm, and asked "who are you" it says so, with the model it runs on, its role, organization
+  and card, and what it can do there. Rewrite the SOUL in Settings → General, or for one
+  organization in its `.desk/SOUL.md`.
+
 ## [2026.12.04] - 2026-12-04
 
 ### Added

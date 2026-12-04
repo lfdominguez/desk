@@ -16,6 +16,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"github.com/lfdominguez/desk/internal/claude"
 	"github.com/lfdominguez/desk/internal/keys"
 	"github.com/lfdominguez/desk/internal/orgs"
 	"github.com/lfdominguez/desk/internal/ui/kit"
@@ -42,6 +43,8 @@ func (u *ui) loadFolders(d *cfgDialog) {
 	d.langs.ed("chat").SetText(chat)
 	d.langs.eds["me"] = &widget.Editor{} // several lines
 	d.langs.ed("me").SetText(orgs.Me())
+	d.langs.eds["soul"] = &widget.Editor{} // several lines; desk's own shows until changed
+	d.langs.ed("soul").SetText(strings.TrimSpace(cmp.Or(orgs.GlobalSoul(), claude.DefaultSoul)))
 	d.langs.on["user_mcp"] = orgs.UserMCP()
 	d.langs.on["zed"] = orgs.IDESettings().Zed
 	d.langs.old, d.langs.base = true, d.langs.snap()
@@ -100,6 +103,13 @@ func (u *ui) saveFolders(d *cfgDialog) bool {
 	}
 	if err == nil && d.langs.edited() {
 		err = orgs.SaveMe(d.langs.text("me"))
+	}
+	if err == nil && d.langs.edited() {
+		soul := d.langs.text("soul")
+		if strings.TrimSpace(soul) == strings.TrimSpace(claude.DefaultSoul) {
+			soul = "" // desk's own, kept unsaved so a newer desk's reaches the user
+		}
+		err = orgs.SaveSoul(soul)
 	}
 	if err == nil && d.langs.edited() {
 		err = orgs.SaveUserMCP(d.langs.on["user_mcp"])
@@ -222,6 +232,13 @@ func (u *ui) cfgFolderPage(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Bottom: 22}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return u.cfgToggle(gtx, "cfgUserMCP", d.langs, "user_mcp", "Cards use my MCP servers",
 					"Off, a card's Claude has only desk's tools: each MCP server's tools are sent with every turn. New sessions take the change.")
+			})
+		},
+		func(gtx layout.Context) layout.Dimensions { // who desk's agent is: pihelm unless rewritten; last, being the longest field
+			return layout.Inset{Bottom: 22}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx, layout.Rigid(th("SOUL")), layout.Rigid(kit.VGap(6)),
+					layout.Rigid(k.Field(d.langs.ed("soul"), "Who desk's agent is", 120)), layout.Rigid(kit.VGap(4)),
+					layout.Rigid(k.Lbl("Who desk's agent is: its name, its voice, how it works with you and introduces itself. Every Claude desk starts is told. Left as shipped (pihelm), newer desks update it; an organization's .desk/SOUL.md replaces it there.", 11, kit.CText3, kit.Sans)))
 			})
 		},
 		k.Lbl("Search folders · where desk finds organizations, top to bottom: when two folders give the same name, the higher one wins", 12, kit.CText2, kit.Sans),
