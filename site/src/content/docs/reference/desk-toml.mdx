@@ -252,6 +252,7 @@ Which of the infra Claude's commands run without asking. Patterns match the whol
 |---|---|---|---|
 | `allow` | list of strings | | Commands that run without asking. Never applies to compound commands (any with `\|`, `;`, `&`, `<`, `>`, a backquote or `$(`). |
 | `deny` | list of strings | | Commands that always ask, even reads. Beats `allow` and your **always** answers. |
+| `review` | bool | `false` | A command left waiting for you a minute is read by Haiku, and runs if Haiku understands all of it and it edits or removes nothing and changes no service (new files are fine); else it keeps waiting. Ctrl+C alone goes unasked. Settings → Servers has it as **Let Haiku approve harmless commands**. See [Haiku after a minute](/servers/infra-claude/#haiku-after-a-minute). |
 
 ## [schedule]
 
@@ -348,6 +349,7 @@ file = "infra/ssh_config"         # default .desk/ssh_config
 [approvals]
 allow = ["systemctl status *", "journalctl *"]
 deny = ["reboot*", "* --force*"]
+review = true                     # Haiku approves harmless commands left waiting a minute
 
 [schedule]
 health = "08:30"

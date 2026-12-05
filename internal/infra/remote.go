@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Desk Control's view of the infra workspace (ui's remote_infra.go): each
@@ -40,7 +41,7 @@ var approvalSeq int
 // await adds a to t's approvals with a number of its own (model goroutine).
 func (t *Tab) await(a *approval) {
 	approvalSeq++
-	a.id = approvalSeq
+	a.id, a.since = approvalSeq, time.Now()
 	t.pending = append(t.pending, a)
 }
 

@@ -186,9 +186,12 @@ type Metrics struct {
 
 // Approvals are the infra Claude's command rules: allow never asks (single
 // commands only), deny always asks, and beats allow. `*` matches any text.
+// Review lets Haiku approve a command the user left waiting a minute when it
+// reads it as harmless (infra's review.go), and Ctrl+C go unasked.
 type Approvals struct {
-	Allow []string `toml:"allow"`
-	Deny  []string `toml:"deny"`
+	Allow  []string `toml:"allow"`
+	Deny   []string `toml:"deny"`
+	Review bool     `toml:"review"`
 }
 
 // Schedule is the infra Claude's daily work: Health "08:30" runs a read-only

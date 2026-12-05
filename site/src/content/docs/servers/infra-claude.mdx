@@ -115,8 +115,9 @@ why desk is asking. A command that chains others also lists what each part does,
 <figcaption>After <kbd>E</kbd> the command is yours to edit.</figcaption>
 </figure>
 
-The conversation keeps a line for each answer: "✓ approved: …", "✓ always allowed (this org):
-…" or "✗ denied: …".
+Answers leave nothing in the conversation, like the commands and file edits themselves: each one
+("✓ approved: …", "✓ always allowed (this org): …" or "✗ denied: …", with the command or diff) is
+kept in the session's report and the audit log instead.
 
 While an approval waits, the tab's dot and the server's dot in the sidebar turn orange, and if
 you aren't looking at desk you get a desktop notification ("Approval needed").
@@ -146,6 +147,26 @@ deny  = ["reboot*", "* --force*"]                   # always ask, even if marked
 - `deny` wins over `allow`, over **Always**, and over a `read` label.
 - `allow` only applies to a single command: one that chains others always goes by the rules
   above.
+
+### Haiku after a minute
+
+With `review = true` under `[approvals]` (Settings → the organization → Servers → **Let Haiku
+approve harmless commands**, off by default), a command that has waited a minute for you is read
+by Haiku, with no tools: the command, the server, why Claude wants it and the organization's
+instructions. It runs, as if you had approved it, only when Haiku says all of these:
+
+- it understands every part of the command;
+- it edits, overwrites, moves or removes nothing that may already exist (creating new files is
+  fine);
+- it changes no service or system state (no restarts, kills, packages, users, firewall, writes to
+  a database…).
+
+Otherwise it keeps waiting for you, and a note in the conversation says why. A card's own infra
+tab tells the card's Claude too, so it waits instead of trying another way. Claude hears that
+Haiku approved a command in its result, and the audit log records `by: haiku`.
+
+Only commands are read this way: keys, secrets and file changes always wait for you. With the
+option on, keys that are only Ctrl+C go unasked.
 
 ## Files
 

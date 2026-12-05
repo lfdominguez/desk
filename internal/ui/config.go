@@ -435,6 +435,8 @@ func (u *ui) loadOrg(d *cfgDialog) {
 	d.raw = raw
 	d.opts = &cfgEntry{kind: "opts", eds: map[string]*widget.Editor{"infra": {}}, src: map[string]int{}, on: map[string]bool{}}
 	d.opts.on["keep_login"] = raw["clear_login"] == false
+	apr, _ := raw["approvals"].(map[string]any)
+	d.opts.on["review"] = apr["review"] == true
 	srv, _ := raw["servers"].(map[string]any)
 	infra, _ := srv["instructions"].(string)
 	d.opts.ed("infra").SetText(infra)
@@ -558,6 +560,21 @@ func (u *ui) saveOrg(d *cfgDialog) bool {
 		}
 	}
 	delete(out, "clear_login") // the switch's: written only when it keeps the login output
+	if apr, _ := out["approvals"].(map[string]any); d.opts.on["review"] || apr["review"] != nil {
+		apr = maps.Clone(apr) // [approvals] review, written only when on; allow and deny kept
+		if apr == nil {
+			apr = map[string]any{}
+		}
+		delete(apr, "review")
+		if d.opts.on["review"] {
+			apr["review"] = true
+		}
+		if len(apr) == 0 {
+			delete(out, "approvals")
+		} else {
+			out["approvals"] = apr
+		}
+	}
 	if d.opts.on["keep_login"] {
 		out["clear_login"] = false
 	}

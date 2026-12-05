@@ -10,11 +10,19 @@ day). A release's section here is its notes on GitHub. The format follows
 
 - **Projects found by themselves.** A repository whose files a card's Claude edits or writes
   joins the card's workspace (with Undo), even without `add_project`.
+- **Haiku approves harmless infra commands you left waiting.** Turn on Settings → the
+  organization → Servers → Let Haiku approve harmless commands (`[approvals] review`, off by
+  default): a command the infra Claude has waited a minute on runs when Haiku understands all of
+  it and it edits or removes nothing and changes no service; otherwise it keeps waiting, and the
+  card's Claude is told to wait for you. Ctrl+C then goes unasked.
 
 ### Changed
 
 - **Open in Zed** no longer opens the whole organization for a card without a folder of its own
   once it has projects.
+- The infra Claude's conversation no longer shows your answers to its approvals ("✓ approved:
+  …" with the command, or a file edit's whole diff). They stay in the session's report and the
+  audit log.
 
 ### Fixed
 

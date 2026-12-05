@@ -28,7 +28,7 @@ type auditEntry struct {
 	Group   string    `json:"group,omitempty"`
 	Host    string    `json:"host,omitempty"`
 	Event   string    `json:"event"`        // command | approval
-	By      string    `json:"by,omitempty"` // you | claude
+	By      string    `json:"by,omitempty"` // you | claude | haiku (an approval it gave in your place)
 	Cmd     string    `json:"cmd"`
 	Exit    *int      `json:"exit,omitempty"`
 	DurMS   int64     `json:"dur_ms,omitempty"`

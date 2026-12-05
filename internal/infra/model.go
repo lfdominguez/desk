@@ -675,7 +675,9 @@ func (m model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.restored && time.Now().Second()%10 == 0 {
 			m.runHealth(time.Now())
 		}
-		return m, tick()
+		return m, tea.Batch(append(m.reviews(time.Now()), tick())...)
+	case reviewMsg:
+		return m, m.reviewed(msg)
 	case paneMsg:
 		msg.done <- m.addPane(msg.tab, msg.n, true)
 	case peerMsg:
@@ -1170,7 +1172,11 @@ func (m *model) palKey(msg tea.KeyPressMsg) tea.Cmd {
 // e edit, n deny; enter takes an edit (a.edit, set by the window). A call the
 // classifier blocked has already returned to Claude, so desk runs it now and
 // tells Claude the result.
-func (m *model) answer(t *Tab, msg tea.KeyPressMsg) tea.Cmd {
+func (m *model) answer(t *Tab, msg tea.KeyPressMsg) tea.Cmd { return m.answerAs(t, msg, "you") }
+
+// answerAs is answer by who decided: "you", or "haiku" (review.go) in the
+// user's place, which Claude and the audit log are told.
+func (m *model) answerAs(t *Tab, msg tea.KeyPressMsg, by string) tea.Cmd {
 	a := t.pending[0]
 	k := msg.String()
 	if a.editing {
@@ -1203,17 +1209,23 @@ func (m *model) answer(t *Tab, msg tea.KeyPressMsg) tea.Cmd {
 	default:
 		return nil
 	}
+	verdict, logged := "✓ approved", "approved"
+	if by == "haiku" {
+		verdict = "✓ approved by Haiku"
+		res.note = "(the user didn't answer for a minute; Haiku read it as harmless and approved it: " + a.review + ")\n"
+	}
 	t.pending = t.pending[1:]
 	a.done <- res
-	verdict, logged := "✓ approved", "approved"
 	if k == "a" {
 		verdict, logged = "✓ always allowed (this org)", "always"
 	}
 	if !res.ok {
 		verdict, logged = "✗ denied", "denied"
 	}
-	audit(auditEntry{Org: t.org, Group: t.group, Host: t.paneName(a.pane), Event: "approval", By: "you", Cmd: a.cmd, Verdict: logged})
-	t.chat = append(t.chat, &chatEntry{who: "note", text: verdict + ": " + a.cmd})
+	audit(auditEntry{Org: t.org, Group: t.group, Host: t.paneName(a.pane), Event: "approval", By: by, Cmd: a.cmd, Verdict: logged})
+	// quiet: kept for the report and the saved session, out of the chat, like the commands and
+	// file edits themselves (a file's a.cmd is its whole diff)
+	t.chat = append(t.chat, &chatEntry{who: "note", text: verdict + ": " + a.cmd, quiet: true})
 	if !a.blocked {
 		return nil
 	}

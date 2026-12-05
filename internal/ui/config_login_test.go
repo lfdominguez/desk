@@ -48,6 +48,41 @@ func TestConfigKeepLogin(t *testing.T) {
 	}
 }
 
+// TestConfigReview: "Let Haiku approve harmless commands" reads and writes
+// [approvals] review, keeping allow and deny; off drops the key, and the
+// table once nothing is left.
+func TestConfigReview(t *testing.T) {
+	for _, tc := range []struct{ file, want, gone string }{
+		{"", "review = true", ""}, // off → on: a new table
+		{"[approvals]\nallow = [\"df *\"]\nreview = true\n", "allow = [", "review"}, // on → off: allow kept
+		{"[approvals]\nreview = true\n", "record", "approvals"},                     // on → off: the table goes
+		{"[approvals]\ndeny = [\"reboot*\"]\n", "review = true", ""},                // off → on beside deny
+	} {
+		h := newHarness(t)
+		h.orgToml("Acme", "record = true\n"+tc.file)
+		h.u.openConfig("Acme")
+		h.u.cfg.set.sub["Acme"] = "servers"
+		h.frame()
+		was := h.u.cfg.opts.on["review"]
+		if was != strings.Contains(tc.file, "review = true") || h.u.cfg.changes() != 0 {
+			t.Fatalf("%q: read as %v, %d changes", tc.file, was, h.u.cfg.changes())
+		}
+		h.clickButton("cfgReview")
+		if h.u.cfg.opts.on["review"] == was || h.u.cfg.changes() != 1 {
+			t.Fatalf("%q: flip", tc.file)
+		}
+		h.u.saveConfig()
+		b, _ := os.ReadFile(orgs.File(h.u.root, "Acme"))
+		got := string(b)
+		if !strings.Contains(got, tc.want) || tc.gone != "" && strings.Contains(got, tc.gone) {
+			t.Errorf("%q: saved\n%s", tc.file, got)
+		}
+		if c, err := orgs.Load(h.u.root, "Acme"); err != nil || c.Approvals.Review == was {
+			t.Errorf("%q: reads back %+v %v", tc.file, c.Approvals, err)
+		}
+	}
+}
+
 // TestConfigInfraInstructions: the Servers part's instructions for the infra
 // Claude read and write [servers] instructions, keeping its other keys; an
 // emptied field drops the key, and the table once nothing is left.
