@@ -20,11 +20,14 @@ func zedFind(look func(string) (string, error)) string {
 	return ""
 }
 
-// openZed opens dir in Zed; a var tests replace.
-var openZed = func(dir string) error { return exec.Command(zedBin(), dir).Start() }
+// openZed opens dirs as one workspace in a new Zed window; a var tests replace.
+var openZed = func(dirs []string) error {
+	return exec.Command(zedBin(), append([]string{"-n"}, dirs...)...).Start()
+}
 
-// zedOpen opens the card's folder (its worktree's when it has one) in Zed,
-// and puts its thread first in what Zed lists from desk (acpList).
+// zedOpen opens the card's workspace in Zed (its folder, its worktree's when
+// it has one, then the projects added to it), and puts its thread first in
+// what Zed lists from desk (acpList).
 // ponytail: Zed can't be told which agent thread to open (zed://agent takes
 // only a prompt), so the user picks it, first in the list; open it directly
 // once Zed has a link to a thread.
@@ -34,7 +37,7 @@ func (u *ui) zedOpen(id string) {
 		return
 	}
 	u.zedLast = id
-	if err := openZed(u.cardDir(c)); err != nil {
+	if err := openZed(u.projects(c)); err != nil {
 		u.showToast("Zed didn't open: "+err.Error(), true)
 	}
 }

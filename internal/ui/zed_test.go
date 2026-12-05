@@ -9,7 +9,7 @@ import (
 	"github.com/lfdominguez/desk/internal/orgs"
 )
 
-// TestZedOpen: the header's Open in Zed opens the card's folder, puts its
+// TestZedOpen: the header's Open in Zed opens the card's workspace, puts its
 // thread first in Zed's list, and says so when Zed doesn't start.
 func TestZedOpen(t *testing.T) {
 	h := newHarness(t)
@@ -17,23 +17,27 @@ func TestZedOpen(t *testing.T) {
 	t.Cleanup(func() { zedBin, openZed = bin, open })
 	zedBin = func() string { return "/bin/zed" }
 	var opened []string
-	openZed = func(dir string) error { opened = append(opened, dir); return nil }
+	openZed = func(dirs []string) error { opened = dirs; return nil }
 	h.u.b.Add(0, kanban.Card{Title: "New", Org: "Acme", Session: kanban.Session{ID: "s1"}})
-	old := h.u.b.Add(0, kanban.Card{Title: "Old", Org: "Acme", Session: kanban.Session{ID: "s0"}})
+	old := h.u.b.Add(0, kanban.Card{Title: "Old", Org: "Acme", Session: kanban.Session{ID: "s0"}, Projects: []string{"/srv/api"}})
 	h.u.b.Card(old.ID).Updated = old.Created.AddDate(0, 0, -1)
 	h.u.b.Add(0, kanban.Card{Title: "Newer", Org: "Acme", Session: kanban.Session{ID: "s2"}})
 
 	h.u.zedOn.Store(true)
 	h.u.view = "sess:" + old.ID
 	h.clickTop("pnZed")
-	if len(opened) != 1 || opened[0] != h.u.cardDir(h.u.b.Card(old.ID)) {
+	if len(opened) != 2 || opened[0] != h.u.cardDir(h.u.b.Card(old.ID)) || opened[1] != "/srv/api" {
 		t.Fatalf("opened %v", opened)
 	}
 	if l := h.u.acpList(""); len(l) != 3 || l[0]["sessionId"] != old.ID {
 		t.Errorf("list %v", l)
 	}
+	// Zed on a project added to the card lists that card, and only it.
+	if l := h.u.acpList("/srv/api/cmd"); len(l) != 1 || l[0]["sessionId"] != old.ID {
+		t.Errorf("project list %v", l)
+	}
 
-	openZed = func(string) error { return errors.New("no display") }
+	openZed = func([]string) error { return errors.New("no display") }
 	h.u.zedOpen(old.ID)
 	if h.u.toast != "Zed didn't open: no display" {
 		t.Errorf("toast %q", h.u.toast)

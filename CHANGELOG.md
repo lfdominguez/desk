@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Open in Zed** opens the card's whole workspace in a new Zed window: its folder (or worktree)
+  and every project added to it. Zed lists a card's thread for any of those folders.
+
 ## [2026.12.04] - 2026-12-04
 
 ### Added
