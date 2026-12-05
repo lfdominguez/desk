@@ -357,6 +357,8 @@ runs under.
   lines). Done puts the card in Review, once nothing (subagent, background shell) is left running.
   `DESK-STATUS: closed`, which Claude writes when your own message says the card is done, puts it
   in Done; after desk's messages or a turn Claude takes by itself it goes to Review instead.
+  `DESK-NEXT: <text>` is what Claude expects you to send next (a `!` command, a short answer):
+  desk offers it above the message box as **Suggested next**, to Send, Edit or dismiss.
 - **Questions and permissions**: Claude's interviews (AskUserQuestion) and tool permissions show
   as a box at the end of the conversation; the card goes to "your turn" meanwhile.
 - **Shell commands**: a message starting with `!` runs it yourself with `bash` (PowerShell on

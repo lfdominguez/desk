@@ -17,6 +17,7 @@ type Directives struct {
 	Body   string   // its description: the reply that asked for it
 	Cards  []string // new cards to make, what each is to do
 	Snooze string   // the card's alert is left as it is, why: offer to snooze it
+	Next   string   // what the user would most likely send next: desk offers it
 }
 
 // Closed is the DESK-STATUS a Claude writes when the user told it the card
@@ -146,6 +147,7 @@ func AdHoc(org string) string {
 // shellRules are the "!" commands and the Bash descriptions, for every
 // session the user watches on the board.
 const shellRules = `The user can run a command themselves by sending it with "!" in front (it runs in the card's folder, under their login). When you need them to run one, give it as a single line they can send that way. When it ends you get it as <bash-input>, <bash-stdout> and <bash-stderr> lines (stderr holds the exit status when it failed); carry on from its output.
+When your reply leaves the user one obvious thing to send next (the "!" command you ask them to run, or a short answer you expect), end it with a line DESK-NEXT: <exactly that text>; desk offers it to them to send in one click. At most one, and none when there is no clear next step.
 The user watches your shell commands on the board. Give every Bash call a description that explains, in one plain sentence, what the command does and why you run it now (not a restatement of the command: "Run the licensing crate's tests to check the renewal fix", not "cargo test").`
 
 // Take pulls the DESK- lines out of a reply.
@@ -167,6 +169,8 @@ func Take(text string) (clean string, d Directives) {
 			d.Ticket = strings.TrimSpace(strings.TrimPrefix(t, "DESK-TICKET:"))
 		case strings.HasPrefix(t, "DESK-SNOOZE:"):
 			d.Snooze = cmp.Or(strings.TrimSpace(strings.TrimPrefix(t, "DESK-SNOOZE:")), "left as it is")
+		case strings.HasPrefix(t, "DESK-NEXT:"):
+			d.Next = strings.TrimSpace(strings.Trim(strings.TrimSpace(strings.TrimPrefix(t, "DESK-NEXT:")), "`"))
 		case strings.HasPrefix(t, "DESK-CARD:"):
 			if c := strings.TrimSpace(strings.TrimPrefix(t, "DESK-CARD:")); c != "" {
 				d.Cards = append(d.Cards, c)

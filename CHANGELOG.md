@@ -6,6 +6,12 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Suggested next.** When Claude asks you to run a `!` command or expects a short answer, it
+  now offers it above the message box: Send it in one click (a command runs), Edit it in the
+  box, or dismiss it. No more copying commands out of the reply.
+
 ## [2026.12.05] - 2026-12-05
 
 ### Added
