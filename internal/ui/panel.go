@@ -408,6 +408,9 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 	if why := u.snoozeAsk[id]; why != "" && !archived {
 		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.snoozeBar(gtx, c, why) }))
 	}
+	if nx := u.nextUp[id]; nx != "" && ask == nil && !archived && u.shellStop[id] == nil {
+		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.nextBar(gtx, id, nx, &act) }))
+	}
 	if ask != nil && !archived { // docked: it can't scroll out of view, over the canvas too
 		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.askBox(gtx, id, ask, &act) }))
 	}

@@ -284,6 +284,7 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 	if c == nil || text == "" || !c.Archived.IsZero() {
 		return
 	}
+	delete(u.nextUp, id) // whatever goes in answers it
 	if u.shellStop[id] != nil { // the box is locked while one runs; anything else waits for it too
 		u.showToast(c.Key()+": your command is still running: Stop it, or wait for it", false)
 		return
@@ -465,6 +466,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		}
 		p.Cards = append(p.Cards, d.Cards...)
 		p.Snooze = cmp.Or(d.Snooze, p.Snooze)
+		p.Next = cmp.Or(d.Next, p.Next)
 		u.pending[id] = p
 		if clean != "" {
 			u.say(id, "claude", clean)
@@ -588,6 +590,9 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		u.addLinks(c, d.Links)
 		if d.Snooze != "" && c.Alert != "" {
 			u.snoozeAsk[id] = d.Snooze // the panel offers it
+		}
+		if d.Next != "" && !e.Error {
+			u.nextUp[id] = d.Next // the panel offers it
 		}
 		defer u.newCards(id, d.Cards) // after: adding cards moves the board's slots under c
 		if d.Ticket != "" && !e.Error {

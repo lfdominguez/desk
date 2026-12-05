@@ -210,6 +210,9 @@ func TestTake(t *testing.T) {
 	if clean, d := Take("Leaving it stopped.\nDESK-SNOOZE: stopped by hand on purpose"); clean != "Leaving it stopped." || d.Snooze != "stopped by hand on purpose" {
 		t.Errorf("snooze: %q %+v", clean, d)
 	}
+	if clean, d := Take("Run it, please.\nDESK-NEXT: `! make test`"); clean != "Run it, please." || d.Next != "! make test" {
+		t.Errorf("next: %q %+v", clean, d)
+	}
 	if _, d := Take("All set.\nDESK-STATUS: done"); d.Status != "done" || d.Note != "" {
 		t.Fatalf("%+v", d)
 	}
