@@ -54,27 +54,35 @@ func (u *ui) cfgServers(gtx layout.Context) layout.Dimensions {
 		row = append(row, btn("cfgAsbruNo", "Cancel", func() { d.asbru = nil }))
 	}
 	hint := d.asbruHint()
-	login := func(gtx layout.Context) layout.Dimensions { // clear_login = false
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				dim, ok := k.Switch(gtx, "cfgKeepLogin", d.opts.on["keep_login"])
-				if ok {
-					d.act = func() { d.opts.on["keep_login"] = !d.opts.on["keep_login"] }
-				}
-				return dim
-			}),
-			layout.Rigid(kit.HGap(10)),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(k.Lbl("Show the server's login message", 13, kit.CText, kit.Sans)),
-					layout.Rigid(k.Lbl("Its banner and message of the day stay above a pane's first prompt, as plain text; off, the screen is cleared once desk's shell integration is in.", 11, kit.CText3, kit.Sans)))
-			}))
+	toggle := func(id, key, title, help string) layout.Widget { // one of d.opts' switches
+		return func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					dim, ok := k.Switch(gtx, id, d.opts.on[key])
+					if ok {
+						d.act = func() { d.opts.on[key] = !d.opts.on[key] }
+					}
+					return dim
+				}),
+				layout.Rigid(kit.HGap(10)),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(k.Lbl(title, 13, kit.CText, kit.Sans)),
+						layout.Rigid(k.Lbl(help, 11, kit.CText3, kit.Sans)))
+				}))
+		}
 	}
+	login := toggle("cfgKeepLogin", "keep_login", "Show the server's login message", // clear_login = false
+		"Its banner and message of the day stay above a pane's first prompt, as plain text; off, the screen is cleared once desk's shell integration is in.")
+	review := toggle("cfgReview", "review", "Let Haiku approve harmless commands", // [approvals] review
+		"A command left waiting for you a minute runs when Haiku reads it as fully understood, editing or removing nothing and changing no service (new files are fine); else it keeps waiting and the Claudes hear why. Ctrl+C goes unasked.")
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(kit.VGap(18)),
 		layout.Rigid(k.Caption("Servers")),
 		layout.Rigid(kit.VGap(8)),
 		layout.Rigid(login),
+		layout.Rigid(kit.VGap(12)),
+		layout.Rigid(review),
 		layout.Rigid(kit.VGap(12)),
 		layout.Rigid(kit.VGap(4)),
 		layout.Rigid(k.Lbl(state, 12, kit.CText2, kit.Mono)),

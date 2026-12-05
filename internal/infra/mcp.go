@@ -994,7 +994,8 @@ func (t *Tab) orgCall(ctx context.Context, name string, a orgArgs, reason string
 func (t *Tab) gate(cmd, reason, why string, keys bool, pane int, explain ...step) (string, string, *toolResult) {
 	if p := t.orgCfg.denies(cmd); p != "" && !keys {
 		why = "[approvals] always asks for " + p
-	} else if why == "" || always.has(t.org, allowKey(cmd, keys)) || !keys && t.orgCfg.allows(cmd) {
+	} else if why == "" || always.has(t.org, allowKey(cmd, keys)) || !keys && t.orgCfg.allows(cmd) ||
+		keys && t.orgCfg.reviews() && onlyCtrlC(cmd) {
 		return cmd, "", nil
 	}
 	r := t.approve(&approval{cmd: cmd, reason: reason, why: why, keys: keys, pane: pane, explain: explain, task: taskFrom(t)})
@@ -1004,7 +1005,7 @@ func (t *Tab) gate(cmd, reason, why string, keys bool, pane int, explain ...step
 	if r.cmd != cmd {
 		return r.cmd, fmt.Sprintf("(the user edited it to: %s)\n", r.cmd), nil
 	}
-	return cmd, "", nil
+	return cmd, r.note, nil
 }
 
 // allows says desk.toml's [approvals] allow list lets cmd run unasked. Never
@@ -1156,6 +1157,9 @@ type approval struct {
 
 	file, title string // a file tool's or add_host's: the file (cmd is its diff) and the sheet's title; never edited or "always"
 	id          int    // its number for Desk Control (Tab.await)
+
+	since  time.Time // when it started waiting (Tab.await)
+	review string    // Haiku's word on it ([approvals] review): reviewing while it looks
 }
 
 // fixed says the user can only approve or deny a: a secret, a file's diff.

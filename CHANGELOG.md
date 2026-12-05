@@ -6,6 +6,14 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Haiku approves harmless infra commands you left waiting.** Turn on Settings → the
+  organization → Servers → Let Haiku approve harmless commands (`[approvals] review`, off by
+  default): a command the infra Claude has waited a minute on runs when Haiku understands all of
+  it and it edits or removes nothing and changes no service; otherwise it keeps waiting, and the
+  card's Claude is told to wait for you. Ctrl+C then goes unasked.
+
 ### Changed
 
 - The infra Claude's conversation no longer shows your answers to its approvals ("✓ approved:
