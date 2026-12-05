@@ -142,9 +142,8 @@ func (u *ui) acpList(cwd string) []map[string]any {
 			if c.Session.ID == "" { // archived ones aren't in the columns
 				continue
 			}
-			d := u.cardDir(c)
-			if cwd == "" || within(d, cwd) || within(cwd, d) {
-				rows = append(rows, row{c, d})
+			if cwd == "" || slices.ContainsFunc(u.projects(c), func(d string) bool { return within(d, cwd) || within(cwd, d) }) {
+				rows = append(rows, row{c, u.cardDir(c)})
 			}
 		}
 	}

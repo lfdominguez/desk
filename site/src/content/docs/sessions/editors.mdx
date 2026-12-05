@@ -38,8 +38,9 @@ with *desk is not running*.
 ## Opening a card in Zed
 
 In a card's session, the header's **Open in Zed** (the arrow, shown when Zed is installed:
-`zed`, or `zeditor`/`zedit` as some distributions name it) opens the card's folder in Zed, its
-worktree when it has one. Open desk in Zed's agent panel and that card's thread is first in its
+`zed`, or `zeditor`/`zedit` as some distributions name it) opens the card's
+[workspace](/sessions/workspace/) in a new Zed window: the card's folder (its worktree when it has
+one) and every project added to the card, as one Zed project. Open desk in Zed's agent panel and that card's thread is first in its
 history. Zed can't be told to open a given thread, so you pick it there, once.
 
 Two cards on one repository:
@@ -56,8 +57,8 @@ each message goes to its own thread's card.
 
 Open a project in Zed, then desk in its agent panel.
 
-- **Threads** are your cards: those whose folder (or worktree) is the project's folder, inside
-  it, or around it, and that have a session, newest first, named `DESK-n · title`. Opening one
+- **Threads** are your cards: those with a workspace folder (the card's folder, its worktree, or a
+  project added to it) that is the project's folder, inside it, or around it, and that have a session, newest first, named `DESK-n · title`. Opening one
   replays its conversation (the card you last opened with Open in Zed first): your messages, Claude's replies and each tool as a finished step.
 - **A new thread** is an [ad-hoc session](/sessions/adhoc/) in the organization whose folder holds
   the project. A project outside every organization is refused.

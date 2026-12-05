@@ -397,7 +397,8 @@ runs under.
   "args": ["acp"], "env": {}}}` and Zed's agent panel lists the cards of the project you have
   open, replays their conversation and talks to the same session desk shows; a new thread is an
   ad-hoc session, permissions can be answered in either. A session's **Open in Zed** opens the
-  card's folder (its worktree) in Zed with its thread first in the list.
+  card's workspace (its folder or worktree, and the projects added to it) in a new Zed window,
+  with its thread first in the list.
 - **Artifacts** the session publishes are listed under the card's links, by their titles.
 - **Selecting text**: drag or double-click, copied as you let go; Claude's replies select with
   formatting kept, and **Copy** takes a whole reply as Markdown. The keyboard stays in the message
