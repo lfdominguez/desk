@@ -178,11 +178,51 @@ func (u *ui) addProject(id, dir string) (string, error) {
 			return dir + " is in the workspace already.", nil
 		}
 	}
+	u.appendProject(c, dir)
+	return "Added " + dir + " to the card's workspace.", nil
+}
+
+// inferProject adds the git repository holding path, a file card id's
+// session just edited or wrote, to its workspace, so a card with no folder
+// of its own (the organization's) still opens on what it works on. The
+// organization's folder doesn't count as holding it, unless it is that
+// repository.
+func (u *ui) inferProject(id, path string) {
+	c := u.b.Card(id)
+	if c == nil {
+		return
+	}
+	root := gitRoot(filepath.Dir(path), u.home)
+	if root == "" {
+		return
+	}
+	org := orgs.Dir(u.root, c.Org, "")
+	for _, p := range u.projects(c) {
+		if (p != org || p == root) && (root == p || strings.HasPrefix(root, p+string(filepath.Separator))) {
+			return
+		}
+	}
+	u.appendProject(c, root)
+}
+
+// gitRoot is the nearest folder at or above dir with a .git, below home;
+// "" without one.
+func gitRoot(dir, home string) string {
+	for d := filepath.Clean(dir); d != home && filepath.Dir(d) != d; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return d
+		}
+	}
+	return ""
+}
+
+// appendProject adds folder dir to card c's workspace; the toast undoes it.
+func (u *ui) appendProject(c *kanban.Card, dir string) {
+	id := c.ID
 	c.Projects = append(c.Projects, dir)
 	u.save()
 	u.wsChanged(id)
 	u.showUndo("Added "+filepath.Base(dir)+" to "+c.Key()+"'s workspace", func() { u.removeProject(id, dir) })
-	return "Added " + dir + " to the card's workspace.", nil
 }
 
 // removeProject takes folder dir out of card id's workspace.
