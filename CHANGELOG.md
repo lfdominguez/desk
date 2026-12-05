@@ -6,6 +6,16 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Projects found by themselves.** A repository whose files a card's Claude edits or writes
+  joins the card's workspace (with Undo), even without `add_project`.
+
+### Changed
+
+- **Open in Zed** no longer opens the whole organization for a card without a folder of its own
+  once it has projects.
+
 ## [2026.12.04.1] - 2026-12-04
 
 ### Added
@@ -18,14 +28,11 @@ day). A release's section here is its notes on GitHub. The format follows
 - **desk sets Zed up.** With Settings → IDE → Zed on, desk adds itself to Zed's agents
   (`agent_servers` in Zed's `settings.json`), keeping your comments and layout, at each start and
   on Save; a file already right is left alone.
-- **Projects found by themselves.** A repository whose files a card's Claude edits or writes
-  joins the card's workspace (with Undo), even without `add_project`.
 
 ### Changed
 
 - **Open in Zed** opens the card's whole workspace in a new Zed window: its folder (or worktree)
-  and every project added to it. Zed lists a card's thread for any of those folders. A card
-  without a folder of its own no longer opens the whole organization once it has projects.
+  and every project added to it. Zed lists a card's thread for any of those folders.
 
 ### Fixed
 
