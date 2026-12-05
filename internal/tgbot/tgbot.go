@@ -150,11 +150,16 @@ type Error struct {
 
 func (e *Error) Error() string { return "telegram " + e.Method + ": " + e.Description }
 
-// NotModified is an edit to what the message already says, which callers
-// that re-render on every change can ignore.
+// NotModified is an edit to what the message or topic already says, which
+// callers that re-render on every change can ignore: editMessageText says
+// "message is not modified", editForumTopic "TOPIC_NOT_MODIFIED".
 func NotModified(err error) bool {
 	var e *Error
-	return errors.As(err, &e) && e.Code == 400 && bytes.Contains([]byte(e.Description), []byte("not modified"))
+	if !errors.As(err, &e) || e.Code != 400 {
+		return false
+	}
+	d := strings.ToLower(e.Description)
+	return strings.Contains(d, "not modified") || strings.Contains(d, "not_modified")
 }
 
 // Gap is how often one chat takes a message: Telegram allows about one a

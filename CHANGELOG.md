@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Desk Control no longer stops updating a card's topic when it renames the topic to the name it
+  already has (Telegram's `TOPIC_NOT_MODIFIED` is now taken as nothing to do).
+
 ## [2026.12.04] - 2026-12-04
 
 ### Added
