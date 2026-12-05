@@ -16,14 +16,15 @@ Turn it on first: **Settings → IDE → Zed** (desk's own settings, `[ide] zed`
 with *Zed is off in desk: turn it on in Settings → IDE*, and the session header has no **Open in
 Zed**. Turning it off later also stops a Zed already connected.
 
-Then add desk as a custom agent in Zed's `settings.json`:
+Saving it on also adds desk to Zed's agents, in Zed's `settings.json` (`~/.config/zed/`, or
+`$XDG_CONFIG_HOME/zed/`; `%APPDATA%\Zed\` on Windows), and desk checks it again each time it starts:
 
 ```json
 {
   "agent_servers": {
     "desk": {
       "type": "custom",
-      "command": "desk",
+      "command": "/home/me/.local/bin/desk",
       "args": ["acp"],
       "env": {}
     }
@@ -31,8 +32,12 @@ Then add desk as a custom agent in Zed's `settings.json`:
 }
 ```
 
-Use the full path to `desk` if Zed's environment doesn't have it on `PATH` (an AppImage's path,
-for one). desk must be running: `desk acp` only connects Zed to it, and without a desk it exits
+`command` is desk as your `PATH` finds it when that is the desk running, else the running binary
+itself (an AppImage's own path). desk sets only `type`, `command` and `args`: your comments, the
+file's layout, `env` and any other key you add stay, and a file that already has them isn't
+touched. A toast says when desk added itself, or why it couldn't (a `settings.json` that doesn't
+parse is left as it is). Nothing is written when Zed is neither installed nor configured.
+desk must be running: `desk acp` only connects Zed to it, and without a desk it exits
 with *desk is not running*.
 
 ## Opening a card in Zed

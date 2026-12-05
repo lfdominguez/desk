@@ -298,6 +298,9 @@ func Run(b *kanban.Board, path string) error {
 	u.loadKeys()
 	claude.Confine = u.walls
 	u.startInfra()
+	if u.zedOn.Load() {
+		go u.zedSetup()
+	}
 	defer u.startPhone()()
 	files := explorer.NewExplorer(u.w)
 	pickFile = func(exts ...string) (io.ReadCloser, error) {

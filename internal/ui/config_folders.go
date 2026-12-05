@@ -117,6 +117,9 @@ func (u *ui) saveFolders(d *cfgDialog) bool {
 	if err == nil && d.langs.edited() {
 		err = orgs.SaveIDE(orgs.IDE{Zed: d.langs.on["zed"]})
 		u.zedOn.Store(d.langs.on["zed"])
+		if d.langs.on["zed"] {
+			go u.zedSetup()
+		}
 	}
 	if err == nil {
 		err = d.savePhone()

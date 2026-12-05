@@ -26,6 +26,7 @@ require (
 	github.com/oligo/gvcode v0.8.2
 	github.com/passbolt/go-passbolt v0.8.3
 	github.com/pkg/sftp v1.13.12
+	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
 	github.com/yuin/goldmark v1.8.6
 	golang.org/x/crypto v0.58.0
 	golang.org/x/image v0.47.0

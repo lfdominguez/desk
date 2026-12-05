@@ -392,9 +392,9 @@ runs under.
   the card's Claude can ask it things (`ask_workspace`). A diff's **`</>`** opens the file on that
   change, marked in the gutter.
 - **Your editor (Zed)**: turn it on in Settings → IDE (off by default); then `desk acp` makes the
-  running desk an Agent Client Protocol agent. Add it
-  to Zed's `settings.json` as `"agent_servers": {"desk": {"type": "custom", "command": "desk",
-  "args": ["acp"], "env": {}}}` and Zed's agent panel lists the cards of the project you have
+  running desk an Agent Client Protocol agent, and desk adds itself to Zed's `settings.json`
+  (`agent_servers.desk`, comments kept, written only when it differs, checked at each start):
+  Zed's agent panel lists the cards of the project you have
   open, replays their conversation and talks to the same session desk shows; a new thread is an
   ad-hoc session, permissions can be answered in either. A session's **Open in Zed** opens the
   card's workspace (its folder or worktree, and the projects added to it) in a new Zed window,
