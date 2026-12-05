@@ -79,6 +79,10 @@ func TestRich(t *testing.T) {
 	if err := b.Change(ctx, id, Out{Chat: -100, Text: "same"}); !NotModified(err) {
 		t.Fatalf("not modified %v", err)
 	}
+	f.Fail("editForumTopic", "Bad Request: TOPIC_NOT_MODIFIED")
+	if err := b.Rename(ctx, -100, 3, "same"); !NotModified(err) {
+		t.Fatalf("topic not modified %v", err)
+	}
 	if NotModified(errors.New("x")) || NotModified(&Error{Code: 400, Description: "chat not found"}) {
 		t.Fatal("NotModified too wide")
 	}
