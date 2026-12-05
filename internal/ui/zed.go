@@ -3,6 +3,8 @@ package ui
 import (
 	"os/exec"
 	"sync"
+
+	"github.com/lfdominguez/desk/internal/orgs"
 )
 
 // zedBin is Zed's command line, "" without one; looked up once, since the
@@ -26,8 +28,9 @@ var openZed = func(dirs []string) error {
 }
 
 // zedOpen opens the card's workspace in Zed (its folder, its worktree's when
-// it has one, then the projects added to it), and puts its thread first in
-// what Zed lists from desk (acpList).
+// it has one, then the projects added to it; without the organization's
+// folder once it has projects: a whole org is too much for one window), and
+// puts its thread first in what Zed lists from desk (acpList).
 // ponytail: Zed can't be told which agent thread to open (zed://agent takes
 // only a prompt), so the user picks it, first in the list; open it directly
 // once Zed has a link to a thread.
@@ -37,7 +40,11 @@ func (u *ui) zedOpen(id string) {
 		return
 	}
 	u.zedLast = id
-	if err := openZed(u.projects(c)); err != nil {
+	dirs := u.projects(c)
+	if len(dirs) > 1 && dirs[0] == orgs.Dir(u.root, c.Org, "") {
+		dirs = dirs[1:]
+	}
+	if err := openZed(dirs); err != nil {
 		u.showToast("Zed didn't open: "+err.Error(), true)
 	}
 }

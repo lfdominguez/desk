@@ -40,6 +40,9 @@ in a project root (a repository, or a folder with its own build) outside the car
 adds it with desk's `add_project` tool. desk takes the repository's root above the path it names
 (the nearest folder with a `.git`, below your home), adds it at once and says so in a toast,
 "Added lib to DESK-3's workspace", with **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd> on the board).
+desk also adds one by itself when the card's Claude edits or writes a file in a repository that
+isn't among the projects yet (a card without a folder of its own, whose folder is the whole
+organization, counts each repository inside it). Files it only reads add nothing.
 
 <figure class="cut">
 

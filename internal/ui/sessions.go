@@ -527,6 +527,9 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		if p, ok := u.wsPaths[e.ToolID]; ok {
 			delete(u.wsPaths, e.ToolID)
 			u.wsTouched(id, p)
+			if !e.Error {
+				u.inferProject(id, p)
+			}
 		}
 		if t := u.findTask(id, "", e.Parent); t != nil && e.Parent != "" {
 			delete(t.pending, e.ToolID)

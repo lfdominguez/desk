@@ -26,6 +26,11 @@ func TestZedOpen(t *testing.T) {
 	h.u.zedOn.Store(true)
 	h.u.view = "sess:" + old.ID
 	h.clickTop("pnZed")
+	if len(opened) != 1 || opened[0] != "/srv/api" { // the org's folder left out
+		t.Fatalf("opened %v", opened)
+	}
+	h.u.b.Card(old.ID).Dir = "web" // a folder of its own goes first
+	h.clickTop("pnZed")
 	if len(opened) != 2 || opened[0] != h.u.cardDir(h.u.b.Card(old.ID)) || opened[1] != "/srv/api" {
 		t.Fatalf("opened %v", opened)
 	}

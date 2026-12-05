@@ -385,7 +385,7 @@ runs under.
   Control, to go on from claude.ai/code or the Claude app: the link and QR code show in the
   terminal. The chat's own process can't serve it (Claude Code offers it only in the TUI).
 - **The workspace**: the header's **`</>`** (or the card menu's **W**) opens the card's projects
-  (its folder, plus the ones its Claude adds with `add_project`, with an Undo toast) in a tree,
+  (its folder, plus the ones its Claude adds with `add_project` or whose files it edits, with an Undo toast) in a tree,
   files in tabs of a code editor (highlighting, line numbers, undo, **Ctrl+S** saves, reloads
   when Claude edits an open file), and a workspace Claude that only reads: what you have open,
   selected or the change you're viewing goes with your message, it suggests changes as diffs, and
@@ -397,7 +397,7 @@ runs under.
   Zed's agent panel lists the cards of the project you have
   open, replays their conversation and talks to the same session desk shows; a new thread is an
   ad-hoc session, permissions can be answered in either. A session's **Open in Zed** opens the
-  card's workspace (its folder or worktree, and the projects added to it) in a new Zed window,
+  card's workspace (its folder or worktree, and the projects added to it; not the whole organization's folder once it has projects) in a new Zed window,
   with its thread first in the list.
 - **Artifacts** the session publishes are listed under the card's links, by their titles.
 - **Selecting text**: drag or double-click, copied as you let go; Claude's replies select with
