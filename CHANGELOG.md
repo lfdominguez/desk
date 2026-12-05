@@ -6,6 +6,12 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The infra Claude's conversation no longer shows your answers to its approvals ("✓ approved:
+  …" with the command, or a file edit's whole diff). They stay in the session's report and the
+  audit log.
+
 ## [2026.12.04.1] - 2026-12-04
 
 ### Added

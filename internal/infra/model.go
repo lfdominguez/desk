@@ -1213,7 +1213,9 @@ func (m *model) answer(t *Tab, msg tea.KeyPressMsg) tea.Cmd {
 		verdict, logged = "✗ denied", "denied"
 	}
 	audit(auditEntry{Org: t.org, Group: t.group, Host: t.paneName(a.pane), Event: "approval", By: "you", Cmd: a.cmd, Verdict: logged})
-	t.chat = append(t.chat, &chatEntry{who: "note", text: verdict + ": " + a.cmd})
+	// quiet: kept for the report and the saved session, out of the chat, like the commands and
+	// file edits themselves (a file's a.cmd is its whole diff)
+	t.chat = append(t.chat, &chatEntry{who: "note", text: verdict + ": " + a.cmd, quiet: true})
 	if !a.blocked {
 		return nil
 	}

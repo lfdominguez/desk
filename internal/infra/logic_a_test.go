@@ -1698,6 +1698,9 @@ func TestKeyAnswerA(t *testing.T) {
 	if res := <-a.done; !res.ok || res.cmd != "systemctl reload nginx" || len(tab.pending) != 0 || lastChatA(tab) != "✓ approved: systemctl reload nginx" {
 		t.Errorf("approved: %+v %q", res, lastChatA(tab))
 	}
+	if !tab.chat[len(tab.chat)-1].quiet {
+		t.Error("an answer's note stays out of the chat")
+	}
 	a2 := &approval{cmd: "uptime", done: make(chan approvalResult, 1)}
 	tab.pending = []*approval{a2}
 	press("a")
