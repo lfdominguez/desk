@@ -765,7 +765,7 @@ func (t *Term) Rows(scroll int, tint func(n int) color.Color) (rows []Row, cx, c
 		abs := top + i
 		var r Row
 		if !alt {
-			r.Running = t.c != nil && abs >= t.b.line
+			r.Running = t.c != nil && t.b != nil && abs >= t.b.line // a C can come without a B (doubled marks)
 			r.Typed = t.typed && t.c == nil && abs == sb+t.emu.CursorPosition().Y
 			for _, b := range t.blocks {
 				if !b.stale && abs >= b.Start && abs < b.End {
@@ -804,7 +804,7 @@ func (t *Term) Grid(scroll int) (runs [][]Run, rows []Row, cx, cy int, cursor bo
 		rows[i].Wrap = t.wrapped(abs, sb)
 		if !alt {
 			r := &rows[i]
-			r.Running = t.c != nil && abs >= t.b.line
+			r.Running = t.c != nil && t.b != nil && abs >= t.b.line // a C can come without a B (doubled marks)
 			if r.Running && abs == t.b.line {
 				r.First, r.PX = true, t.b.x
 			}

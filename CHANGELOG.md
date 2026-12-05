@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- desk no longer crashes when an infra pane's shell marks a command's output without marking
+  its prompt first (fish's own marks and desk's arriving doubled).
+
 ## [2026.12.04] - 2026-12-04
 
 ### Added
