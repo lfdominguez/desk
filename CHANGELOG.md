@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2026.12.05] - 2026-12-05
+
 ### Added
 
 - **Projects found by themselves.** A repository whose files a card's Claude edits or writes
@@ -1002,7 +1004,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.04.1...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.05...HEAD
+[2026.12.05]: https://github.com/lfdominguez/desk/compare/2026.12.04.1...2026.12.05
 [2026.12.04.1]: https://github.com/lfdominguez/desk/compare/2026.12.04...2026.12.04.1
 [2026.12.04]: https://github.com/lfdominguez/desk/compare/2026.12.02...2026.12.04
 [2026.12.02]: https://github.com/lfdominguez/desk/compare/2026.12.01.2...2026.12.02
