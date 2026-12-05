@@ -35,7 +35,7 @@ type cfgPart struct {
 // deskParts are settings.toml's parts (cfgFolders' page), in the nav's
 // order around Keyboard shortcuts (cfgKeys, its own page).
 var deskParts = []cfgPart{
-	{"general", "General", "Who you are, the languages new cards start with, the text size, and whether cards use your MCP servers.", "who am i me languages card chat text size zoom mcp servers tools"},
+	{"general", "General", "Who you are, who desk's agent is, the languages new cards start with, the text size, and whether cards use your MCP servers.", "who am i me soul pihelm agent identity languages card chat text size zoom mcp servers tools"},
 	{"ide", "IDE", "The editors desk works with: Zed's agent panel and Open in Zed.", "ide editor zed acp agent client protocol open"},
 	{"folders", "Search folders", "The folders desk searches for organizations.", "folders depth only toml root organizations scan"},
 	{"telegram", "Telegram", "Desk Control: a bot for the cards that need you, and a group per organization with a topic per card.", "telegram phone bot token pair chat always notify account api folder group forum topic mirror desk control"},

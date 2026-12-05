@@ -451,6 +451,7 @@ type settings struct {
 	Editor   Editor            `toml:"editor,omitempty"`    // the workspace's panes and editor (editor.go)
 	Keys     map[string]string `toml:"keys,omitempty"`      // shortcuts the user rebound, by internal/keys ID
 	Me       string            `toml:"me,omitempty"`        // who the user is, told to every Claude desk starts (AboutMe)
+	Soul     string            `toml:"soul,omitempty"`      // who desk's agent is, in place of the shipped one (Soul)
 	UserMCP  bool              `toml:"user_mcp,omitempty"`  // cards load the user's own MCP servers too (UserMCP)
 	IDE      IDE               `toml:"ide,omitempty"`       // the editors desk works with (ide.go)
 	Sentry   Sentry            `toml:"sentry,omitempty"`    // where desk reports its own crashes (internal/telemetry)
@@ -534,6 +535,32 @@ func AboutMe(root, org string) string {
 		return c.Me.About
 	}
 	return strings.TrimSpace(global + "\n\n" + c.Me.About)
+}
+
+// SoulFile is the name of an organization's own SOUL, in its .desk folder.
+const SoulFile = "SOUL.md"
+
+// GlobalSoul is the settings' SOUL: who desk's agent is for every
+// organization; "" keeps the one desk ships (claude.Soul).
+func GlobalSoul() string { return loadSettings().Soul }
+
+// SaveSoul keeps the settings' SOUL, the rest as it is.
+func SaveSoul(soul string) error {
+	s := loadSettings()
+	s.Soul = soul
+	return saveSettings(s)
+}
+
+// Soul is who org's Claudes are: the organization's <Org>/.desk/SOUL.md,
+// else the settings' SOUL; "" when neither says one (claude.Soul then
+// uses desk's own). Without an org, only the settings'.
+func Soul(root, org string) string {
+	if org != "" {
+		if b, err := os.ReadFile(filepath.Join(where(root, org), DeskDir, SoulFile)); err == nil && strings.TrimSpace(string(b)) != "" {
+			return string(b)
+		}
+	}
+	return GlobalSoul()
 }
 
 func loadSettings() (s settings) {

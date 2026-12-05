@@ -396,6 +396,18 @@ func TestAboutUser(t *testing.T) {
 	}
 }
 
+// TestSoul: none written, desk's own (pihelm, which tells how to introduce
+// itself); one written replaces it whole.
+func TestSoul(t *testing.T) {
+	s := Soul(" \n")
+	if !strings.HasPrefix(s, "\n\nWho you are (your SOUL):\nYou are pihelm, desk's agent.") || !strings.Contains(s, "running on Claude <model>") {
+		t.Fatal(s)
+	}
+	if s := Soul("You are Ada.\n"); s != "\n\nWho you are (your SOUL):\nYou are Ada." {
+		t.Fatal(s)
+	}
+}
+
 func TestAuthFailed(t *testing.T) {
 	for msg, want := range map[string]bool{
 		"Failed to authenticate: OAuth session expired":  true,

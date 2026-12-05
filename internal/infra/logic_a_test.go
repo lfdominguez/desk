@@ -339,7 +339,7 @@ done:
 	}
 	b, _ := os.ReadFile(args)
 	a := string(b)
-	for _, want := range []string{"-p\n--model\nsonnet\n--resume\ns0\n", "--permission-mode\nauto", `"nagios"`, "Nagios (nagios): n1", `host "web1"`, "I write Go.", "[servers] instructions). Follow them; where they conflict with the rules above on approvals and safety, those rules win:\nDeploys go through the deploy user."} {
+	for _, want := range []string{"-p\n--model\nsonnet\n--resume\ns0\n", "--permission-mode\nauto", `"nagios"`, "Nagios (nagios): n1", `host "web1"`, "I write Go.", "You are pihelm, desk's agent.","[servers] instructions). Follow them; where they conflict with the rules above on approvals and safety, those rules win:\nDeploys go through the deploy user."} {
 		if !strings.Contains(a, want) {
 			t.Errorf("args miss %q:\n%s", want, a)
 		}
