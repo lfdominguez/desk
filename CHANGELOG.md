@@ -13,6 +13,9 @@ day). A release's section here is its notes on GitHub. The format follows
   pihelm, and asked "who are you" it says so, with the model it runs on, its role, organization
   and card, and what it can do there. Rewrite the SOUL in Settings → General, or for one
   organization in its `.desk/SOUL.md`.
+- **desk sets Zed up.** With Settings → IDE → Zed on, desk adds itself to Zed's agents
+  (`agent_servers` in Zed's `settings.json`), keeping your comments and layout, at each start and
+  on Save; a file already right is left alone.
 
 ### Changed
 
