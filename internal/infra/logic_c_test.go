@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/lfdominguez/desk/internal/testwait"
+	"image/color"
 	"math"
 	"net"
 	"net/http"
@@ -685,6 +686,20 @@ func TestTermMarksC(t *testing.T) {
 	}
 	if got := term.text(pos{0, 0}, pos{1, 0}); got != "$ ls\n" && got != "$ ls" {
 		t.Errorf("text to a line start: %q", got)
+	}
+}
+
+func TestTermCWithoutBC(t *testing.T) {
+	term := markedTermC(t)
+	term.emu.WriteString("$ \x1b]133;B\x07ls\r\n\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;C\x07") // a second C after the D
+	if term.c == nil || term.b != nil {
+		t.Fatalf("setup: c %v b %v", term.c, term.b)
+	}
+	if _, rows, _, _, _ := term.Grid(0); rows[0].Running {
+		t.Error("Grid: no B, nothing running")
+	}
+	if rows, _, _, _ := term.Rows(0, func(int) color.Color { return nil }); rows[0].Running {
+		t.Error("Rows: no B, nothing running")
 	}
 }
 

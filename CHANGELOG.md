@@ -22,6 +22,11 @@ day). A release's section here is its notes on GitHub. The format follows
 - **Open in Zed** opens the card's whole workspace in a new Zed window: its folder (or worktree)
   and every project added to it. Zed lists a card's thread for any of those folders.
 
+### Fixed
+
+- desk no longer crashes when an infra pane's shell marks a command's output without marking
+  its prompt first (fish's own marks and desk's arriving doubled).
+
 ## [2026.12.04] - 2026-12-04
 
 ### Added
