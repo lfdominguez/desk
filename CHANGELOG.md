@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2026.12.06.1] - 2026-12-06
+
 ### Added
 
 - **This machine in the infra workspace.** Every organization now has the host `local` in its
@@ -1062,7 +1064,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.06...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.06.1...HEAD
+[2026.12.06.1]: https://github.com/lfdominguez/desk/compare/2026.12.06...2026.12.06.1
 [2026.12.06]: https://github.com/lfdominguez/desk/compare/2026.12.05.2...2026.12.06
 [2026.12.05.2]: https://github.com/lfdominguez/desk/compare/2026.12.05.1...2026.12.05.2
 [2026.12.05.1]: https://github.com/lfdominguez/desk/compare/2026.12.05...2026.12.05.1
