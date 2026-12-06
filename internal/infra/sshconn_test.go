@@ -1,6 +1,7 @@
 package infra
 
 import (
+	"context"
 	"errors"
 	"github.com/lfdominguez/desk/internal/testwait"
 	"io"
@@ -582,5 +583,44 @@ func TestSSHConnectEdges(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	if _, exited := term.State(); exited {
 		t.Error("the pooled connection went while the pane used it")
+	}
+}
+
+// TestSSHProcResizeWhileOpening: a resize that comes while the shell opens
+// (no session to tell yet) reaches it once it is up, else the shell wraps
+// at the old width and fish draws a long line over the prompt.
+func TestSSHProcResizeWhileOpening(t *testing.T) {
+	needBash44(t) // the server's shell is this machine's bash
+	w := newSSHW(t, sshtest.Opts{}, "")
+	c, release, err := sshPool.Get(context.Background(), "web-01", sshOpts("web-01", w.dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := c.Shell("xterm-256color", 80, 24, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newSSHProc(80, 24)
+	p.Resize(100, 30) // the pane grew while Shell ran
+	p.start(s, release, 80, 24)
+	close(p.ready)
+	defer p.Hangup()
+	out := &recA{} // written by the copy, read by the wait
+	go io.Copy(out, p)
+	waitS(t, "the new size", func() bool {
+		io.WriteString(p, "stty size\r")
+		time.Sleep(50 * time.Millisecond)
+		return strings.Contains(out.String(), "30 100")
+	})
+	s2, err := c.Shell("xterm-256color", 80, 24, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := newSSHProc(80, 24)
+	q.Hangup() // closed while connecting: the shell it opened goes too
+	q.Resize(100, 30)
+	q.start(s2, func() {}, 80, 24)
+	if _, err := s2.Wait(); err == nil {
+		t.Error("the shell of a pane closed while connecting is still open")
 	}
 }

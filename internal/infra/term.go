@@ -58,6 +58,7 @@ type Term struct {
 	typed      bool   // Claude wrote the current prompt line
 	byClaude   bool   // Claude typed into the current prompt
 	injected   bool
+	keepClears bool       // the injection's own clear went by: a clear from now on keeps the history (write)
 	nested     bool       // the integration went into the shell the open block's command started (nested.go)
 	mute       *muting    // that shell's output held until its first marked prompt
 	reached    bool       // the server asked something (password, host key): it answered
@@ -282,7 +283,7 @@ func startTerm(host string, p proc, w, h int, notify func(), prelude paneState) 
 			data := buf[:n]
 			if t.pending != nil || t.banner != "" {
 				if i := bytes.Index(data, replayMark); i >= 0 {
-					t.emu.Write(data[:i+len(replayMark)])
+					t.write(data[:i+len(replayMark)])
 					t.writeHistory()
 					data = data[i+len(replayMark):]
 				}
@@ -290,7 +291,7 @@ func startTerm(host string, p proc, w, h int, notify func(), prelude paneState) 
 			if t.mute != nil {
 				data = t.muted(data)
 			}
-			t.emu.Write(data)
+			t.write(data)
 			t.ver.Add(1)
 			if t.rec != nil {
 				t.rec.event("o", buf[:n])
@@ -304,6 +305,50 @@ func startTerm(host string, p proc, w, h int, notify func(), prelude paneState) 
 		}
 	}()
 	return t
+}
+
+// write hands the program's output to the emulator. Once keepClears, a
+// clear (ED 2, and the ED 3 that wipes the scrollback) scrolls the screen's
+// text up into the scrollback instead, as kitty and VTE do: the blocks and
+// marks point at absolute lines, which a wiped scrollback would leave
+// pointing at nothing (a block over the wrong rows, a prompt drawn over).
+// ponytail: a sequence split across two reads goes through as it is.
+// Caller holds mu.
+func (t *Term) write(data []byte) {
+	if !t.keepClears {
+		// the injection's own clear (its ED 3: readline's echo may clear the
+		// screen before it) wipes the line desk typed and the motd
+		i := bytes.Index(data, []byte("\x1b[3J"))
+		if !t.injected || i < 0 {
+			t.emu.Write(data)
+			return
+		}
+		t.emu.Write(data[:i+4])
+		data, t.keepClears = data[i+4:], true
+	}
+	data = bytes.ReplaceAll(data, []byte("\x1b[3J"), nil)
+	for {
+		i := bytes.Index(data, []byte("\x1b[2J"))
+		if i < 0 {
+			t.emu.Write(data)
+			return
+		}
+		t.emu.Write(data[:i])
+		data = data[i+4:]
+		if t.emu.IsAltScreen() {
+			t.emu.Write([]byte("\x1b[2J")) // a full-screen program's own screen: no history to keep
+			continue
+		}
+		sb, h, last := t.emu.ScrollbackLen(), t.emu.Height(), -1
+		for y := range h {
+			if strings.TrimRight(t.line(sb+y), " ") != "" {
+				last = y
+			}
+		}
+		if last >= 0 { // from the bottom row, one newline per row of text up to the last: those rows go up, the screen is left blank
+			t.emu.Write(fmt.Appendf(nil, "\x1b7\x1b[%d;1H%s\x1b8", h, strings.Repeat("\n", last+1)))
+		}
+	}
 }
 
 // termTap, when set, gets every byte a terminal's program writes, after the
@@ -699,6 +744,8 @@ func (t *Term) line(abs int) string {
 // text returns the screen text between two positions, trailing spaces trimmed per line.
 func (t *Term) text(from, to pos) string {
 	var lines []string
+	sb := t.emu.ScrollbackLen()
+	joined := false // the line before wrapped onto this one: its text goes on
 	for l := from.line; l <= to.line; l++ {
 		s := []rune(t.line(l))
 		start, end := 0, len(s)
@@ -711,7 +758,19 @@ func (t *Term) text(from, to pos) string {
 			}
 			end = min(to.x, len(s))
 		}
-		lines = append(lines, strings.TrimRight(string(s[start:end]), " "))
+		// text keeps a wrapped row whole: its last cells are the line's own
+		// (a space the wrap fell on), not padding
+		part := string(s[start:end])
+		wrap := l < to.line && t.wrapped(l, sb)
+		if !wrap {
+			part = strings.TrimRight(part, " ")
+		}
+		if joined {
+			lines[len(lines)-1] += part
+		} else {
+			lines = append(lines, part)
+		}
+		joined = wrap
 	}
 	return strings.TrimRight(strings.Join(lines, "\n"), "\n")
 }
