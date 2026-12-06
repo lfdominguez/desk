@@ -6,6 +6,10 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A card's Claude now compacts its conversation at about 400K tokens instead of 200K.
+
 ## [2026.12.05.2] - 2026-12-05
 
 ### Fixed
