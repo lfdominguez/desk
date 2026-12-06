@@ -48,16 +48,10 @@ Markdown report, pass or fail, on the run's summary and uploaded as an artifact)
 comment marked `<!-- qa-cover -->` that later pushes edit. Builds and the docs site run on pushes to main.
 
 Releases are always tagged through Claude, with `CHANGELOG.md` as their notes (the release job
-publishes the tag's section and fails without one). To release:
-
-1. Pick the tag: today's date, or `.1`, `.2`… after one already made today (`git tag`).
-2. Read every commit since the last release tag (`git log <last>..HEAD`, the diffs where a subject
-   is unclear) and rewrite `## [Unreleased]` as `## [<tag>] - <YYYY-MM-DD>`, for users, not a
-   commit list: `### Added` (new features), `### Changed`, `### Fixed`, `### Removed`, and
-   `### Security` when there's one; leave out tests, refactors, CI and docs-only commits unless a
-   user notices them. Lead an entry with the feature in bold when it's a big one. Start a new empty
-   `## [Unreleased]` above it, and update the compare links at the bottom.
-3. Commit (`Release <tag>`), then tag and push: `git tag <tag> && git push origin main <tag>`.
+publishes the tag's section and fails without one). To release, follow the `release-maker` skill
+(`.claude/skills/release-maker/SKILL.md`): pick the tag, **check the whole documentation against
+what changed and against the code, and update it (mandatory, every release)**, run the tests,
+write the CHANGELOG section, then commit `Release <tag>`, tag and push.
 
 Between releases, add user-visible changes under `## [Unreleased]` as they land.
 
