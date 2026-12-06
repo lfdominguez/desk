@@ -3,6 +3,7 @@ package ui
 import (
 	"bufio"
 	"encoding/json"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"net"
 	"os"
@@ -87,12 +88,12 @@ func demoInfra(dir string) error {
 	infra.HostCmd = func(host string) *exec.Cmd {
 		home := filepath.Join(dir, "hosts", host) // each host its own state
 		os.MkdirAll(home, 0o755)
-		c := exec.Command("bash", "--rcfile", rc, "-i")
+		c := nowin.Command("bash", "--rcfile", rc, "-i")
 		c.Env = []string{"DESK_DEMO_HOST=" + host, "HOME=" + home}
 		return c
 	}
 	exe, err := infra.Self()
-	infra.ClaudeCmd = func(args ...string) *exec.Cmd { return exec.Command(exe, "demo-infra", demoSock(args)) }
+	infra.ClaudeCmd = func(args ...string) *exec.Cmd { return nowin.Command(exe, "demo-infra", demoSock(args)) }
 	return err
 }
 

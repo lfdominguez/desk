@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -325,7 +325,7 @@ func (p *serverParse) hostsCmd(path, group string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	args := hostsCmdArgs(path)
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+	cmd := nowin.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir = filepath.Dir(path)
 	out, err := cmd.Output()
 	if err != nil {

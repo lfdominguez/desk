@@ -81,6 +81,19 @@ func TestExpand(t *testing.T) {
 			t.Errorf("Expand(%q) = %q, want %q", in, got, want)
 		}
 	}
+	if got := Expand("~" + string(filepath.Separator) + "Work"); got != filepath.FromSlash("/home/acme/Work") {
+		t.Errorf("the OS's own separator: %q", got)
+	}
+}
+
+// TestRootTilde: a DESK_ROOT of ~/Work is the home's Work, not a folder named ~.
+func TestRootTilde(t *testing.T) {
+	t.Setenv("HOME", "/home/acme")
+	t.Setenv("USERPROFILE", "/home/acme")
+	t.Setenv("DESK_ROOT", "~/Work")
+	if got := Root(); got != filepath.FromSlash("/home/acme/Work") {
+		t.Fatalf("Root() = %q", got)
+	}
 }
 
 // TestDirUnknown: an org List didn't find still has root/org; no org is root.

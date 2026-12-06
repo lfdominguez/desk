@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"time"
@@ -284,7 +284,7 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 	if c == nil || text == "" || !c.Archived.IsZero() {
 		return
 	}
-	delete(u.nextUp, id) // whatever goes in answers it
+	delete(u.nextUp, id)        // whatever goes in answers it
 	if u.shellStop[id] != nil { // the box is locked while one runs; anything else waits for it too
 		u.showToast(c.Key()+": your command is still running: Stop it, or wait for it", false)
 		return
@@ -698,7 +698,7 @@ func (u *ui) stop(id string) {
 }
 
 // openURL hands a link to the desktop's browser (xdg-open, macOS's open).
-var openURL = func(s string) { exec.Command(infra.Opener, s).Start() } // a var tests replace
+var openURL = func(s string) { nowin.Command(infra.Opener, s).Start() } // a var tests replace
 
 // pollLinks checks every board card's links, and the orgs' tickets, now
 // and every 3 minutes, and moves back in step a card's ticket that drifted

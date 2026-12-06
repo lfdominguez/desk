@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"image/color"
 	"io"
 	"maps"
@@ -57,8 +58,8 @@ type Term struct {
 	typed      bool   // Claude wrote the current prompt line
 	byClaude   bool   // Claude typed into the current prompt
 	injected   bool
-	nested     bool    // the integration went into the shell the open block's command started (nested.go)
-	mute       *muting // that shell's output held until its first marked prompt
+	nested     bool       // the integration went into the shell the open block's command started (nested.go)
+	mute       *muting    // that shell's output held until its first marked prompt
 	reached    bool       // the server asked something (password, host key): it answered
 	up         bool       // the SSH session started: authenticated, the shell running
 	err        error      // why the SSH connection couldn't be made
@@ -197,7 +198,7 @@ func NewTerm(host, dir string, w, h int, notify func(), prelude paneState) (*Ter
 	case host == "local": // in its organization's walls, as its Claude is
 		sh := localShell(runtime.GOOS)
 		home, _ := os.UserHomeDir()
-		cmd = claude.Jail(exec.Command(sh[0], sh[1:]...), home, dir)
+		cmd = claude.Jail(nowin.Command(sh[0], sh[1:]...), home, dir)
 	case HostCmd != nil:
 		cmd = HostCmd(host)
 	}
@@ -219,7 +220,7 @@ func localShell(goos string) []string {
 	switch {
 	case goos == "windows":
 		return []string{powerShell(), "-NoLogo", "-NoProfile"}
-	case goos != "darwin" || exec.Command("bash", "-c", "((BASH_VERSINFO[0]*100+BASH_VERSINFO[1] >= 404))").Run() == nil:
+	case goos != "darwin" || nowin.Command("bash", "-c", "((BASH_VERSINFO[0]*100+BASH_VERSINFO[1] >= 404))").Run() == nil:
 		return []string{"bash", "--norc", "-i"}
 	}
 	return []string{"zsh", "-f", "-i"}

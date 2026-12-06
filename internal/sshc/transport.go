@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"net"
 	"os"
@@ -174,7 +175,7 @@ func bindAddr(cfg *sshconfig.Config, network string) (net.IP, error) {
 // user's shell ($SHELL, else /bin/sh), `cmd /C` on Windows.
 func shellCommand(cmd string, execIt bool) *exec.Cmd {
 	if runtime.GOOS == "windows" {
-		return exec.Command("cmd", "/C", cmd)
+		return nowin.Command("cmd", "/C", cmd)
 	}
 	sh := os.Getenv("SHELL")
 	if sh == "" {
@@ -183,7 +184,7 @@ func shellCommand(cmd string, execIt bool) *exec.Cmd {
 	if execIt {
 		cmd = "exec " + cmd
 	}
-	return exec.Command(sh, "-c", cmd)
+	return nowin.Command(sh, "-c", cmd)
 }
 
 // proxyCommand is ssh_proxy_connect: the expanded command's stdin and

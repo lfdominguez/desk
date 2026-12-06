@@ -120,7 +120,7 @@ the last pane closes): there are no `ControlMaster` sockets.
 
 | Variable | What it does |
 |---|---|
-| `DESK_ROOT` | The default search folder for organizations (`~/Work`). |
+| `DESK_ROOT` | The default search folder for organizations (`~/Work`; on Windows `%USERPROFILE%\Work`). A leading `~` in it is your home folder, on Windows too. |
 | `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR` | Move the folders above. |
 | `ASBRU_CFG` | Where Ásbrú's `asbru.yml` is, for the import. |
 | `SHELL` | Handed to everything desk runs. If it names a shell that isn't there, desk fixes it at start. |

@@ -50,6 +50,7 @@ var floors = map[string]float64{
 	"github.com/lfdominguez/desk/internal/draw":         100,
 	"github.com/lfdominguez/desk/internal/fzf":          100,
 	"github.com/lfdominguez/desk/internal/gitw":         100,
+	"github.com/lfdominguez/desk/internal/nowin":        100,
 	"github.com/lfdominguez/desk/internal/tgbot":        100,
 	"github.com/lfdominguez/desk/internal/tgbot/tgfake": 100,
 	"github.com/lfdominguez/desk/internal/tgfmt":        100,

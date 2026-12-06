@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"os/exec"
 	"runtime"
@@ -45,7 +46,7 @@ const (
 // runShell runs a command, its output into w; tests replace it.
 var runShell = func(ctx context.Context, dir, cmd string, w io.Writer) error {
 	sh := infra.ShellArgs(runtime.GOOS, cmd)
-	c := exec.CommandContext(ctx, sh[0], sh[1:]...)
+	c := nowin.CommandContext(ctx, sh[0], sh[1:]...)
 	c.Dir, c.Stdout, c.Stderr = dir, w, w
 	c.WaitDelay = 2 * time.Second // a Stop doesn't wait for what the command left running
 	return c.Run()

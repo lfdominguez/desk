@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -95,7 +96,7 @@ func loginPath(darwin bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, cmp.Or(os.Getenv("SHELL"), "/bin/zsh"), "-lc", `printf %s "$PATH"`).Output()
+	out, err := nowin.CommandContext(ctx, cmp.Or(os.Getenv("SHELL"), "/bin/zsh"), "-lc", `printf %s "$PATH"`).Output()
 	if p := strings.TrimSpace(string(out)); err == nil && p != "" {
 		os.Setenv("PATH", p)
 	}
