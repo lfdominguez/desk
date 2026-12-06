@@ -151,6 +151,13 @@ func srvHostKey(s *shooter) {
 	}
 }
 
+// srvSideRows is the sidebar from row first to row last, cut from where they are laid out:
+// rows above (another org's Servers) move them.
+func srvSideRows(s *shooter, first, last string) image.Rectangle {
+	a, b := s.at(first), s.at(last)
+	return image.Rect(0, a.Min.Y-int(4*shotScale), scaled(image.Pt(233, 0)).X, b.Max.Y+int(4*shotScale))
+}
+
 // srvCard is DESK-5, Globex's card in progress.
 func srvCard(s *shooter) string { return s.u.cardOfKey("DESK-5").ID }
 
@@ -165,7 +172,7 @@ func init() {
 				cut{"tabs", dp(233, 45, 1600, 75), false},
 				cut{"pane-head", dp(233, 75, 1200, 104), false},
 				cut{"toolbar", dp(1320, 47, 1600, 73), true},
-				cut{"sidebar", dp(0, 525, 233, 615), true},
+				cut{"sidebar", srvSideRows(s, "sideorg:Globex", "sidehost:Globex/web/web-02"), true},
 			)
 			srvTurn(s, "web-02", "web-02 answers 502 since 14:25. Can you see why?")
 			s.shot("srv-turn1",
