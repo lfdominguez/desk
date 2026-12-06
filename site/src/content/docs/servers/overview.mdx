@@ -1,13 +1,14 @@
 ---
 title: The infra workspace
-description: Servers under an organization opens its infra workspace, where you and an infra Claude share live SSH terminals.
+description: "Servers under an organization opens its infra workspace, where you and an infra Claude share live terminals: SSH to its servers, and a shell on this machine."
 ---
 
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-An organization with a [servers file](/servers/servers-file/) gets a **Servers** row under
-it in the sidebar. Click it to open the organization's infra workspace: session tabs, live SSH
-panes and the organization's infra Claude beside them. The Claude runs commands in the same
+Every organization gets a **Servers** row under it in the sidebar: the servers of its
+[servers file](/servers/servers-file/), and [this machine](/servers/servers-file/#this-machine)
+(`local`) even without one. Click it to open the organization's infra workspace: session tabs,
+live panes (SSH, or a local shell) and the organization's infra Claude beside them. The Claude runs commands in the same
 terminals you type in, and every change waits for your approval.
 
 ![Globex's workspace: a web-02 tab, its SSH pane at a prompt, and the Claude panel on the right](../../../assets/shots/srv-workspace.png)
@@ -19,7 +20,7 @@ The header reads like the board's: the organization, then a sentence about its s
 
 <figure class="cut">
 
-![Globex in the sidebar, with Servers under it and web-02 under Servers](../../../assets/shots/srv-workspace-sidebar.png)
+![Globex in the sidebar, with Drawings and Servers under it and web-02 under Servers](../../../assets/shots/srv-workspace-sidebar.png)
 
 <figcaption>Globex's Servers row, and under it the one server with a session open.</figcaption>
 </figure>
@@ -41,7 +42,7 @@ with the organization's own Claude first.
 
 <figure class="cut">
 
-![The picker: "Globex · servers", a search field "Find a server: name, group, address", Globex Claude, then web-01 and web-02 under web, db-01 and db-02 under db, each with its address, and New server last](../../../assets/shots/srv-picker-box.png)
+![The picker: "Globex · servers", a search field "Find a server: name, group, address", Globex Claude, then web-01 and web-02 under web, db-01 and db-02 under db, each with its address, local under this machine, and New server last](../../../assets/shots/srv-picker-box.png)
 
 <figcaption>Type to filter by name, group or address. Enter opens the selected match, the first one at the start.</figcaption>
 </figure>

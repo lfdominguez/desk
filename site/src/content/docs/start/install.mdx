@@ -139,7 +139,7 @@ cd desk
 go build -tags nox11 -ldflags "-H windowsgui" -o desk.exe ./cmd/desk
 ```
 
-`-H windowsgui` keeps a console window from opening behind desk's. The release's zip and MSI (with the icon and version info in `desk.exe`) are cross-built from Linux by `packaging/windows/build.sh`; see [Development](/reference/development/#releases).
+`-H windowsgui` keeps a console window from opening behind desk's. The release's zip and `desk.exe` (with its icon and version info) are cross-built from Linux by `packaging/windows/build.sh`; the MSI is built on Windows by `msi.ps1` (WiX's wizard builds nowhere else); see [Development](/reference/development/#releases).
 
 </TabItem>
 </Tabs>

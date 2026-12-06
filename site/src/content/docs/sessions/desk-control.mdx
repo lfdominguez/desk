@@ -118,8 +118,8 @@ desk keeps which topic belongs to which card in `telegram.json`, beside the boar
 
 ## The Infra topic
 
-An organization with [servers](/servers/overview/) gets one more topic in its group, **Infra**,
-once an infra session is open. With your account logged in, desk pins **Infra** and the group's
+An organization gets one more topic in its group, **Infra**, once an
+[infra session](/servers/overview/) is open. With your account logged in, desk pins **Infra** and the group's
 **General** topic at the top of the topic list, so they don't sink below the cards (a bot can't
 pin topics; a group you linked by hand isn't pinned). Its name follows the infra Claudes: 🔐 waiting for an approval,
 🟢 working, ⏸ otherwise. Its pinned header lists each infra session (the organization's own, and a
@@ -168,6 +168,8 @@ whole board. The commands are in the chat's menu:
 | `/usage` | Each Claude account's plan limits (as the session view's foot shows them), with the organizations using it. |
 | `/always on`, `/always off` | Whether cards come here even while desk has the focus. |
 | `/help` | What this chat does and its commands. |
+| `/stop` | Stops the desk Claude's turn. |
+| `/forget` | Starts the desk Claude afresh, forgetting its conversation. |
 | `/mirror Acme summary` | What an organization's group gets: `full`, `summary`, `notify` or `off`. |
 
 A reply to a card's message can carry a picture or a file too: it goes to that card's Claude as

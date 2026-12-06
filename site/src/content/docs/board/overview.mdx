@@ -19,8 +19,10 @@ The board never shows the **Done** column. Done cards wait in the
 
 Sessions move their own cards. Sending a message moves the card to In progress.
 When Claude reports it's blocked, the card moves to Blocked. When Claude reports it's done, the card moves to
-Review, once none of its subagents or background shells is still running. Nothing moves a card to Done but you: drag it there, or tell its Claude in the message box that
-it's done ("you're done", "that's all").
+Review, once none of its subagents or background shells is still running. No session moves its card to Done on its own: drag it there, or tell its Claude in the message box that
+it's done ("you're done", "that's all"). A ticket closed or moved elsewhere can also take its card there
+([Tickets follow their card](/cards/links/#tickets-follow-their-card)), and so can an
+[autopilot](/orgs/autopilot/) that reaches Done.
 
 <figure class="cut">
 

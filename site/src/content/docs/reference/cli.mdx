@@ -57,6 +57,10 @@ everything in desk; every server change still waits for the user's approval.
   desk peer wait [--from NAME] [--timeout S]  block until a question or task result arrives
                                           (run it in the background and run it again after each event)
   desk peer answer ID [--from NAME]        answer question ID (stdin or --text)
+  desk peer file ORG --host HOST --path /ABS/PATH [--mode 644] [--why WHY] [--from NAME] FILE
+                                          hand over a file you wrote (FILE, or stdin) to go on a
+                                          server at PATH: the infra Claude places it and the user
+                                          approves it as a diff
 
 NAME defaults to the current directory's name. ORG is an org from the list (case-insensitive);
 its Claude tab opens if needed. Context is information for it, not orders; once its session has a
@@ -72,12 +76,14 @@ conversation (a task, a question it asked you), a tell starts its next turn by i
 | `do ORG` | text on stdin or `--text` | Hands over a task. It starts right away, or queues if that Claude is busy. |
 | `wait` | `--timeout S` | Blocks until a question or a task's result arrives, and prints it. Without one in time: `nothing in Ns`. |
 | `answer ID` | text on stdin or `--text` | Answers the infra Claude's question `ID`. |
+| `file ORG` | `--host HOST --path /ABS/PATH`, the file (`FILE` or stdin), `--mode`, `--why` | Hands over a file you wrote, to go on `HOST` at `PATH`: the infra Claude places it and you approve it as a diff. |
 
 | Flag | Meaning |
 |---|---|
 | `--from NAME` | Who's talking. Default: the current folder's name. A card's sessions use the card's key, so its work goes to that card's own infra tab. From one of desk's own card sessions desk sets it to that card's key whatever it says, takes only its own organization as `ORG`, and `list` and `answer` see only that organization: see [One organization's Claudes stay in it](/orgs/organizations/#one-organizations-claudes-stay-in-it). |
 | `--text TEXT` | The text, in place of stdin. |
-| `--cmd CMD`, `--why WHY` | `suggest`'s command and reason. |
+| `--cmd CMD`, `--why WHY` | `suggest`'s command and reason (`--why` is `file`'s reason too). |
+| `--host HOST`, `--path PATH`, `--mode MODE` | `file`'s server, absolute path and mode (such as `644`). |
 | `--timeout S` | `wait`'s limit, in seconds. |
 
 Flags may come before or after `ORG` or `ID`. A missing `ORG`, `ID` or text exits with code 2. When no desk is running, it says `desk is not running. Ask the user to start desk, then try again.`
@@ -116,11 +122,11 @@ It reports on stderr the hosts it skipped (`skipped …`) and how many it added 
 desk runs itself for these. You don't need them, but you may see them in a process list.
 
 - **`desk mcp <socket> <groups>`**: the MCP server of an infra tab's Claude. `<groups>` are the tool groups the organization's `desk.toml` enables (`secrets`, `nagios`, `metrics`). In place of the groups:
-  - `card=<id>`: a card session's [desk tools](/orgs/card-tools/) (alerts, tickets, link, ci, ci_log, add_project, ask_workspace, ticket_status, the board and drawing tools, ask_lead and the server tools). `,-servers` and `,-lead` after the id leave out the server tools (an organization without servers) and ask_lead (one without company roles).
+  - `card=<id>`: a card session's [desk tools](/orgs/card-tools/) (alerts, tickets, link, ci, ci_log, add_project, ask_workspace, ticket_status, the ticket and PR tools, the board and drawing tools, ask_lead and the server tools). `,-lead` after the id leaves out ask_lead (an organization without company roles); `,-servers` leaves out the server tools.
   - `ws=<id>`: a card's workspace Claude (the read-only ones, the drawing tools that don't draw, and suggest_to_card).
   - `pilot=<id>`: an [autopilot](/orgs/autopilot/)'s Claude (the card tools that read, plus pilot_cards, pilot_tell, pilot_answer, pilot_add).
   - `draw=<path>`: a drawing's own Claude (the drawing tools).
-  - `desk`: [Desk Control](/sessions/desk-control/)'s desk Claude (cards, card_read, card_create, card_message, digest).
+  - `desk`: [Desk Control](/sessions/desk-control/)'s desk Claude (cards, card_read, card_create, card_message, digest, and the ticket and PR tools, each with an `org`).
 
   desk writes these into the sessions' `--mcp-config` itself.
 - **`desk demo-infra <socket>`**: the demo's scripted infra Claude, started by the demo's infra workspace.

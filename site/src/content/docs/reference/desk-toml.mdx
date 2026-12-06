@@ -80,7 +80,7 @@ The organization's **Triggers** page in Settings edits them.
 | `at` | string | `schedule`, `digest`: the time of day, `"09:00"`. |
 | `days` | strings | `schedule`, `digest`: `["mon", "thu"]`; none means every day. |
 | `title`, `notes` | string | `schedule`: the card's title and what it is to do. |
-| `column` | string | Where its cards go: To do unless it says otherwise. |
+| `column` | string | Where its cards go: To do unless it says otherwise. An `alert` trigger's cards always go to In progress. |
 | `start` | bool | Its card's Claude starts at once. An alert's investigation always starts. |
 | `off` | bool | Turns it off, keeping what it handled. |
 
@@ -106,7 +106,7 @@ An Anthropic-compatible endpoint desk's Claudes can run on (see [Model providers
 
 ## Tokens
 
-Every account that needs a token (`[[github]]`, `[[jira]]`, `[[linear]]`, `[[bitbucket]]`, `[[gitlab]]`, `[[nagios]]`, `[[metrics]]`) takes these keys, right in its table:
+Every account that needs a token (`[[provider]]`, `[[github]]`, `[[jira]]`, `[[linear]]`, `[[bitbucket]]`, `[[gitlab]]`, `[[nagios]]`, `[[metrics]]`) takes these keys, right in its table:
 
 | Key | Type | What it does |
 |---|---|---|
@@ -369,7 +369,7 @@ Here `me` is a table, not settings.toml's string: a `me = "…"` line makes the 
 
 ## settings.toml
 
-desk's own settings, not an organization's, are in `~/.config/desk/settings.toml`. desk's pages in **Settings** (General, IDE, Search folders, Phone,
+desk's own settings, not an organization's, are in `~/.config/desk/settings.toml`. desk's pages in **Settings** (General, IDE, Search folders, Telegram,
 Keyboard shortcuts, Diagnostics) edit them.
 
 | Key | Type | Default | What it does |

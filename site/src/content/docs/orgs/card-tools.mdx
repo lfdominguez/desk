@@ -31,8 +31,8 @@ board's `card_create` and `ticket_create`. The ones that change the organization
 
 A card's Claude also has `ask_lead`, to brief one of the organization's department leads: see
 [The company](/orgs/company/#department-leads). It comes only when the organization has desk's
-roles, and the servers file's tools below only when it has servers: a tool's description goes with
-every turn, so a card gets only the ones it can use.
+roles (a tool's description goes with every turn, so a card gets only the ones it can use). The
+servers file's tools below come to every card, since every organization has at least this machine.
 
 `url` takes anything desk reads as a link: a GitHub, GitLab or Bitbucket URL, a Jira or Linear URL, or a
 bare key of one of the organization's Jira projects or Linear teams.
@@ -134,8 +134,10 @@ organization, and they're allowed without asking too:
 | `add_project` | `path` | adds the project root above `path` (the nearest folder with a `.git`, else `path`) to the workspace, once; desk tells Claude to call it when it starts working in a project outside the card's folder |
 | `ask_workspace` | `question` | asks the workspace Claude; returns at once, and the answer comes into the conversation later as a message from the workspace Claude |
 
-The workspace Claude has the read-only tools above too, and `suggest_to_card` (`text`), which sends
-a suggestion to the card's Claude when you ask it to.
+The workspace Claude has some of the read-only tools above too (`alerts`, `tickets`, `link`, `ci`,
+`ci_log`, `cards`, `card_read`, `drawings`, `drawing_read`, `drawing_suggest`, but none of the
+ticket and PR tools), and `suggest_to_card` (`text`), which sends a suggestion to the card's
+Claude when you ask it to.
 
 ## The servers file
 
@@ -146,9 +148,9 @@ blocks:
 | Tool | Arguments | What it does |
 |---|---|---|
 | `servers` | none | the servers file: where it is and what it holds (or where it goes, when there's none yet). Allowed without asking |
-| `add_server` | `name`, and any of `hostname`, `user`, `port`, `identity_file`, `group`, `desc`, `options` | adds a `Host` block: at the end of its group's section (a new group goes at the end of the file), or with no group before the first one. Makes the file when there's none |
-| `edit_server` | `name`, and what changes | changes only what's given: a keyword replaces every line of it in the server's block, where the first one was; an `options` key with an empty value removes it; `group` moves the block to that group |
-| `remove_server` | `name` | removes its block, or only its name from a `Host` line that names several |
+| `add_server` | `name`, `reason` (one sentence for you), and any of `hostname`, `user`, `port`, `identity_file`, `group`, `desc`, `options` | adds a `Host` block: at the end of its group's section (a new group goes at the end of the file), or with no group before the first one. Makes the file when there's none |
+| `edit_server` | `name`, `reason`, and what changes | changes only what's given: a keyword replaces every line of it in the server's block, where the first one was; an `options` key with an empty value removes it; `group` moves the block to that group |
+| `remove_server` | `name`, `reason` | removes its block, or only its name from a `Host` line that names several |
 
 - `identity_file` comes with `IdentitiesOnly yes`, so ssh offers only that key, not every key in
   your agent first (a server may close the connection after too many). Give `options`
@@ -190,13 +192,14 @@ Edit or Write.
 ## The desk Claude's tools
 
 [Desk Control](/sessions/desk-control/#the-desk-claude)'s desk Claude, the one you talk to in the
-bot's private chat, works across every organization with these tools only:
+bot's private chat, works across every organization with these tools, plus the
+[ticket](#any-ticket) and [PR](#pull-and-merge-requests) tools above, each with an `org` to say whose accounts to use:
 
 | Tool | Takes | What it gives Claude |
 |---|---|---|
-| `cards` | `query`, `column` (both optional) | the cards of every organization |
+| `cards` | `query`, `column`, `org` (all optional) | the cards of every organization, or one's |
 | `card_read` | `key` | one card in full |
-| `card_create` | `title`, `notes`, and where | a new card, when you ask for one; it waits in To do unless told to start |
+| `card_create` | `org`, `title`, `notes`, and where; `start` | a new card, when you ask for one; it waits in To do unless `start` |
 | `card_message` | `key`, `text` | a message to a card's Claude as your own, when you ask to tell a card something |
 | `digest` | `since` (`today`, `yesterday`, `week`) | what was done and what is in flight, as the [Digest](/board/digest/) reads |
 

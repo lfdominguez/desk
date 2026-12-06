@@ -18,10 +18,10 @@ Board keys work on the board only: not while you type in a field, not in a dialo
 
 | Keys | What they do |
 |---|---|
-| <kbd>Esc</kbd> | Backs out of the innermost thing, one per press: the palette, the unlock dialog, the server picker, the settings, the card editor (it saves), the new-card dialog, the card menu, the snooze picker; then clears the search, leaves an answer field, goes back from a subagent or shell to the conversation, closes the rail, the session panel, the full-window session, and last the selection. |
+| <kbd>Esc</kbd> | Backs out of the innermost thing, one per press: the palette, the unlock dialog, the autopilot dialog, the server picker, the settings, the card editor (it saves), the new-card dialog, the card menu, the snooze picker; then clears the search, leaves an answer field, goes back from a subagent or shell to the conversation, closes the rail, the session panel, the full-window session, goes from a card's Review back to its session and from a card's drawings back to the board, and last the selection. |
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Opens the command palette. Works over the message box too, but not over a dialog. |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Opens the session in view (else the selected card's) [in its own window](/sessions/full-window/#in-its-own-window); in that window, puts it back. |
-| <kbd>Ctrl</kbd>+<kbd>=</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> | Make the text of the terminals (a card's Claude Code terminal and the servers' panes) and of the session panel bigger or smaller, 10% a press, from 50% to 300%. Also over a field and inside a terminal: the program doesn't get them. |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd> (or <kbd>+</kbd>) / <kbd>Ctrl</kbd>+<kbd>-</kbd> | Make the text of the terminals (a card's Claude Code terminal and the servers' panes) and of the session panel bigger or smaller, 10% a press, from 50% to 300%. Also over a field and inside a terminal: the program doesn't get them. |
 | <kbd>Ctrl</kbd>+<kbd>0</kbd> | The text back to 100%. |
 
 ## Board
@@ -148,7 +148,8 @@ Claude's open request, above the message box. Its letter and digit keys work whi
 | Settings | <kbd>Esc</kbd> | Close (it warns first about unsaved changes). |
 | Vault unlock | <kbd>Enter</kbd> | In the password: to the one-time code if one is needed, else unlock. In the code: unlock. |
 | Vault unlock | <kbd>Esc</kbd> | Not now. |
-| Server picker | <kbd>Enter</kbd> | Open the first match. |
+| Server picker | <kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Move the selection (a new search starts it at the top). |
+| Server picker | <kbd>Enter</kbd> | Open the selected server. |
 | Server picker | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Edit the selected server. |
 | Server form | <kbd>Enter</kbd> | Save the server, back to the picker. |
 | Server form | <kbd>Esc</kbd> | Back to the picker without saving. |
@@ -289,6 +290,8 @@ The infra Claude's approval box takes the keyboard when it opens.
 | A question or passphrase | <kbd>Esc</kbd> | Not now. |
 | Group view | <kbd>Enter</kbd> | Ask every session in the group. |
 | Group view | <kbd>Esc</kbd> | Leave the group view. |
+| Password box (a pane fetching its password from the vault) | <kbd>C</kbd> or <kbd>Esc</kbd> | Cancel the fetch, or close the box after a failure. |
+| Password box, after a failure | <kbd>R</kbd> | Try again. |
 
 ### Connection box
 

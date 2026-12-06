@@ -53,8 +53,8 @@ worst of them (red for an error, orange for a warning).
 <figcaption>Investigate is blue on an error nobody acknowledged or snoozed.</figcaption>
 </figure>
 
-When the organization has servers (an [infra workspace](/servers/overview/)), each alert has
-**Investigate**. It makes the alert a card, titled *Investigate CRITICAL web-02 / HTTP*, in
+Each alert has **Investigate**, handled with the organization's
+[infra workspace](/servers/overview/). It makes the alert a card, titled *Investigate CRITICAL web-02 / HTTP*, in
 **In progress**, with the alert's output and link in its notes. It opens the card's session and
 asks its Claude to look into it: the monitoring and metrics, and the servers through the
 organization's infra Claude, with read-only commands. Claude finds the likely cause and proposes a
