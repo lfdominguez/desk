@@ -4,8 +4,8 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"time"
@@ -30,7 +30,7 @@ var reviewCmd = func(ctx context.Context, dir, cmd, context string) (claude.Revi
 	if err != nil {
 		return claude.Review{}, err
 	}
-	cc := exec.CommandContext(ctx, c.Path, c.Args[1:]...) // the same, ended by ctx
+	cc := nowin.CommandContext(ctx, c.Path, c.Args[1:]...) // the same, ended by ctx
 	env := c.Env
 	if env == nil { // nil inherits; set, it must carry the rest itself
 		env = os.Environ()

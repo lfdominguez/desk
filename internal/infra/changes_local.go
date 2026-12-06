@@ -5,10 +5,10 @@ import (
 	"compress/gzip"
 	"context"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -53,7 +53,7 @@ func changesLocal(ctx context.Context, hours int) string {
 // runLines is a program's output lines; a missing or failing one gives what
 // it printed, or nothing (the script's 2>/dev/null).
 func runLines(ctx context.Context, name string, args ...string) []string {
-	out, _ := exec.CommandContext(ctx, name, args...).Output()
+	out, _ := nowin.CommandContext(ctx, name, args...).Output()
 	if s := strings.TrimRight(string(out), "\n"); s != "" {
 		return strings.Split(s, "\n")
 	}

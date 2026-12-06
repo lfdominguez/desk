@@ -5,10 +5,10 @@ package infra
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"image"
 	"math"
 	"os"
-	"os/exec"
 	"os/signal"
 	"sync"
 	"syscall"
@@ -42,7 +42,7 @@ func shareOn() bool {
 
 func hyprland() bool { return os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") != "" }
 
-func hypr(args ...string) error { return exec.Command("hyprctl", args...).Run() }
+func hypr(args ...string) error { return nowin.Command("hyprctl", args...).Run() }
 
 // shareToggle opens or closes the share window (and its monitor) and says what happened.
 func shareToggle() string {
@@ -104,7 +104,7 @@ type hyprMon struct {
 
 func hyprMonitors() []hyprMon {
 	var ms []hyprMon
-	if out, err := exec.Command("hyprctl", "monitors", "-j").Output(); err == nil {
+	if out, err := nowin.Command("hyprctl", "monitors", "-j").Output(); err == nil {
 		json.Unmarshal(out, &ms)
 	}
 	return ms

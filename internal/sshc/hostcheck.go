@@ -8,9 +8,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -401,7 +401,7 @@ func (h *hostCheck) command(kind, name string, key ssh.PublicKey) []known {
 		h.o.Logf("KnownHostsCommand must be an absolute path")
 		return nil
 	}
-	out, err := exec.Command(args[0], args[1:]...).Output()
+	out, err := nowin.Command(args[0], args[1:]...).Output()
 	if err != nil {
 		h.o.Logf("KnownHostsCommand %s: %v", args[0], err)
 	}

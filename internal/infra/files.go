@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"io/fs"
 	"os"
@@ -77,7 +78,7 @@ func runSh(ctx context.Context, host, dir, script string, sudo bool, stdin io.Re
 	var stderr bytes.Buffer
 	code := 0
 	if conn == "local" {
-		c := exec.CommandContext(ctx, "sh", "-c", cmd)
+		c := nowin.CommandContext(ctx, "sh", "-c", cmd)
 		c.Stdin, c.Stdout, c.Stderr = stdin, stdout, &stderr
 		err = c.Run()
 		if ee, ok := err.(*exec.ExitError); ok {
@@ -322,7 +323,7 @@ func copyFromRemote(ctx context.Context, host, dir, srcDir, dst string, e fileEn
 	return through(func(w io.Writer) error {
 		return remoteSh(ctx, host, dir, "tar -C "+shQuote(srcDir)+" -cf - -- "+shQuote(e.Name), nil, w)
 	}, func(r io.Reader) error {
-		untar := exec.CommandContext(ctx, "tar", "-C", dst, "-xf", "-")
+		untar := nowin.CommandContext(ctx, "tar", "-C", dst, "-xf", "-")
 		untar.Stdin = r
 		return runErr(untar)
 	}, counter{n, on})
@@ -411,7 +412,7 @@ func copyToRemote(ctx context.Context, host, dir, srcDir, dst string, e fileEntr
 		if runtime.GOOS == "darwin" { // bsdtar: no ._ AppleDouble files, xattrs or ACLs, which a server's GNU tar warns about
 			mac = []string{"--no-xattrs", "--no-acls", "--no-mac-metadata"}
 		}
-		tar := exec.CommandContext(ctx, "tar", slices.Concat(mac, []string{"-C", srcDir, "-cf", "-", "--", e.Name})...)
+		tar := nowin.CommandContext(ctx, "tar", slices.Concat(mac, []string{"-C", srcDir, "-cf", "-", "--", e.Name})...)
 		tar.Env = append(os.Environ(), "COPYFILE_DISABLE=1")
 		tar.Stdout = w
 		return runErr(tar)
@@ -566,7 +567,7 @@ func renameRemote(ctx context.Context, host, dir, from, to string) error {
 var Opener = cmp.Or(map[string]string{"darwin": "open", "windows": "explorer"}[runtime.GOOS], "xdg-open")
 
 // openLocal opens p with Opener (a variable so tests don't launch anything).
-var openLocal = func(p string) error { return exec.Command(Opener, p).Start() }
+var openLocal = func(p string) error { return nowin.Command(Opener, p).Start() }
 
 // chmodRemote sets mode (octal, or symbolic like u+x) on paths. A symbolic
 // mode needs the server's chmod to read it: the script then.

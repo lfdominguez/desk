@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **No more console windows on Windows.** git, Claude and the other programs desk runs no longer pop up a cmd window each time.
+- On Windows, the Search folders page shows and saves the full path (`C:\Users\…\Work`) instead of `~/Work`, and a `~` in `DESK_ROOT` or a folder (`~/Work` or `~\Work`) is read as your home folder.
+
 ## [2026.12.05.1] - 2026-12-05
 
 ### Added

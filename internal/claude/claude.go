@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"mime"
 	"net/http"
@@ -659,10 +660,10 @@ func command(home, org string, args ...string) (*exec.Cmd, error) {
 	}
 	cfg := filepath.Join(home, "Secure", "Claudes", org)
 	if fi, err := os.Stat(cfg); org == "" || err != nil || !fi.IsDir() || os.Getenv("CLAUDE_PROFILE") != "" {
-		return exec.Command(bin, args...), nil
+		return nowin.Command(bin, args...), nil
 	}
 	if NoBwrap {
-		c := exec.Command(bin, args...)
+		c := nowin.Command(bin, args...)
 		c.Env = []string{"CLAUDE_CONFIG_DIR=" + cfg, "CLAUDE_PROFILE=" + org}
 		return c, nil
 	}
@@ -684,7 +685,7 @@ func command(home, org string, args ...string) (*exec.Cmd, error) {
 		"--bind", cfg, filepath.Join(home, ".claude"),
 		"--bind", js, filepath.Join(home, ".claude.json")}
 	binds = append(binds, sshBinds(home, cfg)...)
-	return exec.Command(bwrap, append(append(binds,
+	return nowin.Command(bwrap, append(append(binds,
 		"--unsetenv", "CLAUDE_CONFIG_DIR", "--setenv", "CLAUDE_PROFILE", org,
 		"--", bin), args...)...), nil
 }

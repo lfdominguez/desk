@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io"
 	"net"
 	"os"
@@ -479,10 +480,10 @@ func profileCmd(dir string, args ...string) (*exec.Cmd, error) {
 	}
 	name, cfg, js := profileFor(home, dir)
 	if name == "" {
-		return claude.Jail(exec.Command(bin, args...), home, dir), nil
+		return claude.Jail(nowin.Command(bin, args...), home, dir), nil
 	}
 	if claude.NoBwrap { // macOS, Windows: the profile folder is Claude Code's config dir
-		cmd := exec.Command(bin, args...)
+		cmd := nowin.Command(bin, args...)
 		cmd.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+cfg, "CLAUDE_PROFILE="+name)
 		return cmd, nil
 	}
@@ -504,7 +505,7 @@ func profileCmd(dir string, args ...string) (*exec.Cmd, error) {
 			return nil, err
 		}
 	}
-	cmd := exec.Command(bwrap, append([]string{"--dev-bind", "/", "/",
+	cmd := nowin.Command(bwrap, append([]string{"--dev-bind", "/", "/",
 		"--bind", cfg, filepath.Join(home, ".claude"),
 		"--bind", js, filepath.Join(home, ".claude.json"),
 		"--unsetenv", "CLAUDE_CONFIG_DIR", "--setenv", "CLAUDE_PROFILE", name,

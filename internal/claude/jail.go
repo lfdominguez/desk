@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"github.com/lfdominguez/desk/internal/nowin"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -79,7 +80,7 @@ func Jail(cmd *exec.Cmd, home, dir string) *exec.Cmd {
 	// its own bwrap is a user namespace too: the default account's ssh
 	// config needs the copy a profile's gets, kept in its ~/.claude
 	ssh := sshBinds(home, filepath.Join(home, ".claude"))
-	c := exec.Command(bwrap, slices.Concat([]string{"--dev-bind", "/", "/"}, ssh, args, []string{"--", cmd.Path}, cmd.Args[1:])...)
+	c := nowin.Command(bwrap, slices.Concat([]string{"--dev-bind", "/", "/"}, ssh, args, []string{"--", cmd.Path}, cmd.Args[1:])...)
 	c.Env, c.Dir = cmd.Env, cmd.Dir
 	return jailed(c)
 }
@@ -125,7 +126,7 @@ func sandboxed(cmd *exec.Cmd, hide, keep []string) *exec.Cmd {
 			profile += "(allow file-read* file-write*" + k + ")\n"
 		}
 	}
-	c := exec.Command(sandboxExec, slices.Concat([]string{"-p", profile, cmd.Path}, cmd.Args[1:])...)
+	c := nowin.Command(sandboxExec, slices.Concat([]string{"-p", profile, cmd.Path}, cmd.Args[1:])...)
 	c.Env, c.Dir = cmd.Env, cmd.Dir
 	return jailed(c)
 }

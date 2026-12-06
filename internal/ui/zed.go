@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/lfdominguez/desk/internal/nowin"
 	"os/exec"
 	"sync"
 
@@ -24,7 +25,7 @@ func zedFind(look func(string) (string, error)) string {
 
 // openZed opens dirs as one workspace in a new Zed window; a var tests replace.
 var openZed = func(dirs []string) error {
-	return exec.Command(zedBin(), append([]string{"-n"}, dirs...)...).Start()
+	return nowin.Command(zedBin(), append([]string{"-n"}, dirs...)...).Start()
 }
 
 // zedOpen opens the card's workspace in Zed (its folder, its worktree's when

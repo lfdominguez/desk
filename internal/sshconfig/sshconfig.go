@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"net"
 	"net/netip"
 	"os"
@@ -116,13 +117,13 @@ func newResolver(opt Options) (*resolver, error) {
 func runShell(cmd string) (bool, error) {
 	var c *exec.Cmd
 	if runtime.GOOS == "windows" {
-		c = exec.Command("cmd", "/C", cmd)
+		c = nowin.Command("cmd", "/C", cmd)
 	} else {
 		sh := os.Getenv("SHELL")
 		if sh == "" {
 			sh = "/bin/sh"
 		}
-		c = exec.Command(sh, "-c", cmd)
+		c = nowin.Command(sh, "-c", cmd)
 	}
 	err := c.Run()
 	var ee *exec.ExitError

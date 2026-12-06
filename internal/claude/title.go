@@ -5,10 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"html"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -57,7 +57,7 @@ func Title(ctx context.Context, home, account, dir, about string, env ...string)
 	if err != nil {
 		return "", err
 	}
-	cc := exec.CommandContext(ctx, c.Path, c.Args[1:]...)
+	cc := nowin.CommandContext(ctx, c.Path, c.Args[1:]...)
 	cc.Dir, cc.Env = dir, append(append(c.Env, env...), "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1")
 	out, err := cc.Output()
 	if t, perr := parseTitle(out); perr == nil {

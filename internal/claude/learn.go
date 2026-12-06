@@ -6,7 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"os/exec"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"strings"
 )
 
@@ -50,7 +50,7 @@ func Learn(ctx context.Context, s Study) (Lesson, error) {
 		return Lesson{}, err
 	}
 	c = Jail(c, s.Home, s.Dir)
-	cmd := exec.CommandContext(ctx, c.Path, c.Args[1:]...) // the same, ended by ctx
+	cmd := nowin.CommandContext(ctx, c.Path, c.Args[1:]...) // the same, ended by ctx
 	cmd.Dir, cmd.Env = s.Dir, append(c.Env, s.Env...)
 	out, err := cmd.Output()
 	if l, perr := parseLesson(out); perr == nil {

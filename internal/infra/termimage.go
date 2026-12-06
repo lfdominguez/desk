@@ -2,12 +2,12 @@ package infra
 
 import (
 	"bytes"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/png"
 	"os"
-	"os/exec"
 	"reflect"
 	"strings"
 	"sync"
@@ -54,7 +54,7 @@ var camFonts = sync.OnceValue(func() [2]*opentype.Font {
 	var fs [2]*opentype.Font
 	for i, style := range []string{"Regular", "Bold"} {
 		b := [][]byte{gomono.TTF, gomonobold.TTF}[i]
-		if out, err := exec.Command("fc-match", "-f", "%{file}", "JetBrainsMono Nerd Font:style="+style).Output(); err == nil && strings.Contains(string(out), "JetBrains") {
+		if out, err := nowin.Command("fc-match", "-f", "%{file}", "JetBrainsMono Nerd Font:style="+style).Output(); err == nil && strings.Contains(string(out), "JetBrains") {
 			if s, err := os.ReadFile(string(out)); err == nil {
 				b = s
 			}

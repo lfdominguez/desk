@@ -54,9 +54,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -107,7 +107,7 @@ func (s Secret) Get() (string, error) {
 	case s.TokenCmd != "":
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		out, err := exec.CommandContext(ctx, Shell[0], Shell[1], s.TokenCmd).Output()
+		out, err := nowin.CommandContext(ctx, Shell[0], Shell[1], s.TokenCmd).Output()
 		if err != nil {
 			return "", fmt.Errorf("token_cmd: %w", err)
 		}
@@ -386,10 +386,11 @@ type Config struct {
 	Metrics    []Metrics `toml:"metrics"`
 }
 
-// Root is the folder of organizations: $DESK_ROOT, else ~/Work.
+// Root is the folder of organizations: $DESK_ROOT, else ~/Work. A "~" in
+// DESK_ROOT is expanded: no shell does it for desk on Windows.
 func Root() string {
 	if r := os.Getenv("DESK_ROOT"); r != "" {
-		return r
+		return Expand(r)
 	}
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, "Work")
@@ -642,7 +643,7 @@ func saveSettings(s settings) error {
 
 // Expand is p with a leading ~ as the home folder.
 func Expand(p string) string {
-	if rest, ok := strings.CutPrefix(p, "~"); ok && (rest == "" || rest[0] == '/') {
+	if rest, ok := strings.CutPrefix(p, "~"); ok && (rest == "" || rest[0] == '/' || rest[0] == filepath.Separator) {
 		home, _ := os.UserHomeDir()
 		return filepath.Join(home, rest) // Windows' separators all the way
 	}

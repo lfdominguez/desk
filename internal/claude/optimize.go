@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os/exec"
+	"github.com/lfdominguez/desk/internal/nowin"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -106,7 +106,7 @@ func Optimize(ctx context.Context, a Ask, on func(Progress)) (Draft, error) {
 		return Draft{}, err
 	}
 	c = Jail(c, a.Home, a.Dir)
-	cmd := exec.CommandContext(ctx, c.Path, c.Args[1:]...)
+	cmd := nowin.CommandContext(ctx, c.Path, c.Args[1:]...)
 	cmd.Dir, cmd.Env = a.Dir, append(c.Env, a.Env...) // Command's environment: the profile's, without a parent Claude Code's markers
 	var stderr Tail
 	cmd.Stderr = &stderr
