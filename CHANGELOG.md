@@ -16,6 +16,9 @@ day). A release's section here is its notes on GitHub. The format follows
 ### Fixed
 
 - A card's session view keeps its infra session beside the chat after desk restarts.
+- A server pane no longer loses its command blocks once 10,000 lines of output have gone by:
+  commands kept running but showed as plain text, without their box and number, until a `clear`
+  brought them back for a while.
 
 ## [2026.12.06] - 2026-12-06
 

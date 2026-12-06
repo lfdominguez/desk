@@ -14,6 +14,18 @@ type Scrollback struct {
 	lines    []uv.Line
 	wrap     []bool // desk patch: lines[i] continues on lines[i+1] (autowrap)
 	maxLines int
+	dropped  int // desk patch: lines dropped off the top since the start
+}
+
+// Dropped is how many of the oldest lines the buffer has dropped past its
+// size since it was made (Clear's and a reflow's, whose ResizeMap places
+// them, don't count). desk patch: a host keeping
+// marks on line indexes moves them up by as many.
+func (s *Scrollback) Dropped() int {
+	if s == nil {
+		return 0
+	}
+	return s.dropped
 }
 
 // NewScrollback creates a new scrollback buffer with the given maximum number of lines.
@@ -65,6 +77,7 @@ func (s *Scrollback) push(line uv.Line, wrapped bool) {
 		s.lines[0] = nil
 		s.lines = s.lines[1:]
 		s.wrap = s.wrap[1:]
+		s.dropped++
 	}
 	s.lines = append(s.lines, cloned)
 	s.wrap = append(s.wrap, wrapped)
@@ -115,6 +128,7 @@ func (s *Scrollback) SetMaxLines(maxLines int) {
 	s.maxLines = maxLines
 	if len(s.lines) > maxLines {
 		// Remove oldest lines
+		s.dropped += len(s.lines) - maxLines // desk patch
 		s.lines = s.lines[len(s.lines)-maxLines:]
 		s.wrap = s.wrap[len(s.wrap)-maxLines:] // desk patch
 	}

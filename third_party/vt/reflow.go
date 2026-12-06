@@ -111,10 +111,14 @@ func (s *Screen) reflow(w, h int, phantom bool) (func(line, x int) (int, int), b
 	}
 
 	sb.Clear()
+	gone := sb.Dropped()
 	for i := range top {
 		sb.push(rows[i], wraps[i])
 	}
 	dropped := top - sb.Len()
+	if sb != nil {
+		sb.dropped = gone // moved accounts for these: Dropped counts only what moves no position
+	}
 
 	screen := make([]uv.Line, h)
 	s.wrap = make([]bool, h)

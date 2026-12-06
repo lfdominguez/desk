@@ -53,6 +53,7 @@ type Term struct {
 	notify     func()
 	blocks     []Block
 	b, c       *pos // start of command / start of output of the open block
+	gone       int  // the scrollback's Dropped as of the last slid
 	cAt        time.Time
 	cmd        string // command line of the open block, read when it starts
 	typed      bool   // Claude wrote the current prompt line
@@ -315,6 +316,7 @@ func startTerm(host string, p proc, w, h int, notify func(), prelude paneState) 
 // ponytail: a sequence split across two reads goes through as it is.
 // Caller holds mu.
 func (t *Term) write(data []byte) {
+	defer t.slid()
 	if !t.keepClears {
 		// the injection's own clear (its ED 3: readline's echo may clear the
 		// screen before it) wipes the line desk typed and the motd
@@ -347,6 +349,29 @@ func (t *Term) write(data []byte) {
 		}
 		if last >= 0 { // from the bottom row, one newline per row of text up to the last: those rows go up, the screen is left blank
 			t.emu.Write(fmt.Appendf(nil, "\x1b7\x1b[%d;1H%s\x1b8", h, strings.Repeat("\n", last+1)))
+		}
+	}
+}
+
+// slid moves the blocks and the open block's marks up by the lines the
+// scrollback dropped off its top (past its size) since the last call: they
+// point at line indexes, which each drop shifts. Without it, once the
+// scrollback is full a prompt at the bottom row keeps one index while its
+// text scrolls away, so the command read at C is empty and no block is made.
+// mu is held.
+func (t *Term) slid() {
+	d := t.emu.Scrollback().Dropped() - t.gone
+	if d == 0 {
+		return
+	}
+	t.gone += d
+	for i := range t.blocks {
+		t.blocks[i].Start -= d
+		t.blocks[i].End -= d
+	}
+	for _, p := range []*pos{t.b, t.c} {
+		if p != nil {
+			p.line -= d
 		}
 	}
 }
@@ -655,6 +680,7 @@ func (t *Term) osc133(data []byte) bool {
 		return true
 	}
 	t.integrated = true
+	t.slid() // the write this mark came in may have scrolled lines off the top
 	p := t.emu.CursorPosition()
 	here := &pos{t.emu.ScrollbackLen() + p.Y, p.X}
 	switch parts[1] {
@@ -719,8 +745,6 @@ func (t *Term) Line(abs int) string {
 	return t.line(abs)
 }
 
-// ponytail: absolute line numbers drift once scrollback hits its cap (10k lines);
-// track trimmed lines if long sessions need exact blocks.
 func (t *Term) line(abs int) string {
 	sb := t.emu.ScrollbackLen()
 	var s strings.Builder
@@ -1293,9 +1317,11 @@ func (t *Term) Resize(w, h int) {
 	if w == t.emu.Width() && h == t.emu.Height() {
 		return
 	}
+	t.slid()
 	if mv := t.emu.ResizeMap(w, h); mv != nil {
 		t.reflowed(mv)
 	}
+	t.slid() // a shorter screen pushes its top rows into the scrollback
 	t.ver.Add(1)
 	if t.pty != nil {
 		t.pty.Resize(w, h)

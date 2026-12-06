@@ -61,6 +61,43 @@ func TestClearAltScreen(t *testing.T) {
 	}
 }
 
+// TestFullScrollbackKeepsBlocks: once the scrollback is full, every new line
+// drops its oldest, which used to leave the marks on stale line indexes: a
+// prompt at the bottom row kept its index while its line scrolled up, so
+// the command read at C was empty and no block was made (the pane lost its
+// blocks until a clear moved the prompt to the top). The marks move up with
+// the drops, and the blocks stay on their own lines.
+func TestFullScrollbackKeepsBlocks(t *testing.T) {
+	term := &Term{emu: vt.NewEmulator(20, 3), keepClears: true}
+	term.emu.SetScrollbackSize(4)
+	term.emu.RegisterOscHandler(133, term.osc133)
+	run := func(cmd, out string) {
+		term.write([]byte("$ \x1b]133;B\x07"))
+		term.write([]byte(cmd + "\r\n\x1b]133;C\x07"))
+		term.write([]byte(out + "\x1b]133;D;0\x07"))
+	}
+	run("seq 9", "1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n9\r\n") // fills the scrollback
+	run("df", "/dev/sda1 42%\r\n")
+	run("uptime", "up 3 days\r\n")
+	if len(term.blocks) != 3 {
+		t.Fatalf("%d blocks, want 3: %+v", len(term.blocks), term.blocks)
+	}
+	for _, b := range term.blocks[1:] {
+		if b.stale || strings.TrimRight(term.line(b.Start), " ") != "$ "+b.Cmd {
+			t.Errorf("block %q starts on %q (stale %v)", b.Cmd, term.line(b.Start), b.stale)
+		}
+	}
+	if b := term.blocks[2]; b.Output != "up 3 days" {
+		t.Errorf("output %q", b.Output)
+	}
+	term.write([]byte("\x1b[H\x1b[2J$ \x1b]133;B\x07")) // a clear, at the top: the blocks above stay
+	for _, b := range term.blocks {
+		if b.stale && b.End > 0 {
+			t.Errorf("block %q went stale after a clear", b.Cmd)
+		}
+	}
+}
+
 // TestTextWrappedSpace: a command wrapped at a space keeps the space.
 func TestTextWrappedSpace(t *testing.T) {
 	term := &Term{emu: vt.NewEmulator(10, 4)}
