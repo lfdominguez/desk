@@ -312,7 +312,7 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   group, any ssh option), each change shown to you as a diff to allow first; they come only to
   orgs with servers, as `ask_lead` only with desk's roles. A card loads desk's tools alone, not
   your own MCP servers, unless **Cards use my MCP servers** is on (Settings → General), and
-  compacts its conversation at about 200K tokens.
+  compacts its conversation at about 400K tokens.
 - **Right-click a card** for its menu: open its session, its full window or a window of its own, its terminal, its workspace, turn its
   Remote Control on or off, edit it, copy its key, move it to another column, archive it.
 - **Desktop notifications** when a card turns to your turn, blocked, failed or ready for review, unless you're
