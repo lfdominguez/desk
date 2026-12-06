@@ -6,6 +6,10 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A card's session view keeps its infra session beside the chat after desk restarts.
+
 ## [2026.12.06] - 2026-12-06
 
 ### Changed

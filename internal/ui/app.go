@@ -232,6 +232,13 @@ func newUI(b *kanban.Board, path string) *ui {
 		chats: map[string][]kanban.ChatMsg{}, procs: map[string]session{}, via: map[string]string{}, pending: map[string]claude.Directives{}, said: map[string]bool{}, locked: map[string]*vault.LockedError{}, events: make(chan func(), 256),
 		tickets: map[string][]links.Ticket{}, tkSel: map[string]bool{}, ticketErr: map[string]string{}, alerts: map[string][]links.Alert{}, alertErr: map[string]string{}, ci: map[string][]ciItem{}, terms: map[string]*termTab{}, asks: map[string]*askState{}, allowed: map[string]map[string]bool{}, rsels: map[string]*richSel{}, sgrps: map[string]*selGroup{}, shellOut: map[string]string{}, peerOut: map[string]string{}, shellStop: map[string]context.CancelFunc{}, limits: map[string]*planUsage{}, tasks: map[string][]*task{}, toolLines: map[string]string{}, toolBy: map[string]string{}, toolCmds: map[string]string{}, explains: map[string]*explained{}, titling: map[string]bool{}, titleWait: map[string]int{},diffs: map[string][]diffLine{}, diffRowsOf: map[string][]diffRow{}, cellsOf: map[cellKey][]cell{}, tableNat: map[string][]int{}, selSeen: map[string]time.Time{}, diffOpen: map[string]bool{}, diffMode: map[string]int{}, pushing: map[string]bool{}, loading: map[string]int{}, accts: map[string]string{}, snoozeAsk: map[string]string{}, nextUp: map[string]string{}, cardInfra: map[string]string{}, noSplit: map[string]bool{}, canvas: map[string]bool{}, cv: map[string]*cvView{}, earlier: map[string]bool{}, pushErr: map[string]string{}, sels: map[string]*widget.Selectable{}, ws: map[string]*wsState{}, wsPaths: map[string]string{}, draws: map[string]*drawState{}, libs: map[string]*drawLib{}, drawList: map[string][]drawItem{}, thumbs: map[string]drawThumb{}, imgThumbs: map[string]thumb{}, rv: map[string]*rvState{}, wtTried: map[string]bool{}, turnAt: map[string]time.Time{}, logging: map[string]bool{}}
 	u.zedOn.Store(orgs.IDESettings().Zed)
+	for _, col := range b.Columns {
+		for _, c := range col.Cards {
+			if c.Infra != "" {
+				u.cardInfra[c.ID] = c.Infra
+			}
+		}
+	}
 	title := "desk"
 	if demo {
 		title = "desk demo" // apart from a real desk's window (and its window rules)

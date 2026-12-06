@@ -71,6 +71,7 @@ type Card struct {
 	Draft     string            `json:"draft,omitempty"`          // a message to its Claude written but not sent
 	DraftImgs []string          `json:"draft_images,omitempty"`   // the images pasted in it: [Image n] is DraftImgs[n-1], "" once removed
 	Detached  bool              `json:"detached,omitempty"`       // its session has a window of its own (ui's detach.go)
+	Infra     string            `json:"infra,omitempty"`          // the org whose infra session took its server work: shown beside its session (ui's sessionSplit)
 	Pilot     *Pilot            `json:"pilot,omitempty"`          // its Claude runs other cards on autopilot (ui's autopilot.go)
 	Parent    string            `json:"parent,omitempty"`         // the autopilot card running this one, by ID
 	AdHoc     bool              `json:"adhoc,omitempty"`          // an ad-hoc session: off the board, no card setup (ui's adhoc.go)
