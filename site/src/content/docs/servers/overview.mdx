@@ -1,13 +1,14 @@
 ---
 title: The infra workspace
-description: Servers under an organization opens its infra workspace, where you and an infra Claude share live SSH terminals.
+description: "Servers under an organization opens its infra workspace, where you and an infra Claude share live terminals: SSH to its servers, and a shell on this machine."
 ---
 
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-An organization with a [servers file](/servers/servers-file/) gets a **Servers** row under
-it in the sidebar. Click it to open the organization's infra workspace: session tabs, live SSH
-panes and the organization's infra Claude beside them. The Claude runs commands in the same
+Every organization gets a **Servers** row under it in the sidebar: the servers of its
+[servers file](/servers/servers-file/), and [this machine](/servers/servers-file/#this-machine)
+(`local`) even without one. Click it to open the organization's infra workspace: session tabs,
+live panes (SSH, or a local shell) and the organization's infra Claude beside them. The Claude runs commands in the same
 terminals you type in, and every change waits for your approval.
 
 ![Globex's workspace: a web-02 tab, its SSH pane at a prompt, and the Claude panel on the right](../../../assets/shots/srv-workspace.png)

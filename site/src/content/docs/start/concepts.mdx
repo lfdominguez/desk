@@ -7,7 +7,7 @@ description: "The few ideas desk is built on: cards, organizations, statuses, li
 
 Every card on the board is one Claude Code session. You write what to do; the card's Claude works on it in the card's folder, and the conversation is the card's history. Click a card (or press <kbd>Enter</kbd> on it) to open its session and talk to Claude. Press <kbd>T</kbd> to open the same session in the full Claude Code TUI.
 
-The board has six columns: **Backlog**, **To do**, **In progress**, **Blocked**, **Review** and **Done**. You move cards yourself (drag, or <kbd>Ctrl</kbd>+arrows), and sessions move their own card too: sending a message puts it in In progress, Claude reporting it's blocked puts it in Blocked, Claude saying it's done puts it in Review, for you to check. Only you move a card to Done: yourself, or by telling its Claude it's done.
+The board has six columns: **Backlog**, **To do**, **In progress**, **Blocked**, **Review** and **Done**. You move cards yourself (drag, or <kbd>Ctrl</kbd>+arrows), and sessions move their own card too: sending a message puts it in In progress, Claude reporting it's blocked puts it in Blocked, Claude saying it's done puts it in Review, for you to check. No session moves its card to Done on its own: you do, or you tell its Claude it's done (a closed ticket can take it there too).
 
 Each card has a key (`DESK-12`), an organization, an optional folder inside it, labels, a priority, a due date and links.
 
@@ -45,7 +45,7 @@ A card with no session yet, or nothing going on, has no status. You get a deskto
 
 ## Links
 
-A card's links are its pull requests (GitHub, Bitbucket), merge requests (GitLab), issues (GitHub, Jira, Linear) and commits. desk shows each one's live state on the card ("PR #609 · approved — merge", "ABC-1317 · In Review"), and an open PR's CI. Their state refreshes every 3 minutes, through the organization's own accounts. A link whose organization has no account for it says **no GitHub account** (or GitLab, Bitbucket) and is never fetched.
+A card's links are its pull requests (GitHub, Bitbucket), merge requests (GitLab), issues (GitHub, GitLab, Jira, Linear) and commits. desk shows each one's live state on the card ("PR #609 · approved — merge", "ABC-1317 · In Review"), and an open PR's CI. Their state refreshes every 3 minutes, through the organization's own accounts. A link whose organization has no account for it says **no GitHub account** (or GitLab, Bitbucket, Jira, Linear) and is never fetched.
 
 Claude adds links itself when it opens a PR, and tickets follow their card: moving a card to another column moves the tickets you're assigned to match.
 
@@ -75,7 +75,7 @@ Claude Code sessions outside desk can do the same through desk's bundled plugin.
 | **Account** | A GitHub, GitLab, Bitbucket, Jira, Linear or Nagios login in an organization's `desk.toml`. |
 | **Vault** | A Bitwarden, Vaultwarden or Passbolt account the tokens come from. |
 | **Servers file** | An organization's OpenSSH config listing its servers. |
-| **Infra workspace** | An organization's SSH panes and infra Claude, under **Servers**. |
+| **Infra workspace** | An organization's SSH panes, its shell on this machine and its infra Claude, under **Servers**. |
 | **Infra Claude** | The Claude that works on the servers, asking before every change. |
 | **Peer** | A card's Claude talking to the infra Claude through `desk peer`. |
 | **Drawing** | An Excalidraw diagram of an organization or a card, which you and Claude draw in. |

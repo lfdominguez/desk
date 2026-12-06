@@ -31,14 +31,14 @@ Pull requests, tickets, CI, alerts and the org's servers sit next to the work. `
 
 | | |
 |---|---|
-| 🗂️ **Board of sessions** | Backlog, To do, In progress, Blocked, Review, Done. Sessions move their own card: a message sends it to In progress, Claude reporting blocked to Blocked, done to Review. Only you move a card to Done: yourself, or by telling its Claude it's done. |
+| 🗂️ **Board of sessions** | Backlog, To do, In progress, Blocked, Review, Done. Sessions move their own card: a message sends it to In progress, Claude reporting blocked to Blocked, done to Review. No session moves its card to Done on its own: you do, or you tell its Claude it's done. |
 | 🏢 **Organizations** | Each org is a folder with its own `desk.toml`: its accounts, its Claude profile (sandboxed with bwrap on Linux, `CLAUDE_CONFIG_DIR` on macOS and Windows), its skills, its agents. Its sessions are walled into it: other orgs' folders and desk's own data stay out of reach. |
 | 👥 **The company** | Every card's Claude can hand work to desk's roles: a tech lead, an architect, a senior developer, QA, DevOps, security, and the org's CTO, CISO and CFO, with briefs and verdicts; each org's Engineering, Security and Finance leads remember its decisions; budgets pause a session that spends too much. The org's own agents, skills and workflows come first. The **Company** view draws it all as a solar system around you. |
 | ✨ **Prompt optimization** | A new card's request is worked out by Haiku in the org's folder into a real brief: context, steps, acceptance criteria, labels, links and the skills to use. |
 | 🔗 **Live links** | GitHub, GitLab and Bitbucket PRs/MRs and Jira and Linear issues on each card, with their state and CI. Tickets follow their card's column. |
 | 🎫 **My tickets, CI, alerts** | Per org: tickets assigned to you, failing pipelines, and Nagios alerts. One click turns any of them into a card. |
 | 🛩️ **Autopilot** | Check several tickets and one Claude runs a card for each: it starts them, answers their questions and permissions, and brings you only what it can't decide. Changes outside the cards' folders always ask you, unless you allowed them. |
-| 🖥️ **Infra workspace** | Live SSH panes of the org's servers, from a plain OpenSSH config (or imported from Ásbrú), shared with an infrastructure Claude that asks before every change. |
+| 🖥️ **Infra workspace** | Live SSH panes of the org's servers and a shell on this machine (for aws, kubectl, terraform…), from a plain OpenSSH config (or imported from Ásbrú), shared with an infrastructure Claude that asks before every change. |
 | 💬 **Rich conversation** | Markdown with highlighted code, diffs of every edit, explained shell commands, subagents and background shells, permission prompts and interviews inline. |
 | 🧑‍💻 **Full TUI too** | Any card opens in the real Claude Code TUI, inside desk, on the same session. |
 | 🪄 **Your editor** | Keep Zed: `desk acp` puts your cards in its agent panel as threads of the same sessions, live in both. |
@@ -65,7 +65,7 @@ Taken from `desk demo`: the organizations, tickets and servers are made up.
 | ![A session at work: explained commands, a subagent and the edit as a diff](docs/screenshots/session.png) | ![Claude asking to run git push, with Allow once and Deny](docs/screenshots/permission.png) |
 | **The session.** Commands in plain words, subagents, every edit as a diff. | **Your turn.** Permission prompts and answers right in the conversation. |
 | ![An organization's Nagios alerts: web-02 critical, db-01 warning](docs/screenshots/alerts.png) | ![The infra workspace: an SSH pane on web-02 shared with the infra Claude, which found the full disk and fixed it after approval](docs/screenshots/servers.png) |
-| **Alerts.** Each organization's Nagios alerts, next to the work. | **Servers.** SSH panes shared with an infra Claude that asks before every change. |
+| **Alerts.** Each organization's Nagios alerts, next to the work. | **Servers.** SSH panes and a local shell shared with an infra Claude that asks before every change. |
 | ![Acme's drawings: New drawing, Import a file…, then Whiteboard and Login flow with their pictures](docs/screenshots/drawing-list.png) | ![A drawing with its Claude: asked for a cache, it drew one, marked as its own, and suggested an audit log to approve, rework or dismiss](docs/screenshots/drawing-claude.png) |
 | **Drawings.** Excalidraw diagrams for each organization and card, as `.excalidraw` files. | **Claude in drawings.** It draws when you ask and suggests the rest; every edit undoes. |
 
@@ -292,7 +292,7 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   tickets, and reads, comments on, reviews and merges its pull and merge requests, each change with Allow / Deny in the chat (never edits files or runs commands; `/stop` stops its turn,
   `/forget` starts it afresh). With topics on for the bot (BotFather), the private chat gets its own
   Board, Inbox, Digest and Settings topics. An organization with
-  servers also gets an Infra topic (pinned with General at the top, by your account): its infra sessions and what each terminal runs, its infra
+  an open infra session also gets an Infra topic (pinned with General at the top, by your account): its infra sessions and what each terminal runs, its infra
   Claude's replies, approvals with Approve / Deny / Always, what you write going to that Claude,
   and `/screen` for a picture of a terminal (off until Settings allows it). A card's own infra
   session asks for its approvals in the card's topic.
@@ -309,8 +309,8 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   `pr_merge` its pull and merge requests (GitHub, GitLab), each change allowed by you first.
   `servers`, `add_server`, `edit_server` and
   `remove_server` read and change the org's servers file (a server's address, user, port, key,
-  group, any ssh option), each change shown to you as a diff to allow first; they come only to
-  orgs with servers, as `ask_lead` only with desk's roles. A card loads desk's tools alone, not
+  group, any ssh option), each change shown to you as a diff to allow first; `ask_lead` comes only
+  with desk's roles. A card loads desk's tools alone, not
   your own MCP servers, unless **Cards use my MCP servers** is on (Settings → General), and
   compacts its conversation at about 400K tokens.
 - **Right-click a card** for its menu: open its session, its full window or a window of its own, its terminal, its workspace, turn its

@@ -23,7 +23,7 @@ To try something without touching your real board, point `XDG_DATA_HOME` and `DE
 | `telegram-widget.json` | The `/widget` message in the General chat, so it keeps following the board after a restart. 0600. |
 | `telegram.json` | [Desk Control](/sessions/desk-control/)'s topics: for each card, its group, topic, pinned header and how much of its conversation went there. 0600. |
 | `chats/ws-<card>.jsonl` | Its [workspace](/sessions/workspace/) Claude's conversation. |
-| `images/` | Images you pasted: a card's notes reference them as `![image](path)`, a message as `[Image n]`. |
+| `images/` | Images you pasted, and files sent to a card from Telegram: a card's notes reference them as `![image](path)`, a message as `[Image n]`. |
 | `unsaved.json` | [Workspace](/sessions/workspace/) tabs with changes you hadn't saved when desk quit, put back when the card's workspace opens. 0600. |
 | `snoozed.json` | Snoozed alerts and until when. |
 | `crash.log` | If desk crashes, the trace goes here. desk runs detached, with no terminal to print it on. A window the display dropped is noted here too, with why, before desk opens it again, and each start, with desk's version. |
@@ -39,7 +39,8 @@ time it starts.
 
 | Path | What's in it |
 |---|---|
-| `settings.toml` | desk's own settings: the search folders (`[[folder]]` with `path`, `depth`, `only_toml`, `root`), the languages (`card_lang`, `chat_lang`), the text size (`zoom`), the shortcuts you changed (`[keys]`), who you are (`me`), who desk's agent is (`soul`), whether cards use your MCP servers (`user_mcp`), the editors desk works with (`[ide] zed`: [Editors](/sessions/editors/)), Desk Control (`[telegram]`: the bot's token, `chat_id`, `always`, `screen`, `quiet`, `redact`, your account's `api_id`, `api_hash` and `phone_number`, the folder, and each organization's mirror and group: [Settings → Telegram](/orgs/settings/#telegram)) and a Sentry project for desk's own crashes (`[sentry]`: [Report to Sentry](/reference/troubleshooting/#report-to-sentry)). Edit them in **Settings**, desk's pages: General, IDE, Search folders, Telegram, Keyboard shortcuts and Diagnostics. The workspace's layout (`[editor]`) is written as you change it there. |
+| `settings.toml` | desk's own settings (0600: it can hold the bot's token and the Sentry DSN): the search folders (`[[folder]]` with `path`, `depth`, `only_toml`, `root`), the languages (`card_lang`, `chat_lang`), the text size (`zoom`), the shortcuts you changed (`[keys]`), who you are (`me`), who desk's agent is (`soul`), whether cards use your MCP servers (`user_mcp`), the editors desk works with (`[ide] zed`: [Editors](/sessions/editors/)), Desk Control (`[telegram]`: the bot's token, `chat_id`, `always`, `screen`, `quiet`, `redact`, your account's `api_id`, `api_hash` and `phone_number`, the folder, and each organization's mirror and group: [Settings → Telegram](/orgs/settings/#telegram)) and a Sentry project for desk's own crashes (`[sentry]`: [Report to Sentry](/reference/troubleshooting/#report-to-sentry)). Edit them in **Settings**, desk's pages: General, IDE, Search folders, Telegram, Keyboard shortcuts and Diagnostics. The workspace's layout (`[editor]`) is written as you change it there. |
+| Zed's `settings.json` (`~/.config/zed/`, on Windows `%APPDATA%\Zed\`) | Not desk's, but with **Zed** on (Settings → IDE) desk writes its `agent_servers.desk` entry there, keeping your comments: [Editors](/sessions/editors/). |
 | `infra-layout.json` | The infra workspace's look: its theme, whether its sidebar and Claude panel show, and the Claude panel's width. |
 
 ## Organizations: `$DESK_ROOT` (`~/Work`)
@@ -127,3 +128,10 @@ the last pane closes): there are no `ControlMaster` sockets.
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | When set, card sessions compact at your value instead of desk's 400K ([compaction](/sessions/panel/)). |
 | `SENTRY_DSN` | The DSN for [reporting desk's crashes](/reference/troubleshooting/#report-to-sentry), in place of `[sentry] dsn`. |
 | `DESK_INFRA_DEBUG` | A file to append the infra Claude's raw stream to, for debugging. |
+| `VAULT_TOKEN` | The token of a HashiCorp `[[vault]]` without its own. |
+| `CLAUDE_PROFILE` | Set inside a per-organization profile; when it's set, desk doesn't nest another profile and uses the one it's in. |
+| `CLAUDE_CONFIG_DIR` | Where Claude Code's config is; desk reads its `.claude.json` for the account's name. |
+| `SSH_AUTH_SOCK` | Your SSH agent, for the infra panes' keys (unless the servers file sets `IdentityAgent`). |
+| `HYPRLAND_INSTANCE_SIGNATURE` | On Hyprland, lets desk raise a session's own window. |
+| `DESK_JAILED` | Set by desk on what runs in a session's sandbox: `desk` there opens no window. |
+| `DESK_SELF`, `DESK_BUNDLED_GLIBC` | Set by the AppImage: how desk runs itself, and (`DESK_BUNDLED_GLIBC=1`) forcing its bundled glibc. |
