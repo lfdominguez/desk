@@ -98,7 +98,8 @@ is running, or when your question mentions the screen, a snapshot, `top` or `hto
 
 ## Scrollback, find and copy
 
-- Each pane keeps 10,000 lines of scrollback. The mouse wheel scrolls it, unless a full-screen
+- Each pane keeps 10,000 lines of scrollback; past that the oldest lines go, and the blocks keep
+  to the lines they're on. The mouse wheel scrolls it, unless a full-screen
   program asked for the mouse. `clear` (or <kbd>Ctrl</kbd>+<kbd>L</kbd>) blanks the screen but
   keeps what was on it: it moves up into the scrollback with its blocks, as in Kitty, instead of
   being erased. <kbd>Shift</kbd>+<kbd>Page Up</kbd> and

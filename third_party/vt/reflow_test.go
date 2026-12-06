@@ -370,6 +370,25 @@ func TestScrollbackWrapMarks(t *testing.T) {
 	}
 }
 
+// TestScrollbackDropped: Dropped counts the lines a full scrollback lets go,
+// but not a reflow's, which ResizeMap's positions already place.
+func TestScrollbackDropped(t *testing.T) {
+	e := newEm(10, 2, "")
+	e.SetScrollbackSize(2)
+	e.Write([]byte("a\r\nb\r\nc\r\nd\r\ne"))
+	if d := e.Scrollback().Dropped(); d != 1 { // a, b, c went up; a dropped
+		t.Errorf("after pushes: %d", d)
+	}
+	e.Scrollback().SetMaxLines(1)
+	if d := e.Scrollback().Dropped(); d != 2 {
+		t.Errorf("after a cut: %d", d)
+	}
+	e.Write([]byte("0123456789")) // wraps: d goes up, c drops
+	if e.ResizeMap(5, 2) == nil || e.Scrollback().Dropped() != 3 {
+		t.Errorf("a reflow counted: %d", e.Scrollback().Dropped())
+	}
+}
+
 // TestMarginsPastBottom: a scroll region asked past the screen's bottom (a
 // TUI sized for a taller one) ends at it, as xterm's; deleting and
 // inserting lines in it once panicked on the wrap marks.
