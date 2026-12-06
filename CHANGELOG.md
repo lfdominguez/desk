@@ -10,6 +10,15 @@ day). A release's section here is its notes on GitHub. The format follows
 
 - A card's Claude now compacts its conversation at about 400K tokens instead of 200K.
 
+### Fixed
+
+- **Infra panes losing their blocks and prompt:** a pane resized while its SSH shell was still
+  opening kept the old width on the server, so fish drew long commands over the prompt and
+  output. The server now gets the pane's real size as soon as the shell opens.
+- `clear` in an infra pane no longer erases desk's history: the screen moves up into the
+  scrollback, so the blocks before it stay where they were and the next ones come out right.
+- A command that wraps at a space keeps that space in its block (`| tr` was read as `|tr`).
+
 ## [2026.12.05.2] - 2026-12-05
 
 ### Fixed

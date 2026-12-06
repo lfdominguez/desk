@@ -178,7 +178,10 @@ func (p *sshProc) Wait() (int, bool) {
 }
 
 // start sets the session up, once connected.
-func (p *sshProc) start(s *sshc.Session, release func()) {
+// start takes the shell opened at w×h; a Resize that came while it opened
+// found no session to tell, so the size it asked for goes now (else the
+// shell wraps at the old width: fish redraws a long line over the prompt).
+func (p *sshProc) start(s *sshc.Session, release func(), w0, h0 int) {
 	r, w := io.Pipe()
 	var wg sync.WaitGroup
 	for _, src := range []io.Reader{s.Stdout, s.Stderr} {
@@ -188,9 +191,14 @@ func (p *sshProc) start(s *sshc.Session, release func()) {
 	go func() { wg.Wait(); w.Close() }()
 	p.mu.Lock()
 	p.s, p.out, p.release = s, r, release
+	w1, h1 := p.w, p.h
 	p.mu.Unlock()
 	if p.ctx.Err() != nil { // closed while connecting
 		s.Close()
+		return
+	}
+	if w1 != w0 || h1 != h0 {
+		s.Resize(w1, h1)
 	}
 }
 
@@ -210,12 +218,13 @@ func (t *Term) connect(p *sshProc, host, dir string) {
 		c, release, err = sshPool.Get(p.ctx, host, o)
 	}
 	var s *sshc.Session
+	var w, h int // the size the shell opened at
 	if err == nil {
 		if t.dialed() {
 			t.step("Opening the shell", false)
 		}
 		p.mu.Lock()
-		w, h := p.w, p.h
+		w, h = p.w, p.h
 		p.mu.Unlock()
 		if len(via) > 0 {
 			s, err = c.ShellCmd("xterm-256color", w, h, nil, wrap(via, "", "-t"))
@@ -235,7 +244,7 @@ func (t *Term) connect(p *sshProc, host, dir string) {
 		telemetry.Report("ssh", err)
 		return
 	}
-	p.start(s, release)
+	p.start(s, release, w, h)
 	t.mu.Lock()
 	t.up = true
 	t.mu.Unlock()
