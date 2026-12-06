@@ -6,6 +6,13 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **This machine in the infra workspace.** Every organization now has the host `local` in its
+  Servers view, a shell on this machine with no SSH, even without a servers file. A card's Claude
+  hands cloud and cluster CLI work (aws, gcloud, kubectl, helm, terraform…) to the infra Claude,
+  which runs it there in a pane you watch and approve, instead of running it in the card.
+
 ## [2026.12.06] - 2026-12-06
 
 ### Changed

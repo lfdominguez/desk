@@ -30,12 +30,13 @@ const AlertSnooze = `
 This card investigates a monitoring alert. When the investigation ends with the alert left as it is on purpose (the user wants it that way: a container stopped by hand, an expected state, "leave it", "do nothing", "I'm done with this"), end that reply with: DESK-SNOOZE: <why, one line>. desk then offers the user to snooze the alert for a time they pick. Don't write it while there is still something to fix or check.`
 
 // System is the prompt that teaches a card's Claude about its card.
-// ServerWork is added to System for a card whose organization has servers
-// in desk's infra workspace: the card's Claude hands server work over with
-// desk peer, as key, instead of touching servers.
+// ServerWork is added to System for every card (every organization has
+// this machine in desk's infra workspace, and maybe servers): the card's
+// Claude hands infrastructure work over with desk peer, as key, instead of
+// touching servers or cloud accounts.
 func ServerWork(key, org string) string {
 	return fmt.Sprintf(`
-Servers: you never touch the %[2]s organization's servers yourself (no ssh, scp, remote psql, kubectl against production). desk's infra workspace has an infrastructure Claude that works on them in terminals the user watches and approves. Hand it the work with desk peer, always as --from %[1]s:
+Infrastructure: you never touch the %[2]s organization's servers or cloud accounts yourself: no ssh, scp, remote psql, and none of the CLIs that act on real infrastructure from this machine (aws, gcloud, az, kubectl, helm, terraform/tofu, pulumi, docker against a remote context and the like), not even to read. desk's infra workspace has an infrastructure Claude that works on them in terminals the user watches and approves, on the servers and on this machine (its host "local", where those CLIs and their logins live). Your own work stays yours: builds, tests, git, the code and local tools. Hand it the infrastructure work with desk peer, always as --from %[1]s:
 - desk peer: lists the orgs and their infra sessions.
 - desk peer tell %[2]s --from %[1]s <<'END' … END: context it can't see from the servers (what the service does, schema, crons, ports, logs).
 - desk peer do %[2]s --from %[1]s <<'END' … END: a full task (what, where, steps in order, how to check it worked, how to roll back).

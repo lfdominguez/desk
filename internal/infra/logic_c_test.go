@@ -1485,7 +1485,7 @@ func TestNewTabAndReloadErrorsC(t *testing.T) {
 	write(t, filepath.Join(root, "Acme", ".desk", serversFile), "#@ group g\nHost web1\n")
 	m.errText, m.root, m.cursor = "", root, 99
 	m.reloadConfig()
-	if len(m.tree) != 3 || m.cursor != 2 || m.errText == "" {
+	if len(m.tree) != 5 || m.cursor != 4 || m.errText == "" { // Acme, g, web1, this machine, local
 		t.Errorf("reload: %d rows, cursor %d, err %q", len(m.tree), m.cursor, m.errText)
 	}
 }
@@ -1637,7 +1637,7 @@ func TestWorkspaceAPIC(t *testing.T) {
 	w.SetFocused(false)
 	w.Reload()
 	got := make(chan bool, 1)
-	w.u.d.act(func(m *model) { got <- m.onInvestigate != nil && m.away && len(m.tree) == 3 })
+	w.u.d.act(func(m *model) { got <- m.onInvestigate != nil && m.away && len(m.tree) == 5 })
 	select {
 	case ok := <-got:
 		if !ok {

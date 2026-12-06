@@ -73,18 +73,19 @@ func TestBlocksFromOSC133(t *testing.T) {
 	}
 }
 
-// TestLoadTreeEmpty: orgs without a servers file have no servers, the old
-// Infra-Claude/<group>/ folders included.
+// TestLoadTreeEmpty: orgs without a servers file have this machine only
+// (an old Infra-Claude/<group>/ folder's hosts list is no server).
 func TestLoadTreeEmpty(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "Other", "src"), 0o755)
 	os.MkdirAll(filepath.Join(root, "Acme", oldInfraDir, "prod"), 0o755)
 	os.WriteFile(filepath.Join(root, "Acme", oldInfraDir, "prod", "hosts"), []byte("db1\n"), 0o644)
-	if tr := loadTree(root); len(tr) != 0 {
-		t.Errorf("tree: %+v", tr)
+	var got []string
+	for _, n := range loadTree(root) {
+		got = append(got, strings.Repeat(">", n.depth)+n.label)
 	}
-	if !fileExists(filepath.Join(root, "Acme", oldInfraDir)) {
-		t.Error("an org without a servers file keeps its old folder")
+	if s := strings.Join(got, " "); s != "Acme >this machine >>local Other >this machine >>local" {
+		t.Errorf("tree: %s", s)
 	}
 }
 

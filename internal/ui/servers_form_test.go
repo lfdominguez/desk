@@ -19,7 +19,7 @@ func (h *harness) acmeServers() string {
 // search; enter in a field saves it to the servers file, back to the picker.
 func TestPickerNewServer(t *testing.T) {
 	h := pickerHarness(t, 3)
-	if rows := h.u.pickRows("Acme", ""); len(rows) != 5 || !rows[4].add {
+	if rows := h.u.pickRows("Acme", ""); len(rows) != 6 || rows[4].host.Name != "local" || !rows[5].add { // the org's Claude, 3 hosts, this machine, New server
 		t.Fatalf("rows %+v", rows)
 	}
 	h.u.pickQ.SetText("db1")
