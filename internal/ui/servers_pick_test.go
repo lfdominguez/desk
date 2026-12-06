@@ -81,11 +81,11 @@ func TestPickerKeys(t *testing.T) {
 		h.r.Queue(press(key.NameDownArrow, 0))
 	}
 	h.frame()
-	if h.u.pickSel != 31 { // the org's Claude, 30 hosts and New server
+	if h.u.pickSel != 32 { // the org's Claude, 30 hosts, this machine and New server
 		t.Fatalf("down past the end: %d", h.u.pickSel)
 	}
 	h.send(key.Event{Name: key.NameUpArrow, State: key.Release})
-	if h.u.pickSel != 31 {
+	if h.u.pickSel != 32 {
 		t.Fatalf("a release moved it: %d", h.u.pickSel)
 	}
 	h.u.pickQ.SetText("h1")

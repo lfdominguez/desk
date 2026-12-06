@@ -213,11 +213,11 @@ Include ~/Work/Acme/.desk/servers-dynamic-lab.conf
 			t.Errorf("dir of %s: %s", n.host, n.dir)
 		}
 	}
-	if s := strings.Join(got, " "); s != "Acme >servers >>gw >eu/web >>web1 >eu/db >>db2 >lab >>pi" {
+	if s := strings.Join(got, " "); s != "Acme >servers >>gw >eu/web >>web1 >eu/db >>db2 >lab >>pi >this machine >>local Globex >this machine >>local" {
 		t.Fatalf("tree: %s", s)
 	}
-	if !fileExists(infra) || fileExists(filepath.Join(root, "Globex", infraDir)) {
-		t.Error("the infra dir is made for orgs with a servers file only")
+	if !fileExists(infra) || !fileExists(filepath.Join(root, "Globex", infraDir)) {
+		t.Error("every org gets its infra dir")
 	}
 	if tree[2].group != "servers" || !tree[6].pin || tree[6].desc != "primary" {
 		t.Errorf("nodes: %+v %+v", tree[2], tree[6])
@@ -275,5 +275,19 @@ func TestApplyFixesServersFile(t *testing.T) {
 	applyFixes(hostFile(infra, "old1"), "old1", []legacyFix{{"HostKeyAlgorithms", []string{"ssh-dss"}}})
 	if b, _ := os.ReadFile(filepath.Join(org, ".desk", "ssh_config")); !strings.Contains(string(b), "HostKeyAlgorithms +ssh-rsa,ssh-dss\n    HostName 192.0.2.1\n#@ group b") {
 		t.Errorf("merge must stay inside old1's block:\n%s", b)
+	}
+}
+
+// TestLocalOnce: a servers file with its own "Host local" keeps it where it
+// is, with no second one under "this machine".
+func TestLocalOnce(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "Acme", ".desk", serversFile), "#@ group web\nHost local\n")
+	var got []string
+	for _, n := range loadTree(root) {
+		got = append(got, strings.Repeat(">", n.depth)+n.label)
+	}
+	if s := strings.Join(got, " "); s != "Acme >web >>local" {
+		t.Errorf("tree: %s", s)
 	}
 }

@@ -51,11 +51,11 @@ Claude adds links itself when it opens a PR, and tickets follow their card: movi
 
 ## The infra workspace and the infra Claude
 
-An organization with a servers file (`<Org>/.desk/ssh_config`, a plain OpenSSH config) gets a **Servers** view: its infra workspace. It holds live SSH panes of the organization's servers, and an **infra Claude** beside them that runs commands in those panes. It asks you before every change: approve, always, edit or deny.
+Every organization gets a **Servers** view: its infra workspace. It holds live panes of the organization's servers (from its servers file, `<Org>/.desk/ssh_config`, a plain OpenSSH config) and of **this machine** (the host `local`, a shell here with no SSH, for the cloud and cluster CLIs installed on it), and an **infra Claude** beside them that runs commands in those panes. It asks you before every change: approve, always, edit or deny.
 
 ## Peers
 
-A card's Claude doesn't SSH into servers itself. It hands server work to the infra Claude with `desk peer`, and the card shows **⇄ \<org\> infra**. Each card gets an infra session of its own (a tab named **\<org\> · DESK-12**, with its own Claude), so two tickets' server work never mixes. The infra Claude's questions and results come back into the card's conversation. It can also write to a card unasked, or put follow-up work in To do.
+A card's Claude doesn't SSH into servers or run cloud CLIs (aws, kubectl, terraform…) itself. It hands server work to the infra Claude with `desk peer`, and the card shows **⇄ \<org\> infra**. Each card gets an infra session of its own (a tab named **\<org\> · DESK-12**, with its own Claude), so two tickets' server work never mixes. The infra Claude's questions and results come back into the card's conversation. It can also write to a card unasked, or put follow-up work in To do.
 
 Claude Code sessions outside desk can do the same through desk's bundled plugin.
 

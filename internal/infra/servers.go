@@ -7,6 +7,7 @@ import (
 	"github.com/lfdominguez/desk/internal/nowin"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -70,6 +71,13 @@ const serversFile = "ssh_config" // its name in <Org>/.desk
 
 // topGroup is the tree's name for the hosts outside any #@ group.
 const topGroup = "servers"
+
+// localHost is the alias NewTerm runs on this machine; localGroup is where
+// serverTree lists it when the servers file doesn't.
+const (
+	localHost  = "local"
+	localGroup = "this machine"
+)
 
 // serverHost is one concrete Host alias of an org's servers file.
 type serverHost struct {
@@ -462,10 +470,18 @@ func unquote(s string) string {
 // serverTree is the sidebar rows of an org with a servers file: groups in
 // the order they first appear, hidden hosts left out.
 func serverTree(org, infra, file string) []node {
-	hs, err := parseServers(file, orgOfInfra(infra), true)
+	var hs []serverHost
+	var err error
+	if file != "" {
+		hs, err = parseServers(file, orgOfInfra(infra), true)
+	}
 	out := []node{{depth: 0, label: org, org: org, dir: infra}}
 	if err != nil { // shown in the sidebar: a GUI can't print
 		out = append(out, node{depth: 1, label: "(" + filepath.Base(file) + ": " + firstLine(err.Error(), 50) + ")"})
+	}
+	if !slices.ContainsFunc(hs, func(h serverHost) bool { return h.alias == localHost }) {
+		// every org has this machine: its own CLIs (aws, kubectl…) in the infra session, no SSH
+		hs = append(hs, serverHost{alias: localHost, group: localGroup, desc: "this machine: its own CLIs (aws, gcloud, kubectl, terraform…), no SSH"})
 	}
 	var order []string
 	by := map[string][]serverHost{}

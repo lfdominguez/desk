@@ -545,8 +545,9 @@ file = "infra/ssh_config"       # default .desk/ssh_config
 
 ### Servers
 
-Under each organization with a servers file, **Servers** opens its infra workspace: session tabs,
-live SSH panes with numbered command blocks, and the org's infrastructure Claude beside them,
+Under each organization, **Servers** opens its infra workspace: session tabs, live panes on its
+servers (its servers file) and on this machine (the host `local`, a shell here for the cloud and
+cluster CLIs: aws, kubectl, terraform…, which a card's Claude hands over instead of running), with numbered command blocks, and the org's infrastructure Claude beside them,
 which runs commands in those panes and waits for your approve / always / edit / deny on every
 change (`[approvals]` in `desk.toml`). **Ctrl+Shift+K** is its palette: runbooks, files, forwards,
 notes, reports, the health check, the audit log, recordings, sharing, broadcast.

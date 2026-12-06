@@ -346,9 +346,20 @@ server, to run in another terminal (it makes its own connection):
 ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -F ~/Work/Globex/.desk/ssh_config web-01
 ```
 
+## This machine
+
+Every organization also has the host `local`, under **this machine** in its Servers view: a shell
+on this machine, with no SSH, in the organization's walls like a card's session. It's where the
+infra Claude runs the cloud and cluster CLIs installed here (aws, gcloud, az, kubectl, helm,
+terraform…) with their logins, the same way as on a server: in a pane you watch, each command
+approved. A card's Claude hands that work over instead of running those CLIs itself.
+
+A servers file can list `Host local` itself, in a group of its own; desk then doesn't add a second
+one.
+
 ## Without a servers file
 
-An organization with no servers file has no servers. The servers file is the only place desk
+An organization with no servers file has only this machine. The servers file is the only place desk
 reads them from: the older `<Org>/Infra-Claude/<group>/` folders (with their `ssh_config`,
 `hosts` or `hosts.sh`) are no longer read, so move their hosts into the servers file.
 

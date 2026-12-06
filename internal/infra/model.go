@@ -282,15 +282,13 @@ func notify() {
 }
 
 // loadTree reads each org's servers file (<root>/<org>/.desk/ssh_config, see
-// servers.go), creating its infra dir, where all its tabs work. Orgs without
-// one are skipped.
+// servers.go), creating its infra dir, where all its tabs work. An org
+// without one still has this machine (serverTree's local host).
 func loadTree(root string) []node {
 	var tree []node
 	for _, org := range deskorgs.List(root) { // desk's organizations, in all its folders
 		odir := deskorgs.Dir(root, org, "")
-		if f := serversPath(odir); f != "" {
-			tree = append(tree, serverTree(org, makeInfra(odir), f)...)
-		}
+		tree = append(tree, serverTree(org, makeInfra(odir), serversPath(odir))...)
 	}
 	return tree
 }

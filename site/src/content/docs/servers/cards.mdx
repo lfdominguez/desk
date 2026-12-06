@@ -14,11 +14,14 @@ card's conversation.
 
 ## How a card hands work over
 
-Cards of an organization with a [servers file](/servers/servers-file/) get two things in
-their Claude session:
+Every card gets two things in its Claude session:
 
-- Instructions to never touch the organization's servers themselves (no ssh, scp, remote psql,
-  kubectl against production), and to use `desk peer` instead.
+- Instructions to never touch the organization's servers or cloud accounts themselves: no ssh,
+  scp or remote psql, and none of the CLIs that act on real infrastructure from this machine
+  (aws, gcloud, az, kubectl, helm, terraform/tofu, pulumi…). They use `desk peer` instead, and
+  the infra Claude runs those CLIs on the host `local` (see
+  [This machine](/servers/servers-file/#this-machine)). Builds, tests, git and the code stay
+  the card's.
 - Permission to run `desk peer` without asking you.
 
 <Steps>
