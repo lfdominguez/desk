@@ -2127,6 +2127,27 @@ func TestTicketSync(t *testing.T) {
 	}
 }
 
+// TestSplitKept: the org a card handed server work to is kept on the card,
+// so its session view comes back split after a restart.
+func TestSplitKept(t *testing.T) {
+	h := newHarness(t)
+	localServer(t, h.u.root, "Acme")
+	h.u.infra = infra.New(h.u.root, func() {})
+	defer h.u.infra.Close()
+	c := h.u.b.Add(h.u.b.Column("In progress"), kanban.Card{Title: "Check web", Org: "Acme"})
+	infraTasks = func(*infra.Workspace) []infra.Task {
+		return []infra.Task{{ID: 1, Org: "Acme", From: c.Key(), Text: "check nginx"}}
+	}
+	defer func() { infraTasks = (*infra.Workspace).Tasks }()
+	h.frame()
+	if got := h.u.b.Card(c.ID).Infra; got != "Acme" {
+		t.Fatalf("card's infra org %q", got)
+	}
+	if u := newUI(h.u.b, h.u.path); u.cardInfra[c.ID] != "Acme" {
+		t.Fatalf("after a restart the split's org is %q", u.cardInfra[c.ID])
+	}
+}
+
 // TestSplitWithServers: a card that handed server work to its org's infra
 // session shows that session beside its chat, can show the chat alone, and
 // the servers view has the way back to the card.

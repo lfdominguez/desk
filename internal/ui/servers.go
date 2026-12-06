@@ -88,6 +88,10 @@ func (u *ui) infraRead() {
 	for _, t := range u.infraTasks { // remembered past the task: the split and the way back stay
 		if c := u.cardOfKey(t.From); c != nil {
 			u.cardInfra[c.ID] = t.Org
+			if c.Infra != t.Org { // kept on the card: the split comes back after a restart
+				c.Infra = t.Org
+				u.save()
+			}
 		}
 	}
 }
