@@ -197,7 +197,7 @@ func TestReferenced(t *testing.T) {
 		t.Errorf("suggestion: %q", s)
 	}
 	bs2 := []Block{{N: 1, Cmd: "ls", Output: "a"}, {N: 2, Cmd: "df"}}
-	if p := buildPrompt("#1", "h", bs2, bs2[:1], nil, nil); !strings.Contains(p, "<block n=1 exit=0 by=you>\n$ ls\na\n</block>") ||
+	if p := buildPrompt("#1", "h", "", bs2, bs2[:1], nil, nil); !strings.Contains(p, "<block n=1 exit=0 by=you>\n$ ls\na\n</block>") ||
 		!strings.Contains(p, "#2 exit=0 by=you $ df  (output omitted") || strings.Contains(p, "<block n=2") {
 		t.Errorf("prompt: %s", p)
 	}
@@ -220,7 +220,7 @@ func TestScreenSnapshot(t *testing.T) {
 	if rows, _, _, _ := term.Rows(5, func(int) color.Color { return nil }); rows[0].Running {
 		t.Error("alt screen must not get block decoration")
 	}
-	p := buildPrompt("what is using cpu?", "h", nil, nil, &s, nil)
+	p := buildPrompt("what is using cpu?", "h", "", nil, nil, &s, nil)
 	if !strings.Contains(p, "<screen alt=true running=\"htop\">\n  PID USER  CPU%") {
 		t.Errorf("prompt: %s", p)
 	}
@@ -387,6 +387,7 @@ func TestShellIntegration(t *testing.T) {
 				t.Errorf("block: %+v", b)
 			}
 			wait("prompt after run", term.AtPrompt) // fish marks it a moment after the block ends
+			wait("the shell's name", func() bool { return term.Shell() == name })
 			if r := term.SendKeys("x"); !r.IsError {
 				t.Errorf("send_keys at a prompt should refuse: %q", r.Text)
 			}
@@ -1532,7 +1533,7 @@ func TestBroadcastTyping(t *testing.T) {
 
 func TestServerNotes(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	if err := addNote("Acme", "web-01", "nginx config in /srv/conf;\nreload php-fpm after changes, password=hunter2"); err != nil {
+	if _, err := editNotes(notesPath("Acme", "web-01"), "", "nginx config in /srv/conf;\nreload php-fpm after changes, password=hunter2", false); err != nil {
 		t.Fatal(err)
 	}
 	tab := &Tab{org: "Acme"}
@@ -2102,7 +2103,7 @@ func TestUnseen(t *testing.T) {
 	if got := unseen("and now?", bs, map[int]bool{2: true}, seen); len(got) != 1 || got[0].N != 2 {
 		t.Fatalf("pinned: %v", got)
 	}
-	if p := buildPrompt("and now?", "h", bs, nil, nil, seen); !strings.Contains(p, "#1 exit=0 by=you $ ls  (output sent earlier)") {
+	if p := buildPrompt("and now?", "h", "", bs, nil, nil, seen); !strings.Contains(p, "#1 exit=0 by=you $ ls  (output sent earlier)") {
 		t.Fatalf("index: %s", p)
 	}
 }

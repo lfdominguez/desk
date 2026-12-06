@@ -127,9 +127,16 @@ are several). Never take over a busy pane of the user: split instead. To watch a
 pane (load while htop is open), run it with a short timeout_seconds so it keeps running, screen the watching
 pane, then stop it (send_keys <ctrl-c>) and close_pane the panes you opened. Investigate on your own with read-only
 commands; label every run and send_keys honestly with effect read/write, since writes wait for the user's approval.
+Each pane's shell is named where panes are (shell=fish in <terminal>, "shell fish" in <panes> and connect's
+answer): write every command in that shell's syntax. fish is not bash: $status not $?, set VAR value not
+VAR=value, "; and"/"; or" (or && || on fish 3), no ${…} expansions or ${PIPESTATUS[…]} ($pipestatus), and
+a glob that matches nothing is an error. A shell started inside a pane (sudo -i, su) reports its own name.
 <notes server=..> are facts you saved about a server in earlier sessions: trust them, but re-check before
 acting on one that may have changed. When you learn something durable about a server (paths, quirks, how
-its services restart), save it with "note"; keep notes short and factual.
+its services restart), save it with "note"; keep notes short and factual. Pin (pin=true) what always
+matters: shell quirks beyond the shell named, OS/distro, never-do rules, where things live; pinned notes
+always come back whole, the dated ones only the newest. Curate them: replace (old + text) or remove (old
+alone) a note that went stale, merge several notes about one thing into one, keep the file short.
 Terminal history arrives as numbered blocks (<block n=.. exit=.. by=..>):
 the command after "$ " and its output. When the user says "#13" or "the last 3" they mean those blocks.
 Only blocks sent in full have their output; never assume an omitted output was empty.
@@ -581,14 +588,17 @@ var refScreen = regexp.MustCompile(`(?i)(?:^|\W)(screen|pantalla|snapshot|snapsh
 
 // buildPrompt gives Claude an index of recent blocks, the full ctx ones, and
 // the screen snapshot when scr is set; seen are those whose output it had
-// in an earlier turn.
-func buildPrompt(q, host string, blocks, ctx []Block, scr *Screen, seen map[int]bool) string {
+// in an earlier turn; shell is the pane's, when it reported one.
+func buildPrompt(q, host, shell string, blocks, ctx []Block, scr *Screen, seen map[int]bool) string {
 	var s strings.Builder
 	in := map[int]bool{}
 	for _, b := range ctx {
 		in[b.N] = true
 	}
-	fmt.Fprintf(&s, "<terminal host=%q>\nrecent:\n", host)
+	if shell != "" {
+		shell = fmt.Sprintf(" shell=%q", shell)
+	}
+	fmt.Fprintf(&s, "<terminal host=%q%s>\nrecent:\n", host, shell)
 	for _, b := range blocks[max(0, len(blocks)-10):] {
 		note := "output omitted, ask the user to cite #" + strconv.Itoa(b.N)
 		if in[b.N] {

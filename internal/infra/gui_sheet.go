@@ -841,8 +841,8 @@ var guiCommands = []struct {
 	run              func(u *ui)
 }{
 	{"New directory split (files)", "browse this server and copy to this machine", "infra.files", (*ui).openFiles},
-	{"Open server notes", "what Claude remembers about each server (markdown, editable)", "", func(u *ui) {
-		d := filepath.Join(stateDir(), "notes")
+	{"Open server notes", "what Claude remembers about each server of this organization (markdown, editable)", "", func(u *ui) {
+		d := u.notesDir()
 		os.MkdirAll(d, 0o700)
 		openLocal(d)
 	}},

@@ -13,14 +13,17 @@ does the tab's infra Claude. The output stays: every command becomes a numbered 
 
 <figure class="cut">
 
-![The header of web-02's pane: a green dot, web-02, 192.0.2.12, "□ screen off", "click #n to pin · ⇧ copies its output · ⌃⇧↑ picks" and a ×](../../../assets/shots/srv-workspace-pane-head.png)
+![The header of web-02's pane: a green dot, web-02, 192.0.2.12, "Edit notes", "□ screen off", "click #n to pin · ⇧ copies its output · ⌃⇧↑ picks" and a ×](../../../assets/shots/srv-workspace-pane-head.png)
 
-<figcaption>The server, its address, the screen toggle, a reminder of the block keys, and ×.</figcaption>
+<figcaption>The server, its address, Edit notes, the screen toggle, a reminder of the block keys, and ×.</figcaption>
 </figure>
 
 - The dot is green once the server answered, orange while it hasn't.
 - A **Claude** pill means Claude opened this pane. A **typing into every pane** pill means
   [broadcast](#broadcast) is on.
+- **Edit notes** (on the focused pane) opens what Claude remembers about this server, its
+  [notes](/servers/infra-claude/#notes) file, in your editor (made with an empty
+  `## Pinned` section when there's none yet).
 - The **screen** toggle (on the focused pane) decides whether Claude gets a snapshot of the
   screen with your question:
   - **screen off**: only when it looks needed (see [What Claude sees](#what-claude-sees)).
@@ -57,6 +60,9 @@ A shell started from it (`sudo -i`, `su -`, `sudo -u www-data bash`, `ssh` to an
 `docker exec -it … sh`) gets the same integration when its prompt shows, without clearing the
 screen: the pane holds that shell's output until it answers (3 seconds at most), so the line
 desk typed never shows, and its commands are blocks too.
+At each prompt the integration also tells desk which shell it is (bash, zsh, fish or PowerShell),
+so Claude writes its commands in that shell's syntax; a shell started inside names itself, and
+the outer one again once you leave it.
 On Linux the local pane runs bash; on macOS, bash 4.4 or newer from your `PATH`, else zsh.
 On Windows, the local pane runs PowerShell (`pwsh` when it's on your `PATH`, else Windows
 PowerShell), which gets blocks and keeps its folder and environment variables over a restart too:

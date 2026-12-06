@@ -177,13 +177,17 @@ var mcpTools = []map[string]any{
 	},
 	{
 		"name": "note",
-		"description": "Save a durable fact about a pane's server for future sessions: where its configs and logs live, " +
-			"quirks, how its services are restarted, what a cron job does. One fact per call, one line. Not transient state " +
-			"(load, a current error). Notes come back in <notes> when the server shows up again.",
+		"description": "Save, pin, replace or remove a durable fact about a pane's server, for future sessions: where its configs " +
+			"and logs live, quirks, how its services are restarted, what a cron job does. One fact per call, one line. Not transient " +
+			"state (load, a current error). text alone adds a dated note; pin=true puts it in the Pinned section, which always " +
+			"comes back whole (shell quirks, OS/distro, never-do rules, where things live). old (an exact part of one note's line) " +
+			"with text replaces that line, with no text removes it: fix notes that went stale and merge several about one thing " +
+			"into one. Notes come back in <notes> when the server shows up again.",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
 			"pane": paneProp,
-			"text": map[string]any{"type": "string"}},
-			"required": []string{"text"}},
+			"text": map[string]any{"type": "string", "description": "The fact, one line. Empty with old: remove that note."},
+			"pin":  map[string]any{"type": "boolean", "description": "Keep it in Pinned: never cut, always sent."},
+			"old":  map[string]any{"type": "string", "description": "An exact part of the one note line to replace or remove."}}},
 	},
 	{
 		"name": "file_read",
@@ -708,6 +712,8 @@ func (t *Tab) callTool(c toolCall) toolResult {
 		Title    string `json:"title"`
 		Notes    string `json:"notes"`
 		Text     string `json:"text"`
+		Old      string `json:"old"`
+		Pin      bool   `json:"pin"`
 		Name     string `json:"name"`
 		Markdown string `json:"markdown"`
 		Hours    int    `json:"hours"`
@@ -795,7 +801,8 @@ func (t *Tab) callTool(c toolCall) toolResult {
 		}
 		return t.changes(p, a.Hours)
 	case "note":
-		if err := addNote(t.org, p.name, a.Text); err != nil {
+		did, err := editNotes(t.notesFile(p.name), a.Old, a.Text, a.Pin)
+		if err != nil {
 			return toolResult{Text: err.Error(), IsError: true}
 		}
 		t.mu.Lock()
@@ -804,7 +811,7 @@ func (t *Tab) callTool(c toolCall) toolResult {
 		}
 		t.notesSent[p.name] = true // it knows its own note
 		t.mu.Unlock()
-		return toolResult{Text: "noted for " + p.name}
+		return toolResult{Text: did + " for " + p.name}
 	case "close_pane":
 		if !p.claude {
 			return toolResult{Text: fmt.Sprintf("pane %d is the user's; you can only close panes you opened", p.id), IsError: true}
@@ -913,8 +920,8 @@ func (t *Tab) openPane(n node) toolResult {
 				return toolResult{IsError: true, Text: fmt.Sprintf("couldn't connect to %s and the user closed pane %d instead of retrying. Don't connect to it again; "+
 					"ask the user how to go on.", n.label, p.id)}
 			case tm.AtPrompt():
-				return toolResult{Text: t.notesFor(n.label) + fmt.Sprintf("opened pane %d on %s, at a shell prompt, after the user fixed the "+
-					"connection. Pass pane=%d; close_pane it when done.", p.id, n.label, p.id)}
+				return toolResult{Text: t.notesFor(n.label) + fmt.Sprintf("opened pane %d on %s, at a shell prompt%s, after the user fixed the "+
+					"connection. Pass pane=%d; close_pane it when done.", p.id, n.label, shellSaid(tm), p.id)}
 			case time.Now().After(end):
 				return toolResult{IsError: true, Text: fmt.Sprintf("still can't connect to %s after %s; pane %d keeps its \"can't connect\" box. Don't open "+
 					"another: ask the user, and connect again once they say it's fixed.", n.label, connectHold, p.id)}
@@ -925,7 +932,7 @@ func (t *Tab) openPane(n node) toolResult {
 		return toolResult{IsError: true, Text: fmt.Sprintf("opened pane %d on %s but it has no shell prompt (still connecting, a login prompt, or the "+
 			"connection failed; the user sees why). Screen:\n%s", p.id, n.label, p.term.Screen().Text)}
 	}
-	return toolResult{Text: t.notesFor(n.label) + fmt.Sprintf("opened pane %d on %s, at a shell prompt. Pass pane=%d; close_pane it when done.", p.id, n.label, p.id)}
+	return toolResult{Text: t.notesFor(n.label) + fmt.Sprintf("opened pane %d on %s, at a shell prompt%s. Pass pane=%d; close_pane it when done.", p.id, n.label, shellSaid(p.term), p.id)}
 }
 
 var orgTool = map[string]bool{"secrets_search": true, "secret_get": true, "nagios": true, "metrics": true}

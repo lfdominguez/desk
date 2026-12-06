@@ -12,6 +12,20 @@ day). A release's section here is its notes on GitHub. The format follows
   Servers view, a shell on this machine with no SSH, even without a servers file. A card's Claude
   hands cloud and cluster CLI work (aws, gcloud, kubectl, helm, terraform…) to the infra Claude,
   which runs it there in a pane you watch and approve, instead of running it in the card.
+- **Server memory.** The infra Claude's notes about a server now have a Pinned section that always
+  reaches it whole, however long the file grows, and Claude curates them: it pins what always
+  matters (the OS, shell quirks, rules never to break), replaces or removes notes that went stale
+  and merges notes about one thing. **Edit notes** on the focused pane's header opens that
+  server's notes.
+- The infra Claude knows each pane's shell (bash, zsh, fish or PowerShell, also a shell started
+  inside with `sudo -i`) and writes its commands in that shell's syntax, so a fish server no
+  longer gets bash-only commands.
+
+### Changed
+
+- Server notes live in the organization's folder, `<Org>/.desk/servers/<server>.md`, beside its
+  servers file; each moves there from `~/.local/state/desk/infra/notes/` the first time it is used.
+  **Open server notes** opens the organization's folder.
 
 ### Fixed
 

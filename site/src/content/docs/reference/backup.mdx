@@ -13,8 +13,8 @@ a board that gets spoiled.
 |---|---|
 | `~/.local/share/desk/` | The board (cards, columns, archive), every card's conversation as desk shows it, pasted images. **The one that matters most.** |
 | `~/.config/desk/` | desk's settings: search folders, languages, shortcuts, the workspace's layout. |
-| `~/.local/state/desk/infra/` | The infra workspace: open tabs, pins, the audit log, recordings, the infra Claude's server notes. |
-| `<Org>/.desk/` in each organization | Its accounts (`desk.toml`), servers file, drawings, runbooks, company log and budgets. Often already in your organizations' own backups or Git: check they include `.desk/`. |
+| `~/.local/state/desk/infra/` | The infra workspace: open tabs, pins, the audit log, recordings. |
+| `<Org>/.desk/` in each organization | Its accounts (`desk.toml`), servers file, the infra Claude's server notes, drawings, runbooks, company log and budgets. Often already in your organizations' own backups or Git: check they include `.desk/`. |
 | `~/.claude/projects/` and `~/Secure/Claudes/<Org>/projects/` | Claude Code's own sessions. desk keeps only each session's ID: without these, a card shows its conversation but its Claude starts over instead of resuming. |
 
 Leave out `~/.cache/desk/`, the sockets in `$XDG_RUNTIME_DIR/desk/`, and `board.json.lock` and

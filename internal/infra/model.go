@@ -365,7 +365,7 @@ func (t *Tab) describePanes() string {
 	var ds []string
 	focus := t.focused()
 	for _, p := range t.panes {
-		d := fmt.Sprintf("pane %d on %s: %s", p.id, p.name, p.term.Status())
+		d := fmt.Sprintf("pane %d on %s: %s%s", p.id, p.name, p.term.Status(), shellSaid(p.term))
 		if p == focus {
 			d += ", the user's focus"
 		}
@@ -1457,7 +1457,7 @@ func (m *model) send(t *Tab, q string, e *chatEntry) error {
 			s := t.term.Screen()
 			scr = &s
 		}
-		prompt = buildPrompt(q, p.name, blocks, ctx, scr, t.blocksSent[p.id])
+		prompt = buildPrompt(q, p.name, t.term.Shell(), blocks, ctx, scr, t.blocksSent[p.id])
 	}
 	if len(t.panes) > 1 || t.orgOnly {
 		t.mu.Lock()
