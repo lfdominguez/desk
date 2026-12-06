@@ -365,6 +365,16 @@ func (u *ui) pane(gtx layout.Context, t *guiTab, i int) layout.Dimensions {
 				u.tipW(gtx, id, d, 460, 600, u.connSteps(ss, gtx.Now))
 				return layout.Inset{Right: 6}.Layout(gtx, func(layout.Context) layout.Dimensions { return d })
 			}),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { // what Claude remembers about this server
+				if !p.Focused {
+					return layout.Dimensions{}
+				}
+				d, ok := u.button(gtx, fmt.Sprintf("notes%p", p.Term), cPanelCard, cHover, rCtl, layout.Inset{Top: 2, Bottom: 2, Left: 7, Right: 7}, u.lbl("Edit notes", 11, cText2, fSemi(sansFont)))
+				if ok {
+					editPaneNotes(t, p.Name)
+				}
+				return layout.Inset{Right: 6}.Layout(gtx, func(layout.Context) layout.Dimensions { return d })
+			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if !p.Focused {
 					return layout.Dimensions{}

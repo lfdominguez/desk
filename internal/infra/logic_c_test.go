@@ -235,7 +235,7 @@ func TestRecorderErrorsAndPruneSkipsDirsC(t *testing.T) {
 func TestNotesErrorsAndCapC(t *testing.T) {
 	st := stateC(t)
 	write(t, filepath.Join(st, "desk", "infra", "notes", "Acme"), "not a dir")
-	if err := addNote("Acme", "web1", "configs in /srv"); err == nil {
+	if _, err := editNotes(notesPath("Acme", "web1"), "", "configs in /srv", false); err == nil {
 		t.Error("an unwritable notes dir must fail")
 	}
 	long := strings.Repeat("- old note\n", maxNotes/11+10) + "- newest\n"

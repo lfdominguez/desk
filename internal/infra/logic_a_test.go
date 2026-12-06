@@ -244,9 +244,9 @@ func TestBuildPromptA(t *testing.T) {
 	}
 	big := Block{N: 12, Cmd: "journalctl", Output: strings.Join(lines, "\n"), Exit: 3, ByClaude: true}
 	blocks[11] = big
-	p := buildPrompt("why?", "web1", blocks, []Block{big}, &Screen{Text: "htop here", Alt: true, Running: "htop"}, nil)
+	p := buildPrompt("why?", "web1", "fish", blocks, []Block{big}, &Screen{Text: "htop here", Alt: true, Running: "htop"}, nil)
 	for _, want := range []string{
-		"<terminal host=\"web1\">\nrecent:\n#3 ",
+		"<terminal host=\"web1\" shell=\"fish\">\nrecent:\n#3 ",
 		"#12 exit=3 by=claude $ journalctl  (output below)",
 		"#11 exit=0 by=you $ cl  (output omitted, ask the user to cite #11)",
 		"<block n=12 exit=3 by=claude>\n$ journalctl\n[…50 lines cut]\n",
@@ -988,7 +988,7 @@ func TestOpenPaneA(t *testing.T) {
 	if r := tab.openPane(n); !r.IsError || r.Text != "could not open a pane on web1" {
 		t.Errorf("no pane: %+v", r)
 	}
-	addNote("OpenOrg", "web1", "php-fpm restarts with systemctl")
+	editNotes(notesPath("OpenOrg", "web1"), "", "php-fpm restarts with systemctl", false)
 	term, _ := fakeTermA(t, "web1")
 	setDispatchA(t, func(msg tea.Msg) {
 		if pm, ok := msg.(paneMsg); ok {
@@ -2157,7 +2157,7 @@ func TestSendPromptA(t *testing.T) {
 		org.peerCtx != nil || !org.busy || lastChatA(org) != "hi" || e.screen {
 		t.Errorf("org prompt: %q", sent.Message.Content)
 	}
-	addNote("SendOrg", "web1", "uses /srv")
+	editNotes(notesPath("SendOrg", "web1"), "", "uses /srv", false)
 	t1, _ := fakeTermA(t, "web1")
 	t2, _ := fakeTermA(t, "web1")
 	t1.blocks = []Block{{N: 1, Cmd: "ls", Output: "a\nb"}, {N: 2, Cmd: "df"}}

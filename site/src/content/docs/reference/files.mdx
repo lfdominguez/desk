@@ -58,6 +58,7 @@ Older versions of desk kept `desk.toml` and `ssh_config` in the organization's f
 | `<Org>/.desk/ssh_config` | The organization's servers file (or the one `[servers] file` names). See [The servers file](/servers/servers-file/). |
 | `<Org>/.desk/servers-dynamic.conf` | What a `#@ hosts-cmd` printed last (`servers-dynamic-<group>.conf` for one in a group). |
 | `<Org>/.desk/infra/` | The infra Claude's working folder, made when the organization has a servers file (an older `<Org>/Infra-Claude/` moves here). Put a `CLAUDE.md` here for it to read. |
+| `<Org>/.desk/servers/<server>.md` | The infra Claude's [notes](/servers/infra-claude/#notes) about each server: a `## Pinned` section, then dated lines. Older desk versions kept them in `~/.local/state/desk/infra/notes/<org>/`; each moves here the first time desk reads or writes it. |
 | `<Org>/.desk/infra/runbooks/` | Runbooks: Markdown with `sh` blocks and `{{parameters}}`. The infra Claude saves new ones here too. |
 | `<Org>/.desk/drawings/` | The organization's [drawings](/drawings/overview/), one `<name>.excalidraw` each, and its library, `library.excalidrawlib`. Beside each drawing desk keeps hidden `.<name>.desk.json` (its Claude's session, its suggestions and the link it was shared as), `.<name>.chat.jsonl` (its chat) and `.<name>.share.html` (the page Share publishes). |
 | `<Org>/.desk/drawings/<card id>/` | A card's own drawings, the same way. |
@@ -90,7 +91,6 @@ Your Telegram account's session after **Log in** on [Settings → Telegram](/org
 | `pins` | Pinned servers, one per line. |
 | `audit/<org>/<date>.jsonl` | The audit log: every command that ran and every approval, who did it (you or Claude), the exit code, time and the output's end. |
 | `recordings/<org>/<time>-<server>.cast` | Recordings of the panes, as asciicasts (`asciinema play <file>`). `record = false` in `desk.toml` turns them off. |
-| `notes/<org>/<server>.md` | The infra Claude's notes about each server. |
 | `reports/<org>-<time>.md` | Incident reports. |
 | `backups/<org>/<host>/` | A file's old content, kept before the infra Claude's `file_write` or `file_edit` changes it, named by time and path. Kept until you clear them. |
 | `always/<org>.json` | The commands you answered **always** to. Edit it to take one back. |

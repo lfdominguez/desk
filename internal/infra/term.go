@@ -74,6 +74,7 @@ type Term struct {
 	dropped    bool              // it ended with the link, not by itself
 	code       int               // the program's exit status, once exited (-1: signaled)
 	cwd        string            // the shell's directory, from OSC 7 at each prompt
+	shell      string            // the shell at the prompt (bash, zsh, fish, powershell), from OSC 6976 (shellname.go)
 	env, env0  map[string]string // exported environment now, and as the shell started (OSC 6973)
 	restore    string            // commands run after the shell integration (cd, exports of a restored session)
 	psRestore  string            // restore's environment for PowerShell ("; $env:K = 'v'"…)
@@ -131,15 +132,15 @@ type Row struct {
 // shell parses; each runs only its own eval'd part. Leading space keeps it out
 // of history (HISTCONTROL=ignorespace, zsh hist_ignore_space, fish always).
 // ponytail: zsh themes that rebuild PS1 on every precmd (p10k) drop the B mark.
-const shellIntegration = ` test -n "$BASH_VERSION" && eval '__desk_d(){ printf "\033]133;D;%s\007\033]7;%s\007" $? "$PWD"; __desk_e; }; ` + shEnvFuncs +
+const shellIntegration = ` test -n "$BASH_VERSION" && eval '__desk_d(){ printf "\033]133;D;%s\007\033]7;%s\007\033]6976;bash\007" $? "$PWD"; __desk_e; }; ` + shEnvFuncs +
 	`PROMPT_COMMAND="__desk_d${PROMPT_COMMAND:+;$PROMPT_COMMAND}"; PS1="$PS1\[\033]133;B\007\]"; PS0="\033]133;C\007"'; ` +
-	`test -n "$ZSH_VERSION" && eval '__desk_d(){ printf "\033]133;D;%s\007\033]7;%s\007" $? "$PWD"; __desk_e; }; __desk_c(){ printf "\033]133;C\007"; }; ` + shEnvFuncs +
+	`test -n "$ZSH_VERSION" && eval '__desk_d(){ printf "\033]133;D;%s\007\033]7;%s\007\033]6976;zsh\007" $? "$PWD"; __desk_e; }; __desk_c(){ printf "\033]133;C\007"; }; ` + shEnvFuncs +
 	`precmd_functions=(__desk_d $precmd_functions); preexec_functions+=(__desk_c); PS1="$PS1%{$(printf "\033]133;B\007")%}"'; ` +
 	`test -n "$FISH_VERSION" && eval 'function __desk_c --on-event fish_preexec; printf "\e]133;C\a"; end; ` +
 	`function __desk_d --on-event fish_postexec; printf "\e]133;D;%s\a" $status; end; ` +
 	`function __desk_e; set -l e (begin; env -0 2>/dev/null; or env; end | base64 | string join ""); if test "$e" != "$__desk_le"; set -g __desk_le $e; printf "\e]6973;%s\a" $e; end; end; ` +
 	`function __desk_u; set -e $argv; end; ` +
-	`functions -q __desk_p; or functions -c fish_prompt __desk_p; function fish_prompt; printf "\e]7;%s\a" $PWD; __desk_e; __desk_p; printf "\e]133;B\a"; end'; clear` + "\r"
+	`functions -q __desk_p; or functions -c fish_prompt __desk_p; function fish_prompt; printf "\e]7;%s\a\e]6976;fish\a" $PWD; __desk_e; __desk_p; printf "\e]133;B\a"; end'; clear` + "\r"
 
 // shEnvFuncs (bash and zsh): __desk_e reports the exported environment
 // (OSC 6973, base64 of env -0) whenever it changed since the last prompt, so a
@@ -159,7 +160,7 @@ const shEnvFuncs = `__desk_e(){ local e; e=$( (env -0 2>/dev/null || env) | base
 // which leaves the pane without blocks or directory.
 const psIntegration = `function global:__deskE { $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(((Get-ChildItem Env:) | ForEach-Object { $_.Name + '=' + $_.Value }) -join [char]0)); if ($b -ne $global:__deskLE) { $global:__deskLE = $b; "$([char]27)]6973;$b$([char]7)" } }; ` +
 	`$global:__deskP = $function:prompt; function global:prompt { $e = if ($?) { 0 } elseif ($global:LASTEXITCODE) { $global:LASTEXITCODE } else { 1 }; ` +
-	`"$([char]27)]133;D;$e$([char]7)$([char]27)]7;$($PWD.ProviderPath)$([char]7)" + (__deskE) + (& $global:__deskP) + "$([char]27)]133;B$([char]7)" }; ` +
+	`"$([char]27)]133;D;$e$([char]7)$([char]27)]7;$($PWD.ProviderPath)$([char]7)$([char]27)]6976;powershell$([char]7)" + (__deskE) + (& $global:__deskP) + "$([char]27)]133;B$([char]7)" }; ` +
 	`if (Get-Module PSReadLine) { function global:PSConsoleHostReadLine { $l = [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($host.Runspace, $ExecutionContext); [Console]::Write("$([char]27)]133;C$([char]7)"); $l } }; Clear-Host`
 
 // promptEnd is how a shell prompt ends: bash $ #, zsh %, fish > ❯.
@@ -261,6 +262,7 @@ func startTerm(host string, p proc, w, h int, notify func(), prelude paneState) 
 	t.emu.RegisterOscHandler(133, t.osc133)
 	t.emu.RegisterOscHandler(7, t.osc7)
 	t.emu.RegisterOscHandler(6973, t.oscEnv)
+	t.emu.RegisterOscHandler(6976, t.oscShell)
 	t.replay(prelude)
 
 	go io.Copy(p, t.emu) // keys and terminal replies -> the program

@@ -3,63 +3,238 @@ package infra
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
 
 // Server notes: durable facts Claude learns about a server (where configs
-// live, quirks, how to restart things), saved with the note tool in
-// $XDG_STATE_HOME/desk/infra/notes/<org>/<server>.md and handed back the first time
-// the server comes up in a conversation. Plain markdown: edit or delete freely.
+// live, quirks, how to restart things), kept with the note tool in the
+// organization's <Org>/.desk/servers/<server>.md (notesFile) and handed back
+// the first time the server comes up in a conversation. Plain markdown, edit
+// freely: a "## Pinned" section on top (sent whole, up to maxPinned), then
+// dated "- YYYY-MM-DD fact" lines (the newest sent, up to maxNotes in all).
 
 // maxNotes caps what a server's notes put into a prompt.
 const maxNotes = 6000
 
+// maxPinned caps the pinned part of it, keeping the first lines.
+const maxPinned = 2000
+
+// pinnedHead starts a notes file's pinned section.
+const pinnedHead = "## Pinned"
+
+// datedNote is a log line: "- 2026-01-31 fact".
+var datedNote = regexp.MustCompile(`^- \d{4}-\d{2}-\d{2} `)
+
+// notesPath is where a server's notes lived before they moved into the
+// organization's folder, and still live for a tab without an infra dir.
 func notesPath(org, server string) string {
 	return filepath.Join(stateDir(), "notes", orgDirName(org), strings.ReplaceAll(server, "/", "_")+".md")
 }
 
-// addNote appends one dated line to server's notes.
-func addNote(org, server, text string) error {
-	text = strings.Join(strings.Fields(redact(text)), " ")
-	if text == "" {
-		return fmt.Errorf("empty note")
+// notesFile is server's notes file for a tab of org whose dir is dir: in the
+// org's .desk/servers when dir is its infra dir, where an older notesPath
+// file moves first (renamed, or copied then removed across filesystems;
+// never over a file already there).
+func notesFile(org, dir, server string) string {
+	old := notesPath(org, server)
+	if !isInfraDir(dir) {
+		return old
 	}
-	p := notesPath(org, server)
-	os.MkdirAll(filepath.Dir(p), 0o700)
-	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	p := filepath.Join(filepath.Dir(dir), "servers", filepath.Base(old))
+	if _, err := os.Lstat(p); errors.Is(err, fs.ErrNotExist) {
+		if b, err := os.ReadFile(old); err == nil && os.MkdirAll(filepath.Dir(p), 0o700) == nil {
+			if os.Rename(old, p) != nil && writeNotes(p, string(b)) == nil {
+				os.Remove(old)
+			}
+		}
+	}
+	return p
+}
+
+func (t *Tab) notesFile(server string) string { return notesFile(t.org, t.dir, server) }
+
+// notes is a notes file split: its pinned lines, then the rest (the log).
+type notes struct{ pinned, log []string }
+
+func parseNotes(s string) notes {
+	var n notes
+	lines := strings.Split(s, "\n")
+	i := 0
+	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
+		i++
+	}
+	if i < len(lines) && strings.TrimSpace(lines[i]) == pinnedHead {
+		for i++; i < len(lines) && !strings.HasPrefix(lines[i], "## ") && !datedNote.MatchString(lines[i]); i++ {
+			if strings.TrimSpace(lines[i]) != "" {
+				n.pinned = append(n.pinned, lines[i])
+			}
+		}
+	}
+	for ; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) != "" {
+			n.log = append(n.log, lines[i])
+		}
+	}
+	return n
+}
+
+func (n notes) String() string {
+	var b strings.Builder
+	if len(n.pinned) > 0 {
+		b.WriteString(pinnedHead + "\n" + strings.Join(n.pinned, "\n") + "\n\n")
+	}
+	for _, l := range n.log {
+		b.WriteString(l + "\n")
+	}
+	return b.String()
+}
+
+// editNotes changes the notes file p as the note tool asks: text alone adds
+// a dated line (pin: a pinned one); old, an exact part of one line, with
+// text replaces that line (dated today, or pinned when it was or pin is
+// set), without text removes it. It says what it did.
+func editNotes(p, old, text string, pin bool) (string, error) {
+	text = strings.Join(strings.Fields(redact(text)), " ")
+	if text == "" && old == "" {
+		return "", fmt.Errorf("empty note")
+	}
+	b, err := os.ReadFile(p)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	n := parseNotes(string(b))
+	did, at := "noted", -1
+	if pin {
+		did = "pinned"
+	}
+	if old != "" {
+		var in *[]string
+		hits := 0
+		for _, s := range []*[]string{&n.pinned, &n.log} {
+			for i, l := range *s {
+				if strings.Contains(l, old) {
+					in, at = s, i
+					hits++
+				}
+			}
+		}
+		switch {
+		case hits == 0:
+			return "", fmt.Errorf("no note contains %q", old)
+		case hits > 1:
+			return "", fmt.Errorf("%d notes contain %q: quote more of the one you mean", hits, old)
+		}
+		*in = slices.Delete(*in, at, at+1)
+		if in != &n.pinned {
+			at = -1
+		}
+		pin = pin || in == &n.pinned
+		did = "replaced"
+		if text == "" {
+			did = "removed"
+		}
+	}
+	switch {
+	case text == "":
+	case pin && at >= 0: // a pinned line keeps its place
+		n.pinned = slices.Insert(n.pinned, at, "- "+text)
+	case pin:
+		n.pinned = append(n.pinned, "- "+text)
+	default:
+		n.log = append(n.log, "- "+time.Now().Format("2006-01-02")+" "+text)
+	}
+	if err := writeNotes(p, n.String()); err != nil {
+		return "", err
+	}
+	return did, nil
+}
+
+// writeNotes replaces p with s atomically (a temp file renamed over it), 0600.
+func writeNotes(p, s string) error {
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(p), ".notes-*")
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	_, err = fmt.Fprintf(f, "- %s %s\n", time.Now().Format("2006-01-02"), text)
+	_, err = f.WriteString(s)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), p)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
 	return err
 }
 
+// notesDir is the folder of the shown organization's server notes (the
+// palette's Open server notes): its .desk/servers, else the old state one.
+func (u *ui) notesDir() string {
+	for _, n := range u.st.Tree {
+		if n.Org == u.org && isInfraDir(n.Dir) {
+			return filepath.Join(filepath.Dir(n.Dir), "servers")
+		}
+	}
+	return filepath.Join(stateDir(), "notes")
+}
+
+// editPaneNotes opens server's notes file of tab t (the pane header's Edit
+// notes), made with an empty Pinned section when it has none yet.
+func editPaneNotes(t *guiTab, server string) {
+	p := notesFile(t.Org, t.Dir, server)
+	if _, err := os.Stat(p); errors.Is(err, fs.ErrNotExist) {
+		writeNotes(p, pinnedHead+"\n")
+	}
+	openLocal(p)
+}
+
 // notesFor gives server's notes as a <notes> block the first time this
-// Claude process sees the server, else "".
+// Claude process sees the server, else "": the pinned lines whole (up to
+// maxPinned), then the newest dated ones that fit in maxNotes.
 func (t *Tab) notesFor(server string) string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.notesSent[server] {
 		return ""
 	}
-	b, err := os.ReadFile(notesPath(t.org, server))
-	if err != nil || len(strings.TrimSpace(string(b))) == 0 {
+	b, err := os.ReadFile(t.notesFile(server))
+	n := parseNotes(string(b))
+	if err != nil || len(n.pinned)+len(n.log) == 0 {
 		return ""
 	}
 	if t.notesSent == nil {
 		t.notesSent = map[string]bool{}
 	}
 	t.notesSent[server] = true
-	s := string(b)
-	if len(s) > maxNotes { // the newest notes matter most
-		s = "…\n" + s[len(s)-maxNotes:]
+	pin := ""
+	if len(n.pinned) > 0 {
+		pin = strings.Join(n.pinned, "\n") + "\n"
+		if len(pin) > maxPinned { // the first pinned facts are the most basic
+			pin = pin[:strings.LastIndexByte(pin[:maxPinned], '\n')+1] + "…\n"
+		}
+		pin = pinnedHead + "\n" + pin + "\n"
 	}
-	return fmt.Sprintf("<notes server=%q>\n%s</notes>\n", server, s)
+	log := ""
+	if len(n.log) > 0 {
+		log = strings.Join(n.log, "\n") + "\n"
+	}
+	if room := maxNotes - len(pin); len(log) > room { // the newest notes matter most
+		log = log[len(log)-max(0, room):]
+		log = "…\n" + log[strings.IndexByte(log, '\n')+1:]
+	}
+	return fmt.Sprintf("<notes server=%q>\n%s%s</notes>\n", server, pin, log)
 }
 
 // changesScript lists what changed on a server in the last $1 hours, read-only

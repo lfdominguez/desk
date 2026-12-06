@@ -60,7 +60,7 @@ through desk's tools, on your servers:
 | `file_read`, `file_edit`, `file_write` | Read and change a server's files over the connection, not typed into a pane. Every change asks you, as a diff. See [Files](#files). |
 | `add_host` | Adds a machine it reaches from one of the servers as a server of desk's, once you approve. See [Servers reached from another one](/servers/servers-file/#servers-reached-from-another-one). |
 | `servers`, `add_server`, `edit_server`, `remove_server` | Read the organization's servers file, and add, change or remove a server in it (its address, user, port, key, group, any ssh option), once you approve the diff. The same as a card's: see [The servers file](/orgs/card-tools/#the-servers-file). |
-| `note` | Saves a fact about a server for next time. See [Notes](#notes). |
+| `note` | Saves a fact about a server for next time (`pin` keeps it in the Pinned section), or replaces or removes one (`old`: part of its line). See [Notes](#notes). |
 | `save_runbook` | Saves a procedure as a [runbook](#runbooks). |
 | `ask_peer`, `task_done`, `message_card`, `create_card` | Talk to the cards that hand it work. See [Cards and servers](/servers/cards/). |
 | `nagios` | The organization's Nagios: hosts, services, alerts. Only with a `[[nagios]]`. |
@@ -247,12 +247,33 @@ When /var fills up on a web server.
 
 ## Notes
 
-Claude keeps notes about each server with its `note` tool: one fact per note, dated. They're in
-`~/.local/state/desk/infra/notes/<Org>/<server>.md`, a line each (`- 2026-11-04 /var/log/billing
-grows ~5 GB a week`), and you can edit them.
+Claude keeps notes about each server with its `note` tool: one fact per note. They're in the
+organization's folder, `<Org>/.desk/servers/<server>.md`, and you can edit them:
 
-The first time a server comes up in a conversation, Claude gets its notes (the newest 6,000
-characters). **Open server notes** in the palette opens the folder.
+```md
+## Pinned
+- Login shell is fish
+- Debian 12; never restart billing during business hours
+
+- 2026-11-04 /var/log/billing grows ~5 GB a week
+- 2026-11-06 nginx config lives in /srv/nginx
+```
+
+- **Pinned** facts sit on top, without a date: what always matters (shell quirks, the OS, rules
+  never to break, where things live). The first time a server comes up in a conversation, Claude
+  gets all of them (up to 2,000 characters, the first ones kept), then the newest dated notes
+  that fit in 6,000 characters in all. A file without a Pinned section works as before.
+- Claude curates them: it pins what always matters, replaces a note that went stale (the line
+  gets today's date; a pinned one stays pinned), removes one that's wrong, and merges several
+  notes about one thing into one, so the file stays short.
+- **Edit notes** on the focused pane's header opens that server's file; **Open server notes** in
+  the palette opens the organization's `.desk/servers` folder.
+- Older desk versions kept them in `~/.local/state/desk/infra/notes/<org>/<server>.md`: a
+  server's file moves into the organization's folder the first time desk reads or writes it
+  (never over a file already there).
+
+Claude also knows each pane's shell (bash, zsh, fish, PowerShell), which the shell integration
+reports at every prompt, and writes commands in its syntax: no `$?` or `${…}` on fish.
 
 ## The audit log
 
