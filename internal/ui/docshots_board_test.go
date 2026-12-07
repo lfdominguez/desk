@@ -63,7 +63,7 @@ func init() {
 				cut{"agents", image.Rect(0, s.at("side").Max.Y+6, scaled(image.Pt(233, 0)).X, s.at("sidesess:"+boardCard(s, "SSO for the admin panel").ID).Max.Y+6), false},
 				cut{"status", boardSideSection(s, "sidest:"+kanban.StatusWorking, "sidest:"+kanban.StatusFailed), false},
 				cut{"orgs", boardSideSection(s, "sideorg:Acme", "sidetk:Initech"), false},
-				cut{"reload", around(union(s.at("sideOrgReload"), s.at("sideOrgCfg")), 4), true},
+				cut{"reload", around(union(s.at("sideOrgAdd"), s.at("sideOrgReload"), s.at("sideOrgCfg")), 4), true},
 			)
 			boardSideEnd(s) // the rest of the sidebar
 			s.shot("board-sidebar-end",

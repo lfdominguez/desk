@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -17,7 +18,7 @@ func writeAt(path string, b []byte, perm os.FileMode) error {
 
 func TestLoadAndList(t *testing.T) {
 	root := t.TempDir()
-	for _, d := range []string{"Globex", "_h5ai", ".git", "acme"} {
+	for _, d := range []string{"Globex", "_h5ai", ".git", "acme/.desk"} {
 		os.MkdirAll(filepath.Join(root, d), 0o755)
 	}
 	writeAt(filepath.Join(root, "Globex", ".desk", "desk.toml"), []byte(`
@@ -62,7 +63,7 @@ Done = "In Review"
 // its own config and folder, under the outer org's account.
 func TestNested(t *testing.T) {
 	root := t.TempDir()
-	for _, d := range []string{"Personal/billing", "Personal/notes", "Personal/.cache"} {
+	for _, d := range []string{"Personal/billing", "Personal/notes", "Personal/.cache", "Personal/.desk"} {
 		os.MkdirAll(filepath.Join(root, d), 0o755)
 	}
 	writeAt(filepath.Join(root, "Personal/billing/.desk/desk.toml"), []byte("org = \"Billing\"\n[[jira]]\nurl = \"https://initech.atlassian.net\"\n"), 0o600)
@@ -98,11 +99,11 @@ func TestFolders(t *testing.T) {
 	work, clients := t.TempDir(), t.TempDir()
 	t.Setenv("DESK_ROOT", work)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	for _, d := range []string{"Acme/a/b", "Initech"} {
+	for _, d := range []string{"Acme/a/b", "Acme/.desk", "Initech/.desk"} {
 		os.MkdirAll(filepath.Join(work, d), 0o755)
 	}
 	writeAt(filepath.Join(work, "Acme/a/b/.desk/desk.toml"), []byte(`org = "Deep"`), 0o600)
-	os.MkdirAll(filepath.Join(clients, "Globex"), 0o755)
+	os.MkdirAll(filepath.Join(clients, "Globex", ".desk"), 0o755)
 	writeAt(filepath.Join(clients, ".desk", "desk.toml"), []byte(`org = "Clients"`), 0o600)
 	if got := List(work); !slices.Equal(got, []string{"Acme", "Initech"}) {
 		t.Fatalf("default, two levels: %v", got)
@@ -157,14 +158,14 @@ func TestScanOnlyToml(t *testing.T) {
 	writeAt(filepath.Join(work, "Acme/.desk/desk.toml"), []byte(`org = "Named"`), 0o600)
 	writeAt(filepath.Join(work, "Acme/x/deep/.desk/desk.toml"), nil, 0o600)
 	os.WriteFile(filepath.Join(work, "loose.txt"), nil, 0o600)
-	os.MkdirAll(filepath.Join(other, "Acme"), 0o755)
-	os.MkdirAll(filepath.Join(other, "Umbrella"), 0o755)
+	os.MkdirAll(filepath.Join(other, "Acme", ".desk"), 0o755)
+	os.MkdirAll(filepath.Join(other, "Umbrella", ".desk"), 0o755)
 	found, skipped := Scan([]Folder{{Path: work, Depth: 3, OnlyToml: true}, {Path: other, Depth: 1}})
 	var got []string
 	for _, f := range found {
 		got = append(got, fmt.Sprint(f.Name, f.Folder))
 	}
-	if !slices.Equal(got, []string{"Acme0", "deep0", "Umbrella1"}) || !slices.Equal(skipped, []string{"Globex", "Initech"}) {
+	if !slices.Equal(got, []string{"Acme0", "deep0", "Umbrella1"}) || !slices.Equal(names(skipped), []string{"Globex", "Initech"}) {
 		t.Fatalf("found %v, skipped %v", got, skipped)
 	}
 	if found[0].Dir != filepath.Join(work, "Acme") {
@@ -173,8 +174,109 @@ func TestScanOnlyToml(t *testing.T) {
 	t.Setenv("DESK_ROOT", work)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	SaveFolders([]Folder{{Path: work, Depth: 1, OnlyToml: true}})
-	if l := List(work); !slices.Equal(l, []string{"Acme"}) || !slices.Equal(Skipped(work), []string{"Globex", "Initech"}) {
+	if l := List(work); !slices.Equal(l, []string{"Acme"}) || !slices.Equal(names(Skipped(work)), []string{"Globex", "Initech"}) {
 		t.Fatalf("list %v, skipped %v", l, Skipped(work))
+	}
+}
+
+// names is fs' names, in order.
+func names(fs []Found) (out []string) {
+	for _, f := range fs {
+		out = append(out, f.Name)
+	}
+	return out
+}
+
+// TestScanDesk: by default a subfolder is an organization only with a .desk
+// folder (a bare one does), every one with All; under only_toml a bare .desk
+// isn't enough. The others are skipped with their folder.
+func TestScanDesk(t *testing.T) {
+	work := t.TempDir()
+	for _, d := range []string{"Acme/.desk", "Globex", "Initech/.desk"} {
+		os.MkdirAll(filepath.Join(work, d), 0o755)
+	}
+	writeAt(filepath.Join(work, "Initech/.desk/desk.toml"), nil, 0o600)
+	found, skipped := Scan([]Folder{{Path: work, Depth: 2}})
+	if !slices.Equal(names(found), []string{"Acme", "Initech"}) || len(skipped) != 1 || skipped[0] != (Found{"Globex", filepath.Join(work, "Globex"), 0}) {
+		t.Fatalf("default: found %v, skipped %v", found, skipped)
+	}
+	if found, skipped := Scan([]Folder{{Path: work, Depth: 1, All: true}}); len(found) != 3 || skipped != nil {
+		t.Fatalf("all: found %v, skipped %v", found, skipped)
+	}
+	if found, _ := Scan([]Folder{{Path: work, Depth: 1, OnlyToml: true}}); !slices.Equal(names(found), []string{"Initech"}) {
+		t.Fatalf("only_toml: %v", found)
+	}
+}
+
+// TestFolderKeys: all is written only when on, so a settings.toml an older
+// desk wrote (only_toml = false on every folder) keeps the .desk rule.
+func TestFolderKeys(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	work := t.TempDir()
+	t.Setenv("DESK_ROOT", work)
+	os.MkdirAll(filepath.Dir(SettingsFile()), 0o755)
+	os.WriteFile(SettingsFile(), []byte("[[folder]]\npath = '"+work+"'\ndepth = 2\nroot = false\nonly_toml = false\n"), 0o600)
+	if fs := Folders(work); len(fs) != 1 || fs[0].All {
+		t.Fatalf("old file: %+v", fs)
+	}
+	SaveFolders([]Folder{{Path: work, Depth: 1}})
+	if b, _ := os.ReadFile(SettingsFile()); strings.Contains(string(b), "all = ") {
+		t.Fatalf("all written off:\n%s", b)
+	}
+	SaveFolders([]Folder{{Path: work, Depth: 1, All: true}})
+	if fs := Folders(work); !fs[0].All {
+		t.Fatalf("all: %+v", fs)
+	}
+}
+
+// TestAdd: Add makes a search folder's subfolder (an existing or a new one)
+// an organization with a desk.toml, keeps one it has, takes a deeper one
+// within the depth, and refuses one outside, hidden or too deep.
+func TestAdd(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	work := t.TempDir()
+	t.Setenv("DESK_ROOT", work)
+	os.MkdirAll(filepath.Join(work, "Globex/api"), 0o755)
+	if n, err := Add(work, filepath.Join(work, "Globex")); err != nil || n != "Globex" || !slices.Contains(List(work), "Globex") {
+		t.Fatalf("existing: %q %v %v", n, err, List(work))
+	}
+	if b, _ := os.ReadFile(filepath.Join(work, "Globex", DeskDir, "desk.toml")); string(b) != deskHeader {
+		t.Fatalf("desk.toml: %q", b)
+	}
+	os.WriteFile(filepath.Join(work, "Globex", DeskDir, "desk.toml"), []byte("[git]\nworktrees = true\n"), 0o600)
+	if _, err := Add(work, filepath.Join(work, "Globex")); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(work, "Globex", DeskDir, "desk.toml")); string(b) != "[git]\nworktrees = true\n" {
+		t.Fatalf("kept: %q", b)
+	}
+	if n, err := Add(work, filepath.Join(work, "Initech")); err != nil || n != "Initech" || !isDir(filepath.Join(work, "Initech")) {
+		t.Fatalf("new: %q %v", n, err)
+	}
+	if n, err := Add(work, filepath.Join(work, "Globex/api")); err != nil || n != "api" {
+		t.Fatalf("nested: %q %v", n, err)
+	}
+	for _, d := range []string{t.TempDir(), work, filepath.Join(work, ".cache"), filepath.Join(work, "a/b/c"), "rel"} {
+		if _, err := Add(work, d); err == nil {
+			t.Errorf("%s: added", d)
+		}
+	}
+}
+
+// TestAdopt: the skipped subfolders the board has cards of get a .desk,
+// and are organizations again; the others stay skipped.
+func TestAdopt(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	work := t.TempDir()
+	t.Setenv("DESK_ROOT", work)
+	for _, d := range []string{"Acme", "Globex", "Initech/.desk"} {
+		os.MkdirAll(filepath.Join(work, d), 0o755)
+	}
+	if made := Adopt(work, []string{"Acme", "Initech", "Gone", ""}); !slices.Equal(made, []string{"Acme"}) {
+		t.Fatalf("made %v", made)
+	}
+	if l := List(work); !slices.Equal(l, []string{"Acme", "Initech"}) {
+		t.Fatalf("list %v", l)
 	}
 }
 

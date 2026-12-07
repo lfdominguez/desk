@@ -48,6 +48,9 @@ type palette struct {
 	list  layout.List
 	files []*palItem          // the workspace's files, walked as it opened there
 	dirs  map[string][]string // each organization's folders, read as it opened: New session in one
+	// adding: Add organization's palette, listing only adds (orgadd.go)
+	adding bool
+	adds   []orgs.Found
 	// what palRowsKept last worked out, and for what
 	rowsKey string
 	rows    []palRow
@@ -106,11 +109,14 @@ func (u *ui) palSig() string {
 	if u.pal == nil {
 		return ""
 	}
-	return fmt.Sprint(u.pal.scope, u.pal.sel, u.pal.q.Text())
+	return fmt.Sprint(u.pal.scope, u.pal.sel, u.pal.adding, u.pal.q.Text())
 }
 
 // palItems is everything the palette can go to, by kind.
 func (u *ui) palItems() []*palItem {
+	if u.pal != nil && u.pal.adding {
+		return u.addItems()
+	}
 	var cards, sessions, servers, actions []*palItem
 	for ci, col := range u.b.Columns {
 		for _, c := range col.Cards {
@@ -183,6 +189,7 @@ func (u *ui) palItems() []*palItem {
 		act("settings:"+o, "Open "+o+" settings", "", kit.IcoEdit, func() { u.openConfig(o) })
 	}
 	act("folders", "Search folders", "", kit.IcoSearch, func() { u.openConfig(cfgFolders) })
+	act("orgadd", "Add organization", "", kit.IcoPlus, u.openAddOrg)
 	act("keys", "Keyboard shortcuts", "", kit.IcoEdit, func() { u.openConfig(cfgKeys) })
 	var files []*palItem
 	if u.pal != nil {
@@ -371,7 +378,11 @@ func (u *ui) paletteDialog(gtx layout.Context) {
 				layout.Rigid(kit.Icon(16, kit.CText3, kit.IcoSearch)), layout.Rigid(kit.HGap(10)),
 				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 					gtx.Constraints.Min.Y = 0 // the row's height would put the text at its top
-					return k.Editor(gtx, &p.q, "Go to a card, server, session or action", 16, kit.Medium(kit.Sans), kit.CText)
+					hint := "Go to a card, server, session or action"
+					if p.adding {
+						hint = "Add an organization: find a folder, or type a new one's name"
+					}
+					return k.Editor(gtx, &p.q, hint, 16, kit.Medium(kit.Sans), kit.CText)
 				}),
 				layout.Rigid(k.KeyCap("esc", false)))
 		})

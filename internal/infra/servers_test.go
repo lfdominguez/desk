@@ -184,6 +184,7 @@ func TestServersTreeAndSSH(t *testing.T) {
 	root := filepath.Join(home, "Work")
 	org := filepath.Join(root, "Acme")
 	write(t, filepath.Join(root, "Globex", oldInfraDir, "prod", "hosts"), "db1\n") // the old layout: no servers
+	os.MkdirAll(filepath.Join(root, "Globex", ".desk"), 0o755)                     // what makes it an organization
 	write(t, filepath.Join(org, "servers.conf"), `#@ vault pb
 #@ password "{host} / {user}"
 Host gw

@@ -446,6 +446,14 @@ func (u *ui) sidebar(gtx layout.Context) layout.Dimensions {
 					layout.Rigid(title),
 					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Min} }),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						d, ok := k.IconBtn(gtx, "sideOrgAdd", kit.IcoPlus, false)
+						k.Tip(gtx, "sideOrgAdd", d, "Add an organization", true)
+						if ok {
+							u.openAddOrg()
+						}
+						return d
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						d, ok := k.IconBtn(gtx, "sideOrgReload", kit.IcoReload, false)
 						k.Tip(gtx, "sideOrgReload", d, "Reload the organizations", true)
 						if ok {

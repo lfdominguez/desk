@@ -13,37 +13,63 @@ alerts go through the accounts in its `desk.toml`.
 
 ![The Organizations section of the sidebar: Acme with Tickets and CI, Globex with Tickets, Alerts and CI, Initech with Tickets](../../../assets/shots/orgs-sidebar-orgs.png)
 
-<figcaption>Each organization in the sidebar, with the views its accounts give it. The circling arrow (Reload) looks for organizations again; the gear opens their settings.</figcaption>
+<figcaption>Each organization in the sidebar, with the views its accounts give it. The plus adds an organization, the circling arrow (Reload) looks for organizations again; the gear opens their settings.</figcaption>
 </figure>
 
 ## Where desk finds them
 
-By default desk looks in `$DESK_ROOT`, or `~/Work` when it isn't set, two levels down. Every
-subfolder there is an organization, named after its folder:
+By default desk looks in `$DESK_ROOT`, or `~/Work` when it isn't set, two levels down. A subfolder
+there is an organization when it has a `.desk` folder, desk's own folder inside it (where its
+`desk.toml`, drawings, servers notes and the rest live), and it is named after its folder:
 
 ```
 ~/Work/
 ├── Acme/          ← organization "Acme"
+│   ├── .desk/
 │   ├── api/       ← a folder cards of Acme can run in
 │   └── web/
 ├── Globex/        ← organization "Globex"
-└── Initech/       ← organization "Initech"
+│   └── .desk/
+└── scratch/       ← no .desk: not an organization
 ```
 
-Folders whose name starts with `.` or `_` are left out. You can change all of this in
-**Settings → Search folders**: search other folders, go deeper or shallower, and decide which folders
-count. See [Settings](/orgs/settings/#search-folders).
+The other subfolders aren't organizations until you [add them](#add-an-organization). Folders whose
+name starts with `.` or `_` are left out. You can change all of this in **Settings → Search
+folders**: search other folders, go deeper or shallower, and decide which folders count. See
+[Settings](/orgs/settings/#search-folders).
 
 - **Search folders**: any number, searched top to bottom. When two folders give the same name,
   the higher one wins.
 - **Depth**: how many levels down desk looks, from 0 to 6. Level 1 is the organizations
   themselves; deeper levels only count folders with their own `desk.toml` (below).
-- **Only with desk.toml** (`only_toml`): a subfolder is an organization only when it has a
-  `desk.toml`. The others are listed as skipped.
+- **Every subfolder** (`all`): every subfolder is an organization, `.desk` or not, as desk did
+  before.
 - **Folder is an org** (`root`): the search folder itself is an organization too, when it has a
   `desk.toml`.
 
-These are kept in desk's own settings, `~/.config/desk/settings.toml`.
+These are kept in desk's own settings, `~/.config/desk/settings.toml`. A folder with `only_toml =
+true`, which an older desk's Settings could set, takes only subfolders with a `desk.toml`, not a
+bare `.desk`.
+
+:::note
+An older desk took every subfolder. When desk starts, a subfolder with cards on the board but no
+`.desk` gets one, so the organizations you have been working in stay.
+:::
+
+## Add an organization
+
+The **+** in the sidebar's Organizations header (or **Add organization** in the
+[palette](/board/palette/)) lists the subfolders of your search folders that aren't organizations
+yet; type to filter them. Pick one and desk makes its `.desk/desk.toml`, looks for organizations
+again and opens its page in Settings, to set up its accounts. Type a name no folder has and pick
+**New organization**: desk makes the folder in your first search folder too.
+
+![The palette on Add organization: Add scratch and Add Vandelay, each with its folder under ~/Work](../../../assets/shots/orgs-add-box.png)
+
+The preview on [Settings → Search folders](/orgs/settings/#search-folders) offers the same folders,
+and the [Desk agent](/sessions/desk-agent/) can add one when you ask it (`org_add`, which you
+approve). A folder outside the search folders, hidden, or deeper than its search folder looks is
+refused.
 
 ## Nested organizations
 
@@ -163,5 +189,5 @@ folder, being in it.
 
 **Reload**, the circling arrow in the sidebar's Organizations header, looks for organizations again and rechecks
 every link, ticket, alert and CI run with the `desk.toml` files as they are now. Use it after
-adding a folder or editing a `desk.toml` by hand. Saving the search folders in Settings reloads
+giving a folder a `.desk` or editing a `desk.toml` by hand. Saving the search folders in Settings reloads
 too; saving an organization's accounts rechecks its links and tickets.

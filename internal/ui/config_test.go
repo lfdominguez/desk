@@ -255,17 +255,17 @@ func TestFolderPage(t *testing.T) {
 	if f.text("depth") != "3" {
 		t.Fatalf("not a number, then +: %s", f.text("depth"))
 	}
-	h.clickIn(sz, all, w, id+"only_toml")
-	if !f.on["only_toml"] {
-		t.Fatal("only_toml switch")
+	h.clickIn(sz, all, w, id+"all")
+	if !f.on["all"] {
+		t.Fatal("all switch")
 	}
-	h.clickIn(sz, all, w, id+"only_toml")
-	if f.on["only_toml"] {
-		t.Fatal("only_toml switch, off again")
+	h.clickIn(sz, all, w, id+"all")
+	if f.on["all"] {
+		t.Fatal("all switch, off again")
 	}
 	h.clickIn(sz, all, w, "cfgAddfolder")
 	n := d.entries[1]
-	if n.text("depth") != "1" || !n.on["only_toml"] || n.old {
+	if n.text("depth") != "1" || n.on["all"] || n.old {
 		t.Fatalf("a new folder: %q %v", n.text("depth"), n.on)
 	}
 	n.ed("path").SetText(other)
@@ -285,8 +285,29 @@ func TestFolderPage(t *testing.T) {
 	if len(d.entries) != 1 {
 		t.Fatal("Remove")
 	}
-	if fs := d.folders(); fs[0].Depth != 3 || fs[0].OnlyToml {
+	if fs := d.folders(); fs[0].Depth != 3 || fs[0].All {
 		t.Fatalf("folders %+v", fs)
+	}
+}
+
+// TestFolderPageAdd: a skipped subfolder's chip in the preview makes it an
+// organization and opens its settings page.
+func TestFolderPageAdd(t *testing.T) {
+	h := newHarness(t)
+	os.MkdirAll(filepath.Join(h.u.root, "Initech"), 0o755)
+	h.u.openConfig(cfgFolders)
+	h.u.cfg.set.sub[cfgFolders] = "folders"
+	sz, all, w := cfgHarness(h)
+	h.draw(sz, w)
+	if len(h.u.cfg.skipped) != 1 {
+		t.Fatalf("skipped %v", h.u.cfg.skipped)
+	}
+	h.clickIn(sz, all, w, "cfgAddOrg"+filepath.Join(h.u.root, "Initech"))
+	if !slices.Contains(h.u.orgList, "Initech") || h.u.cfg == nil || h.u.cfg.org != "Initech" {
+		t.Fatalf("orgs %v, page %v", h.u.orgList, h.u.cfg)
+	}
+	if _, err := os.Stat(filepath.Join(h.u.root, "Initech", ".desk", "desk.toml")); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -377,13 +398,17 @@ func TestConfigTexts(t *testing.T) {
 	if s := f.finds(2); s != "finds none" {
 		t.Fatal(s)
 	}
-	f.skipped = []string{"a", "b", "c", "d", "e", "f"}
-	if l, more := f.skippedText(); l != "a, b, c, d, e, f" || more {
-		t.Fatalf("six %q", l)
+	f.skipped = make([]orgs.Found, 6)
+	if l, more := f.skippedShown(); len(l) != 6 || more != 0 {
+		t.Fatalf("six %v %d", l, more)
 	}
-	f.skipped = append(f.skipped, "g", "h")
-	if l, more := f.skippedText(); l != "a, b, c, d, e, f and 2 more." || !more {
-		t.Fatalf("eight %q", l)
+	f.skipped = append(f.skipped, orgs.Found{}, orgs.Found{})
+	if l, more := f.skippedShown(); len(l) != 6 || more != 2 {
+		t.Fatalf("eight %v %d", l, more)
+	}
+	f.showSkipped = true
+	if l, more := f.skippedShown(); len(l) != 8 || more != 0 {
+		t.Fatalf("all %v %d", l, more)
 	}
 	h.u.orgList = []string{"Acme", "api"}
 	fs := []orgs.Folder{{Path: "/w"}}
@@ -437,23 +462,25 @@ func TestFolderPageClamp(t *testing.T) {
 	}
 }
 
-// TestFolderSaveOnlyToml: only_toml is saved with the folder and loads back.
-func TestFolderSaveOnlyToml(t *testing.T) {
+// TestFolderSaveAll: Every subfolder (all) is saved with the folder and
+// loads back; an only_toml the file has, no longer a switch, is kept.
+func TestFolderSaveAll(t *testing.T) {
 	h := newHarness(t)
 	h.u.openConfig(cfgFolders)
 	h.u.cfg.set.sub[cfgFolders] = "folders"
+	h.u.cfg.entries[0].on["all"] = true
 	h.u.cfg.entries[0].on["only_toml"] = true
 	h.u.cfg.entries[0].on["root"] = true
 	h.u.saveConfig()
 	if h.u.cfg != nil {
 		t.Fatalf("not saved: %q", h.u.cfg.err)
 	}
-	if fs := orgs.Folders(h.u.root); len(fs) != 1 || !fs[0].OnlyToml || !fs[0].Root {
+	if fs := orgs.Folders(h.u.root); len(fs) != 1 || !fs[0].All || !fs[0].OnlyToml || !fs[0].Root {
 		t.Fatalf("saved %+v", fs)
 	}
 	h.u.openConfig(cfgFolders)
 	h.u.cfg.set.sub[cfgFolders] = "folders"
-	if e := h.u.cfg.entries[0]; !e.on["only_toml"] || !e.on["root"] || e.edited() || !strings.HasSuffix(e.text("path"), filepath.Base(h.u.root)) {
+	if e := h.u.cfg.entries[0]; !e.on["all"] || !e.on["only_toml"] || !e.on["root"] || e.edited() || !strings.HasSuffix(e.text("path"), filepath.Base(h.u.root)) {
 		t.Fatal("did not load back")
 	}
 }

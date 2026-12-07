@@ -100,10 +100,17 @@ func init() {
 				cut{"zoom", dp(466, 342, 1388, 412), false},
 			)
 			s.click("cfgSub" + cfgFolders + "/folders")
-			id := orgsEntryID(s, 0)
 			s.shot("orgs-settings-folders", cut{"folder", dp(466, 96, 1388, 210), false})
-			s.click(id + "only_toml")
-			s.shot("orgs-settings-only", cut{"preview", dp(466, 96, 1388, 410), false})
+			s.shot("orgs-settings-add", cut{"preview", dp(466, 96, 1388, 410), false})
+		}},
+		scene{"orgs-add", func(s *shooter) {
+			// folders in ~/Work with no .desk: what Add organization offers
+			for _, d := range []string{"scratch", "Vandelay"} {
+				os.MkdirAll(filepath.Join(os.Getenv("HOME"), "Work", d), 0o755)
+			}
+			s.click("sideOrgAdd")
+			s.settle()
+			s.shot("orgs-add", cut{"box", dp(444, 78, 1156, 360), false})
 		}},
 		scene{"orgs-settings-telegram", func(s *shooter) {
 			s.click("sideOrgCfg")

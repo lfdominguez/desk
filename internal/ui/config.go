@@ -171,7 +171,7 @@ type cfgDialog struct {
 	// the search folders page's preview, scanned again when the folders change
 	prevKey     string
 	prev        []orgs.Found
-	skipped     []string
+	skipped     []orgs.Found // subfolders without a .desk: Add organization's chips
 	showSkipped bool
 	asbru       []string // an org page's Import from Ásbrú: its groups while the picker is open (nil: closed)
 	srvFile     string   // an org page's servers file line, read on its first frame
