@@ -97,6 +97,7 @@ func (u *ui) quitting() {
 	for _, d := range u.detached {
 		u.inPane(&d.p, u.keepDraft)
 	}
+	u.endActive(u.act.last)
 	u.flushPending()
 	u.wsStash()
 }

@@ -268,6 +268,11 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   for Today, Since yesterday or the Last 7 days, with Copy; a trigger with `on = "digest"` sends it
   to your phone. Each card keeps its Claude's work time; `worklog = true` on a `[[jira]]` logs it as
   a worklog when the card goes to Done (on `[[linear]]`, as a comment).
+- **Time**: the sidebar's Time (under All cards) shows where the time went for Today, This week,
+  the Last 7 days or This month: your active time in desk (WakaTime-style heartbeats while the
+  window has the focus, 2 minutes idle ends a stretch) beside your Claudes' turn time, a bar per
+  day, by organization, card and label, and the phases of the cards finished (median time per
+  column, cycle and lead time). Kept in `time.jsonl` beside the board, on this machine only.
 - **Triggers**: `[[trigger]]` tables in an org's `desk.toml` (`on = "ticket"`, `"ci_failed"`,
   `"alert"` or `"schedule"`, with `project`, `match`, `after`, `at`/`days`, `title`/`notes`,
   `column`, `start`) run after every check of links, tickets, CI and alerts. Each remembers what it

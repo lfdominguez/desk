@@ -275,7 +275,7 @@ func (u *ui) sections() []struct {
 		agents = append(agents, byOrg[o]...)
 	}
 	out := []sec{
-		{"Board", []sideItem{{"", "All cards", kit.IcoBoard, kit.CText2}, {viewCompany, "Company", kit.IcoStar, kit.COrange}, {viewDigest, "Digest", kit.IcoClock, kit.CText2}}},
+		{"Board", []sideItem{{"", "All cards", kit.IcoBoard, kit.CText2}, {viewCompany, "Company", kit.IcoStar, kit.COrange}, {viewDigest, "Digest", kit.IcoClock, kit.CText2}, {viewTime, "Time", kit.IcoClock, kit.CAccText}}},
 		{"Agent Sessions", agents},
 		{"Sessions", st},
 		{"Organizations", orgItems},
@@ -298,6 +298,9 @@ func (u *ui) viewTitle() string {
 	}
 	if u.view == viewDigest {
 		return "Digest"
+	}
+	if u.view == viewTime {
+		return "Time"
 	}
 	if org, ok := strings.CutPrefix(u.view, "tk:"); ok {
 		return org + " · my tickets"
@@ -360,6 +363,9 @@ func (u *ui) sentence() string {
 	}
 	if u.view == viewDigest {
 		return "What was done and what's in flight, for a standup; Copy puts it on the clipboard"
+	}
+	if u.view == viewTime {
+		return "Where the time went: yours in desk, your Claudes' turns, and how long cards take"
 	}
 	if u.view == viewArchive {
 		return fmt.Sprintf("%d done · %d archived", len(u.doneCards()), len(u.b.Archive))
@@ -532,7 +538,7 @@ func (u *ui) sideRow(gtx layout.Context, it sideItem) layout.Dimensions {
 			layout.Rigid(kit.HGap(8)),
 			layout.Flexed(1, k.LblFill(it.label, 13, fg, kit.Medium(kit.Sans))),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if sess || row || it.view == viewDesk { // a session or a server, not a count
+				if sess || row || it.view == viewDesk || it.view == viewTime { // a session or a server, not a count; Time's numbers are in it
 					return layout.Dimensions{}
 				}
 				return k.Pill(fmt.Sprint(n), nc, kit.Mix(kit.CPanelCard, kit.CPanel, .3))(gtx)

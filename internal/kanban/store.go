@@ -99,7 +99,11 @@ func ChatPath(boardPath, id string) string {
 }
 
 // AppendChat adds m to the conversation file at path.
-func AppendChat(path string, m ChatMsg) error {
+func AppendChat(path string, m ChatMsg) error { return appendLine(path, m) }
+
+// appendLine adds v as one JSON line to the file at path, 0600 in a 0700
+// folder.
+func appendLine(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
@@ -108,7 +112,7 @@ func AppendChat(path string, m ChatMsg) error {
 		return err
 	}
 	defer f.Close()
-	data, _ := json.Marshal(m)
+	data, _ := json.Marshal(v)
 	_, err = f.Write(append(data, '\n'))
 	return err
 }

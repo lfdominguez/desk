@@ -1,0 +1,61 @@
+---
+title: Time
+description: Where the time went, by day, organization, card and label; your active time in desk beside your Claudes' turns, and how long cards take from column to column.
+---
+
+The sidebar's **Time**, under All cards, tells where the time went: how long you were active in
+desk, how long your Claudes worked, and how long cards take to get through the board. It is built
+from what desk records on this machine; nothing is sent anywhere.
+
+<figure class="cut">
+
+![The Time view over the last 7 days: four headline numbers (your active time, Claude's working time, cards finished, the median cycle time), a bar per day with your time under Claude's, the phases of the cards finished as one bar split by column, and the time by organization and by card](../../../assets/shots/board-time-view.png)
+
+<figcaption>The last 7 days.</figcaption>
+</figure>
+
+## Reading it
+
+Pick the range at the top: **Today**, **This week** (since Monday), **Last 7 days** or **This
+month**. **Copy** puts the whole report on the clipboard as Markdown.
+
+| Part | What it says |
+|---|---|
+| **You, active** | your active time in desk in the range (see below) |
+| **Claude, working** | the time your cards' Claudes spent on turns |
+| **Cards finished** | cards moved to Done in the range, archived ones too |
+| **Median cycle time** | of those cards, the middle time from their first move to In progress to Done |
+| **By day** | a bar a day: your time (blue) under Claude's (purple), the day's total over it |
+| **Phases of the cards finished** | the median time those cards spent in each column (Done aside), one bar split by column; then the cycle time and the lead time (made to Done) |
+| **By organization**, **By card**, **By label** | your time and Claude's on each, most first; the ten busiest cards, a click opening the card's session. A card with two labels counts under both |
+
+Time with no card in view (the board, the tickets) shows as **No card**, and time of a card since
+deleted as **A deleted card**.
+
+## How it is measured
+
+**Your active time** is counted the way WakaTime counts: while desk's main window has the focus,
+each pointer move or click, each change typed in a card's message box or a workspace file, and each
+key typed in a card's terminal is a heartbeat. Heartbeats less than **2 minutes** apart make one
+stretch of time; a longer gap ends it at its last heartbeat. The time goes to the card the window
+shows (its session, workspace, terminal, review or drawings, else the side panel's card), or to no
+card. While the window doesn't have the focus, or nobody touches it, nothing counts. A card's own
+window (detached) doesn't count yet. Nothing outside desk is watched: no screen, no other apps.
+
+**Claude's time** is each turn's, from your message (or a turn the Claude starts itself) to its
+end, the same time [Work time](/board/digest/#work-time) adds up on the card and can log on its
+ticket.
+
+**Phases** come from the columns each card entered and when, kept on the card since this
+version. Cards from before keep what is known: their column since they were made, or Done since
+they were finished, so their phases fill in as they move.
+
+## Where it is kept
+
+The time log is `time.jsonl` beside the board (see [Files](/reference/files/)), one stretch per
+line, readable by you alone; a stretch is written when it ends, and every 5 minutes while it goes
+on, so quitting or a crash loses at most that. The columns a card went through are its `moves` in
+`board.json`.
+
+The [Desk agent](/sessions/desk-agent/) reads the same numbers with its `time_report` tool, for a
+range and an organization: ask it *how much time did I spend on Acme this week?*

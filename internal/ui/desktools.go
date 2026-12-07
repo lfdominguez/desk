@@ -25,6 +25,7 @@ import (
 // deskArgs are the desk Claude's tools' arguments, all in one.
 type deskArgs struct {
 	Org, Query, Column, Key, Title, Notes, Text, Since string
+	Range                                              string
 	Path, Section                                      string
 	Start, Restore                                     bool
 	Value                                              json.RawMessage
@@ -92,6 +93,12 @@ func (u *ui) deskBoard(name string, a deskArgs, raw json.RawMessage) (string, er
 			return "", fmt.Errorf("since: today, yesterday or week, not %q", a.Since)
 		}
 		return u.digestText("", digestSince(span, time.Now())), nil
+	case "time_report":
+		span := slices.Index([]string{"today", "week", "7days", "month"}, cmp.Or(a.Range, "today"))
+		if span < 0 {
+			return "", fmt.Errorf("range: today, week, 7days or month, not %q", a.Range)
+		}
+		return timeText(u.report(span, org, timeNow())), nil
 	case "card_create":
 		_, said, err := u.gnNew(kanban.Card{Org: a.Org, Title: a.Title, Notes: cmp.Or(a.Notes, a.Title)}, a.Start)
 		return said, err

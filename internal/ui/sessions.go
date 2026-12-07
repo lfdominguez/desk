@@ -593,6 +593,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		u.titleSoon(id) // its name follows what the work turned into, once it rests
 		if at := u.turnAt[id]; !at.IsZero() {
 			c.Session.Work += int(time.Since(at).Seconds())
+			u.claudeTime(c, at, int(time.Since(at).Seconds()))
 			delete(u.turnAt, id)
 		}
 		c.Session.Tokens += e.Tokens
