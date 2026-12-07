@@ -189,7 +189,7 @@ func TestDeskFloatResize(t *testing.T) {
 		t.Fatalf("size %v", sz)
 	}
 	gap := floatGap
-	tl := f32.Pt(float32(h.size.X-gap-sz.X+4), float32(h.size.Y-gap-floatBtn-10-sz.Y+4))
+	tl := f32.Pt(float32(h.size.X-gap-sz.X+4), float32(h.size.Y-gap-sz.Y+4))
 	h.send(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: tl},
 		pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: tl.Sub(f32.Pt(60, 40))},
 		pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: tl.Sub(f32.Pt(60, 40))})

@@ -20,25 +20,29 @@ import (
 	"github.com/lfdominguez/desk/internal/ui/kit"
 )
 
-// The Desk agent's floating card: a round button at the main window's
-// bottom right, over every view (under the dialogs and toasts), opening a
-// compact chat with the Desk agent above it, as a support widget does. Its
+// The Desk agent's floating card: a round pastel green button in the main
+// window's toolbar, beside New card, opening a compact chat with the Desk
+// agent at the window's bottom right, over every view (under the dialogs and
+// toasts), as a support widget does. Its
 // card is drawn by chatPane in a pane of its own (deskFloat.p), so its
 // message box, draft, scroll and focus never touch the main view's. Main
 // window only: a detached window has no button. Its open state and size are
 // settings.toml's [desk_float] (orgs.Float).
 
-// The floating card's sizes in dp: the button, its margin to the window's
-// edges, the card's default and least size.
+// The floating card's sizes in dp: the button (the toolbar's buttons' height),
+// the card's margin to the window's edges, its default and least size.
 const (
-	floatBtn             = 46
+	floatBtn             = 28
 	floatGap             = 16
 	floatDefW, floatDefH = 420, 580
 	floatMinW, floatMinH = 320, 300
 	floatGrip            = 14  // the top-left corner a drag resizes it by
-	floatComposer        = 146 // a message box with its keys row, which the button keeps above where it isn't measured
-	cvControlsH          = 44  // the canvas's Fit and Handoffs row at its foot, which the button keeps above too
+	floatComposer        = 146 // a message box with its keys row, which the card keeps above where it isn't measured
+	cvControlsH          = 44  // the canvas's Fit and Handoffs row at its foot, which the card keeps above too
 )
+
+// floatGreen is the button's pastel green, the company view's second pastel.
+var floatGreen = kit.RGB(0x8fe3bd)
 
 // deskFloat is the floating card's state.
 type deskFloat struct {
@@ -132,7 +136,7 @@ func (u *ui) floatDot(id string) (color.NRGBA, bool) {
 	return color.NRGBA{}, false
 }
 
-// floatLift is how far up (px) the button sits from the window's bottom
+// floatLift is how far up (px) the card sits from the window's bottom
 // corner: over the board and its lists, none; over a session or the side
 // panel, above what chatPane laid out under the conversation this frame
 // (its message box, permission box, usage strip; pane.foot), so Send and
@@ -149,7 +153,7 @@ func (u *ui) floatLift(gtx layout.Context) int {
 	return 0
 }
 
-// floatDesk draws the button and, open, the card, over the main window.
+// floatDesk draws the open card over the main window.
 func (u *ui) floatDesk(gtx layout.Context) {
 	id := u.deskID()
 	if id != "" && (u.view == "sess:"+id || u.panel == id) { // on screen already
@@ -161,25 +165,33 @@ func (u *ui) floatDesk(gtx layout.Context) {
 	}
 	gtx.Constraints.Min = image.Point{}
 	room := gtx.Constraints.Max
-	gap, bs := gtx.Dp(floatGap), gtx.Dp(floatBtn)
-	at := image.Pt(room.X-gap-bs, room.Y-gap-bs-u.floatLift(gtx))
-	open := u.float.open && id != "" && u.detached[id] == nil
-	if open {
+	gap := gtx.Dp(floatGap)
+	if u.float.open && id != "" && u.detached[id] == nil {
 		u.float.seen = len(u.chat(id))
-		u.floatCard(gtx, id, image.Rect(gap, gap, room.X-gap, at.Y-gtx.Dp(10)))
+		u.floatCard(gtx, id, image.Rect(gap, gap, room.X-gap, room.Y-gap-u.floatLift(gtx)))
 	}
-	defer op.Offset(at).Push(gtx.Ops).Pop()
+}
+
+// floatButton is the toolbar's round Desk agent button beside New card: a
+// pastel green circle with the agent's spark (× while the card is up) and
+// floatDot's dot; none while the Desk agent's session is on screen already.
+func (u *ui) floatButton(gtx layout.Context) layout.Dimensions {
+	id := u.deskID()
+	if id != "" && (u.view == "sess:"+id || u.panel == id) {
+		return layout.Dimensions{}
+	}
 	k := u.k
-	fill, ico := kit.CAcc, kit.IcoSpark
-	if open {
+	bs := gtx.Dp(floatBtn)
+	ico := kit.IcoSpark
+	if u.float.open {
 		ico = kit.IcoX
 	}
-	_, ok := k.Button(gtx, "floatBtn", fill, kit.Mix(fill, kit.CWhite, .14), unit.Dp(floatBtn/2), layout.Inset{}, func(gtx layout.Context) layout.Dimensions {
+	d, ok := k.Button(gtx, "floatBtn", floatGreen, kit.Mix(floatGreen, kit.CWhite, .2), unit.Dp(floatBtn/2), layout.Inset{}, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints = layout.Exact(image.Pt(bs, bs))
-		return layout.Center.Layout(gtx, kit.Icon(20, kit.CWhite, ico))
+		return layout.Center.Layout(gtx, kit.Icon(15, kit.CPane, ico))
 	})
 	if c, dot := u.floatDot(id); dot {
-		s, rim := gtx.Dp(14), gtx.Dp(2)
+		s, rim := gtx.Dp(9), gtx.Dp(2)
 		r := image.Rect(bs-s+rim, -rim, bs+rim, s-rim)
 		paint.FillShape(gtx.Ops, kit.CPanel, clip.Ellipse{Min: r.Min.Sub(image.Pt(rim, rim)), Max: r.Max.Add(image.Pt(rim, rim))}.Op(gtx.Ops))
 		paint.FillShape(gtx.Ops, c, clip.Ellipse{Min: r.Min, Max: r.Max}.Op(gtx.Ops))
@@ -187,6 +199,7 @@ func (u *ui) floatDesk(gtx layout.Context) {
 	if ok {
 		u.floatToggle()
 	}
+	return d
 }
 
 // floatCard draws the open card at the bottom right of within: the Desk

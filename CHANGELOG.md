@@ -6,6 +6,12 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The Desk agent's button moved from the window's bottom right corner to the toolbar, next to
+  **New card**: a round pastel green button with the agent's icon. Its floating card still opens
+  at the bottom right.
+
 ## [2026.12.07] - 2026-12-07
 
 ### Added

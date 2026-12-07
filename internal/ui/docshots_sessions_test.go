@@ -177,9 +177,8 @@ func sessDeskFloat(s *shooter) {
 	s.u.say(id, "claude", "Two cards wait on you:\n\n- `"+key+"` is in **Review**: the billing export is ready.\n- Globex's alert card asks to restart the queue worker.")
 	s.u.float.p.chatIn.SetText("Move " + key + " to Done")
 	s.settle()
-	btn := s.at("floatBtn")
-	card := s.u.float.size
-	r := image.Rect(btn.Max.X-card.X, btn.Min.Y-scaled(image.Pt(0, 10)).Y-card.Y, btn.Max.X, btn.Max.Y)
+	card, win, gap := s.u.float.size, scaled(shotSize), scaled(image.Pt(floatGap, floatGap))
+	r := image.Rectangle{Min: win.Sub(gap).Sub(card), Max: win.Sub(gap)}
 	s.move(sessPt(10, 10))
 	s.settle()
 	s.shot("sess-desk-float", cut{"card", around(r, 16), false})

@@ -798,7 +798,9 @@ func (u *ui) toolbar(gtx layout.Context) layout.Dimensions {
 						u.newCard(u.selCol())
 					}
 					return d
-				}))
+				}),
+				layout.Rigid(kit.HGap(6)),
+				layout.Rigid(u.floatButton))
 		})
 	})
 }
