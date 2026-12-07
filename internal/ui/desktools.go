@@ -25,6 +25,7 @@ import (
 // deskArgs are the desk Claude's tools' arguments, all in one.
 type deskArgs struct {
 	Org, Query, Column, Key, Title, Notes, Text, Since string
+	Path, Section                                      string
 	Start, Restore                                     bool
 	Value                                              json.RawMessage
 }
@@ -44,6 +45,10 @@ func (u *ui) deskTool(name string, raw json.RawMessage) (string, bool) {
 	var text string
 	var err error
 	switch name {
+	case "docs_search":
+		text = docsSearch(a.Query)
+	case "docs_read":
+		text, err = docsRead(a.Path, a.Section)
 	case "config_set":
 		text, err = u.configSet(a)
 	case "usage":

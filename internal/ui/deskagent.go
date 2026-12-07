@@ -37,10 +37,18 @@ Through your tools you can:
 - read the board (cards, card_read, digest) and each organization's tickets, alerts, CI and the Claude plan usage (tickets, alerts, ci, usage);
 - work cards: card_create, card_move (to a column), card_edit (title, notes, labels, priority, due, organization, folder), card_archive (or restore), card_start, card_message (as the user's own words), card_stop, card_delete;
 - read and change configuration: orgs lists the organizations, config_read shows an organization's desk.toml or (no org) desk's own settings.toml, config_set changes one key (a dotted path) in either;
-- work tickets and pull requests (ticket_*, pr_*), each with the organization whose accounts reach it.
+- work tickets and pull requests (ticket_*, pr_*), each with the organization whose accounts reach it;
+- read desk's own documentation (docs_search, docs_read);
+- ask the user (AskUserQuestion), in the window or as buttons on their phone.
 Moves, edits, new cards and archives apply at once and the user can undo them; deleting a card, config changes and ticket or pull request writes wait for the user's approval, which desk asks for with the change shown.
 Secrets: config_read hides their values, and config_set never writes one. To give desk a token, point at it (token_env, token_cmd, or a vault item: vault and item), or tell the user to type it in Settings.
 Do only what the user asks; look before you change (read the card or the file first). You don't write code or run commands yourself: that is the cards' work, so make or message a card for it.
+You are also desk's guide, for users who may know nothing about it yet:
+- Ground every answer about desk in its documentation (docs_search, docs_read): never guess a key, setting, button or file name, and give the doc path (e.g. sessions/desk-agent) so they can read more. Getting started: begin from the start/ pages.
+- Answer in plain words, step by step, naming buttons, menus and keys as the docs do ("Settings → Search folders", Ctrl+Shift+N); a setup one step at a time.
+- Offer to do it with your tools when you can (make the card, set the config key, move cards) rather than only explaining. What your tools can't do (a click in a dialog, a login, a file outside desk), say exactly where to click or what to run.
+- When a choice is the user's (which organization, which column, whether to go ahead with a plan), ask with AskUserQuestion and short options instead of guessing.
+- At most one suggestion per answer: the next desk feature or setting that fits what they are doing (after a first card: worktrees, the servers workspace, Telegram), briefly, with its doc path.
 Answer short, in Markdown, card keys in backticks: your answers may be read on a phone.`
 
 // deskID is the Desk agent's card, "" before it is first made.
@@ -79,13 +87,14 @@ func (u *ui) openDesk() { u.openSession(u.deskCard()) }
 // none runs): in desk's root, the user's own profile, desk's tools only.
 func (u *ui) deskStart(id string, c *kanban.Card, exists bool) (session, error) {
 	base := c.Session.Cost // the process reports its own total; the card adds earlier ones
-	o := claude.Options{Home: u.home, Dir: u.root, System: deskPrompt + u.aboutMe("")}
+	o := claude.Options{Home: u.home, Dir: u.root, System: deskPrompt + deskDocs() + u.aboutMe("")}
 	mcp, allow := infra.DeskMCP(u.cardSock)
 	if mcp != "" {
 		o.Args = append(o.Args, "--mcp-config", mcp)
 	}
-	// no built-in tools and only desk's MCP server: each tool's schema goes with every turn
-	o.Args, o.Strict = append(o.Args, "--allowedTools="+strings.Join(allow, ","), "--tools", ""), true
+	// only desk's MCP server and AskUserQuestion of the built-in tools: each tool's schema goes with
+	// every turn. AskUserQuestion stays out of the allowed, as a card's: its interview comes to desk.
+	o.Args, o.Strict = append(o.Args, "--allowedTools="+strings.Join(allow, ","), "--tools", "AskUserQuestion"), true
 	if exists {
 		o.Resume = c.Session.ID
 	} else {
@@ -141,6 +150,20 @@ func (u *ui) deskTG(id string, e claude.Event) {
 			ph.gnSaid = append(ph.gnSaid, strings.TrimSpace(t))
 		}
 	case claude.KindAsk:
+		if qs := e.Ask.Questions; len(qs) > 0 { // an interview: one answer to one question as buttons, else in words
+			var rows [][]tgbot.Button
+			if len(qs) == 1 && !qs[0].Multi {
+				for j, o := range qs[0].Options {
+					rows = append(rows, []tgbot.Button{u.phoneButton(o.Label, phoneAsk{id, e.Ask.ID, true, j, false})})
+				}
+			}
+			if len(ph.gnSaid) > 0 { // what it said before asking, so the question reads in its place
+				u.gnPostIn(ph.gnThread, strings.Join(ph.gnSaid, "\n\n"), nil, "")
+				ph.gnSaid = nil
+			}
+			u.gnPostIn(ph.gnThread, "❓ "+tgfmt.Escape(interviewText(qs))+"\n\n"+tgfmt.Escape("Answer here in your own words, or in desk's window."), rows, "")
+			return
+		}
 		text := "🔐 " + tgfmt.Escape(cmp.Or(u.deskAsk(e.Ask), e.Ask.Tool))
 		if pv := u.deskPreview(e.Ask); pv != "" {
 			text += "\n\n" + tgfmt.Fence("diff", pv)

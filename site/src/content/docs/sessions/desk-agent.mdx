@@ -9,6 +9,16 @@ organizations' `desk.toml`, and answers from the read-only views (digest, ticket
 usage). Ask it in plain words instead of opening Settings or dragging cards: *"move the billing
 card to Review"*, *"what did Acme finish this week?"*, *"turn on worktrees for Globex"*.
 
+## New to desk? Ask it
+
+The Desk agent is the place to ask *"how do I…"* when you are new to desk: *"how do I make my first
+card?"*, *"how do I connect Jira?"*, *"what are worktrees for?"*. It has desk's whole documentation
+(these pages, compiled into desk) and reads it before it answers, so it names the real buttons,
+keys and settings, one step at a time, with the page to read more. When it can do the step for you
+(make the card, set the setting, move cards) it offers to; what only you can do (a click in a
+dialog, a login), it tells you exactly where. Now and then it suggests one feature that fits what
+you are doing, such as [worktrees](/sessions/review/) after your first card.
+
 ## Opening it
 
 Click **Desk**, always the first row of the sidebar's [Agent Sessions](/board/sidebar/#agent-sessions),
@@ -62,10 +72,19 @@ no folder of its own.
 
 It runs on your own Claude profile (the default one, `claude` as you use it), never an
 organization's account, in desk's search folder, with no organization's `CLAUDE.md`, skills or
-MCP servers and none of yours: only desk's own tools, listed in
+MCP servers and none of yours: only desk's own tools and Claude Code's question box (`AskUserQuestion`), listed in
 [The desk Claude's tools](/orgs/card-tools/#the-desk-claudes-tools). It doesn't edit files or run
 commands; it makes or messages a card for that. It hears your [SOUL and Who am I](/orgs/settings/#who-am-i)
 like every Claude desk starts.
+
+## It asks you
+
+When a choice is yours (which organization, which column, whether to go ahead with a plan), the
+Desk agent asks instead of guessing, with Claude's question box above its message box, as a card's
+Claude does (see [Claude's questions](/sessions/questions/)): click an option or press its digit, then <kbd>Enter</kbd> (or **Send**), or type your
+own answer. It works the same in the full window and in the floating card. On the phone the
+question comes to the General chat: a single question with one answer has a button per option;
+otherwise, or to say something else, reply in your own words.
 
 ## What it does at once, and what it asks first
 

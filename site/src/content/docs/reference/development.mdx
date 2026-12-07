@@ -52,6 +52,8 @@ npm run shots                       # make the screenshots (needs the Go toolcha
 npm run dev                         # the site at http://localhost:4321/
 ```
 
+desk carries these pages too, for the [Desk agent](/sessions/desk-agent/) to read: `go generate ./internal/docs` compiles them into `internal/docs/pages.md.gz`, embedded in the binary. Run it after changing a page; a test fails while the embedded copy is stale.
+
 GitHub Actions (`.github/workflows/docs.yml`) makes the screenshots and builds the site on every push to `main`, and publishes it to GitHub Pages. Pull requests build it without publishing.
 
 ### How screenshots are made

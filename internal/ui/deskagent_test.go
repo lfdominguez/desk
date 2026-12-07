@@ -13,6 +13,7 @@ import (
 	"github.com/lfdominguez/desk/internal/claude"
 	"github.com/lfdominguez/desk/internal/kanban"
 	"github.com/lfdominguez/desk/internal/orgs"
+	"github.com/lfdominguez/desk/internal/tgbot"
 )
 
 // agentRows is the sidebar's Agent Sessions rows.
@@ -114,6 +115,112 @@ func TestDeskAgent(t *testing.T) {
 	}
 	h.u.deskForget()
 	h.u.deskForget() // twice is fine
+}
+
+// TestDeskGuide: the Desk agent's prompt makes it desk's guide, with every
+// page of the docs listed and the interview to ask with; its docs tools
+// search and read them.
+func TestDeskGuide(t *testing.T) {
+	h := newHarness(t)
+	var o claude.Options
+	replace(t, &startClaude, func(opts claude.Options, on func(claude.Event)) (session, error) {
+		o = opts
+		return &fakeClaude{opts: opts, on: on}, nil
+	})
+	h.u.send(h.u.deskCard(), "how do I start?")
+	for _, want := range []string{"desk's guide", "docs_search", "AskUserQuestion", "start/ pages", "At most one suggestion",
+		"sessions/desk-agent — Desk agent: ", "start/quick-start — "} {
+		if !strings.Contains(o.System, want) {
+			t.Errorf("no %q in the prompt", want)
+		}
+	}
+	if !strings.Contains(strings.Join(o.Args, "|"), "|--tools|AskUserQuestion") || strings.Contains(strings.Join(o.Args, " "), "mcp__desk__docs_read,AskUserQuestion") {
+		t.Errorf("tools %v", o.Args)
+	}
+	call := func(name, args string) (string, bool) { return h.tool("desk:", name, args) }
+	if s, ok := call("docs_search", `{"query":"floating card"}`); !ok || !strings.Contains(s, "- sessions/desk-agent#the-floating-card (Desk agent › The floating card): ") {
+		t.Errorf("search %v %s", ok, s)
+	}
+	if s, ok := call("docs_search", `{"query":"zzqqxx"}`); !ok || !strings.Contains(s, "Nothing in desk's documentation") {
+		t.Errorf("search none %s", s)
+	}
+	if s, ok := call("docs_read", `{"path":"sessions/desk-agent#opening-it","section":"The floating card"}`); !ok || !strings.HasPrefix(s, "From sessions/desk-agent (Desk agent):\n\n## The floating card") {
+		t.Errorf("read section %v %.80q", ok, s)
+	}
+	if s, ok := call("docs_read", `{}`); !ok || !strings.Contains(s, "reference/keys — ") {
+		t.Errorf("index %.80q", s)
+	}
+	if s, ok := call("docs_read", `{"path":"nowhere"}`); ok || !strings.Contains(s, "docs_search") {
+		t.Errorf("no page %s", s)
+	}
+}
+
+// TestDeskInterview: the Desk agent's AskUserQuestion is answered in its
+// floating card, by a click or by keys, and from the General chat by an
+// option's button, after what it said before asking.
+func TestDeskInterview(t *testing.T) {
+	h := newHarness(t)
+	f := remoteOn(t, h, "")
+	var fakes []*fakeClaude
+	replace(t, &startClaude, func(o claude.Options, on func(claude.Event)) (session, error) {
+		fk := &fakeClaude{opts: o, on: on}
+		fakes = append(fakes, fk)
+		return fk, nil
+	})
+	var qs []claude.Question
+	json.Unmarshal([]byte(`[{"question":"Which organization?","options":[{"label":"Acme"},{"label":"Globex"}]}]`), &qs)
+	ask := func(rid string, qs []claude.Question) {
+		fakes[0].on(claude.Event{Kind: claude.KindAsk, Ask: &claude.Request{ID: rid, Tool: "AskUserQuestion", Input: json.RawMessage(`{}`), Questions: qs}})
+		h.frame()
+		h.frame()
+	}
+
+	h.u.phoneUpdate(dm("make a card for the login bug"))
+	id := h.u.deskID()
+	fakes[0].on(claude.Event{Kind: claude.KindText, Text: "Sure."})
+	n := len(posted(f))
+	ask("r1", qs)
+	h.pumpUntil("the question", func() bool { return len(posted(f)) > n+1 })
+	if got := posted(f)[n:]; got[0] != "Sure." || !strings.HasPrefix(got[1], `❓ 1\. Which organization\? \(Acme \/ Globex\)`) {
+		t.Fatalf("posted %q", got)
+	}
+	h.u.phoneUpdate(tgbot.Update{Callback: &tgbot.Callback{ID: "cb", Data: buttonData(t, f, "Globex"), From: tgbot.User{ID: 42}, Message: &tgbot.Message{ID: 80, Chat: tgbot.Chat{ID: 42, Type: "private"}}}})
+	if r := fakes[0].replies; len(r) != 1 || !strings.HasPrefix(r[0], "r1 allow ") || !strings.Contains(r[0], `"Which organization?":"Globex"`) {
+		t.Fatalf("phone answer %v", r)
+	}
+	var two []claude.Question // more than one question: in words, no buttons
+	json.Unmarshal([]byte(`[{"question":"A?","options":[{"label":"a"}]},{"question":"B?","options":[{"label":"b"}]}]`), &two)
+	n = len(posted(f))
+	ask("r2", two)
+	h.pumpUntil("two questions", func() bool { return len(posted(f)) > n })
+	if got := posted(f)[n]; !strings.Contains(got, "own words") || f.Last("sendRichMessage")["reply_markup"] != nil {
+		t.Fatalf("two questions %q %v", got, f.Last("sendRichMessage")["reply_markup"])
+	}
+	h.u.phoneUpdate(dm("a, then b"))
+	if r := fakes[0].replies; len(r) != 2 || !strings.Contains(r[1], "own words instead: a, then b") {
+		t.Fatalf("words %v", r)
+	}
+	fakes[0].on(claude.Event{Kind: claude.KindResult})
+	h.frame()
+
+	h.clickButton("floatBtn") // the window's floating card
+	ask("r3", qs)
+	if !h.has("Which organization?") || !h.hasButton("float:ask"+id+"-0-1") {
+		t.Fatal("no interview in the floating card")
+	}
+	h.clickButton("float:ask" + id + "-0-0")
+	h.clickButton("float:askSend" + id)
+	if r := fakes[0].replies; len(r) != 3 || !strings.Contains(r[2], `"Which organization?":"Acme"`) {
+		t.Fatalf("clicked %v", r)
+	}
+	ask("r4", qs)
+	h.u.blur = true // the keys answer once the box doesn't have them
+	h.frame()
+	h.send(press("2", 0))
+	h.send(press(key.NameReturn, 0))
+	if r := fakes[0].replies; len(r) != 4 || !strings.Contains(r[3], `"Which organization?":"Globex"`) {
+		t.Fatalf("keys %v", r)
+	}
 }
 
 // TestDeskForgetNone: start fresh with no Desk agent yet does nothing.

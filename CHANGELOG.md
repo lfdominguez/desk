@@ -20,7 +20,12 @@ day). A release's section here is its notes on GitHub. The format follows
   that waits for your approval, as deleting a card does. Secrets stay hidden and are never
   written. It runs on your own Claude profile, no organization's account or MCP servers, and it is
   the same conversation as the desk Claude in Telegram's General chat: ask on the phone, go on in
-  the window. Its header's circular arrow starts afresh, as `/forget` does.
+  the window. Its header's circular arrow starts afresh, as `/forget` does. It is also desk's guide
+  for newcomers: it has desk's whole documentation compiled in (`docs_search`, `docs_read`, and
+  every page listed in its prompt), answers *how do I…* step by step with the real buttons, keys
+  and settings and the page to read more, offers to do the step itself, and suggests one fitting
+  feature at a time. When a choice is yours it asks with Claude's question box, in the window, the
+  floating card (digits and Enter work there too) or on the phone (a button per option).
 - **Claude login check.** At start desk asks Claude Code whether your own account and each
   organization's own profile can run it. When `claude` isn't installed, an account isn't signed in
   or its login expired, or later a session fails on its login, the new **Set up Claude** dialog

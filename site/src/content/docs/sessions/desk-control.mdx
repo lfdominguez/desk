@@ -204,8 +204,11 @@ when you ask, moves, edits (assignee, priority and labels too) or comments on th
 and merge requests (the [pull request tools](/orgs/card-tools/#pull-and-merge-requests)): each
 change comes to the chat first, as
 *🔐 Move ABC-123 (Acme) to Done* with **Allow** and **Deny**, and happens only once you allow it. It
-never edits files or runs commands, which stay the cards' work (it has desk's tools alone: no
-Claude Code tool and none of your MCP servers); send a file as a reply to a card's
+never edits files or runs commands, which stay the cards' work (it has desk's tools alone, and
+Claude Code's question box but no other Claude Code tool and none of your MCP servers). When a choice
+is yours it asks: *❓ 1. Which organization? (Acme / Globex)*, after what it said so far, with a
+button per option for a single question with one answer; otherwise reply in your own words (or answer
+in desk's window). It reads desk's documentation to answer *how do I…* questions. Send a file as a reply to a card's
 message instead. It runs in your own Claude profile, in desk's search folder, and answers once
 it has finished. **/stop** stops its answer; **/forget** starts it afresh, here and in the window. Its
 conversation goes on after desk restarts (its session is kept with the Desk agent's, in the board) until
