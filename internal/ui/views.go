@@ -452,14 +452,6 @@ func (u *ui) sidebar(gtx layout.Context) layout.Dimensions {
 							u.reloadConfig()
 						}
 						return d
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						d, ok := k.IconBtn(gtx, "sideOrgCfg", kit.IcoGear, false)
-						k.Tip(gtx, "sideOrgCfg", d, "Settings", true)
-						if ok {
-							u.openConfig(u.configOrg())
-						}
-						return d
 					}))
 			})
 		})

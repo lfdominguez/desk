@@ -11,7 +11,7 @@ each organization's `desk.toml` (its accounts and everything else it sets).
 
 ## Opening it
 
-- **Settings**, the gear in the header of the sidebar's Organizations section. It opens on the organization
+- **Settings**, the gear in the toolbar, at the top right beside the archive box. It opens on the organization
   you're looking at: the view's, else the selected card's, else the last one you used.
 - The [command palette](/board/palette/) has **Settings**, **Open \<org\> settings** for each
   organization, and **Search folders**.
@@ -46,6 +46,12 @@ shows the desk version that runs.
 
 An organization's page is titled with the organization and the part (**Acme · Triggers**); under
 it, what the part is for and the path of its `desk.toml`.
+
+### Help
+
+The **?** beside a page's close button opens the part of these docs that explains it, in your
+browser ("Open the docs" on hover). Telegram's sections, each account's card (**How GitHub works
+in desk**) and each account's token have one too.
 
 ### Searching
 
@@ -169,10 +175,16 @@ what it started with.
 
 ## IDE
 
-The editors desk works with, each off until you turn it on. **Zed** (`[ide] zed` in
-`settings.toml`): `desk acp` answers Zed's agent panel, which lists your cards as threads, and a
-session's header gets **Open in Zed**. Saved on, desk adds itself to Zed's agents in Zed's `settings.json`. Off, desk refuses Zed, a connected one too, once you
+The editors desk works with, off until you turn them on. **Zed and other ACP editors** (`[ide] zed` in
+`settings.toml`): `desk acp` answers Zed's agent panel, or any Agent Client Protocol client's, which lists your cards as threads, and a
+session's header gets **Open in Zed**. Saved on, desk adds itself to Zed's agents in Zed's `settings.json`. Off, desk refuses every editor, a connected one too, once you
 **Save**. Setting Zed up is on [Editors](/sessions/editors/).
+
+![The IDE page: the Zed and other ACP editors switch, then Any Agent Client Protocol client with its ? button, the agent_servers snippet naming desk's path and the argument acp, Copy, and what an editor can do](../../../assets/shots/orgs-settings-ide-page.png)
+
+Under it, **Any Agent Client Protocol client** says how to add desk to another editor: the
+command (`desk acp`, with the path of the desk you run) as a snippet with **Copy**, and what the
+editor can do with your cards. More in [Other ACP clients](/sessions/editors/#other-acp-clients).
 
 ## Search folders
 
@@ -323,7 +335,7 @@ where it points and where its token comes from. **Edit** opens it; one is open a
 
 <figure class="cut">
 
-![Acme's Jira account open: Name, URL, Email and Projects fields, the API token's source set to Environment variable with DESK_DEMO_TOKEN, and Remove](../../../assets/shots/orgs-settings-account.png)
+![Acme's Jira account open: Name, URL, Email and Projects fields, the API token with its ? and its source set to Environment variable with DESK_DEMO_TOKEN, Create token under it, then How Jira works in desk and Remove](../../../assets/shots/orgs-settings-account.png)
 
 <figcaption>An account open: its fields two by two, where its token comes from, and Remove.</figcaption>
 </figure>
@@ -341,7 +353,10 @@ each kind (**+ Linear** and **+ Model provider** among them):
 What each kind's fields mean, and where tokens come from, is in [Accounts](/orgs/accounts/),
 [Vaults](/orgs/vaults/) and [Model providers](/orgs/models/). Jira and Linear cards also have a
 switch that logs a card's work time on its ticket at Done (`worklog`), the same one as in
-[Git & review](#git--review).
+[Git & review](#git--review). Under a GitHub, GitLab, Jira, Linear or Bitbucket token,
+**Create token ↗** opens the service's page for one, and GitHub and GitLab have **Sign in with**
+(see [Making a token](/orgs/accounts/#making-a-token) and
+[Signing in](/orgs/accounts/#signing-in-with-github-or-gitlab)).
 
 Save refuses a vault without a name, two vaults with the same name, and a token from a vault the
 organization doesn't have; a model provider without a name or a base URL, and two with the same

@@ -52,13 +52,13 @@ var cfgKinds = []cfgKind{
 	}},
 	{"github", "GitHub", []cfgField{
 		{key: "name", label: "Name", hint: "optional"},
-		{key: "host", label: "Host", hint: "github.com, or your Enterprise host"},
+		{key: "host", label: "Host", hint: "empty: github.com; or your Enterprise host"},
 		{key: "owners", label: "Owners", hint: "users or orgs it answers for, comma separated; empty: all", list: true},
 		{key: "token", label: "Token", secret: "."},
 	}},
 	{"jira", "Jira", []cfgField{
 		{key: "name", label: "Name", hint: "optional"},
-		{key: "url", label: "URL", hint: "https://you.atlassian.net"},
+		{key: "url", label: "URL", hint: "https://<site>.atlassian.net"},
 		{key: "email", label: "Email", hint: "the account the API token belongs to"},
 		{key: "projects", label: "Projects", hint: "keys like ABC, comma separated: bare keys link here", list: true},
 		{key: "token", label: "API token", secret: "."},
@@ -74,12 +74,12 @@ var cfgKinds = []cfgKind{
 	{"bitbucket", "Bitbucket", []cfgField{
 		{key: "name", label: "Name", hint: "optional"},
 		{key: "workspace", label: "Workspace", hint: "empty: all"},
-		{key: "user", label: "User", hint: "with an app password; empty: the token is a bearer token"},
+		{key: "user", label: "User", hint: "your Atlassian email with an API token (a username with an app password); empty: the token is a bearer token"},
 		{key: "token", label: "Token", secret: "."},
 	}},
 	{"gitlab", "GitLab", []cfgField{
 		{key: "name", label: "Name", hint: "optional"},
-		{key: "url", label: "URL", hint: "https://gitlab.com, or your server"},
+		{key: "url", label: "URL", hint: "empty: https://gitlab.com; or your server"},
 		{key: "groups", label: "Groups", hint: "comma separated; empty: all", list: true},
 		{key: "token", label: "Token", secret: "."},
 	}},
@@ -152,6 +152,7 @@ type cfgDialog struct {
 	wfBusy  bool      // Learn runs
 	wfErr   string    // why Learn didn't, or Stopped
 	wfStop  func()    // stops Learn
+	oauth   *oauthRun // an account's Sign in with GitHub/GitLab under way (config_oauth.go)
 	me      *cfgEntry // an org page only: its Who am I (config_me.go)
 	git     *cfgEntry // an org page only: [git] (on["worktrees"]); comp its [company] budgets (config_pages.go)
 	comp    *cfgEntry
@@ -187,7 +188,7 @@ func (d *cfgDialog) sig() string {
 	if d == nil {
 		return ""
 	}
-	return fmt.Sprintf("%p %s %d %p %v %d %s %v %v %d %v %d %s %s %d %v %s", d, d.org, len(d.entries), d.open, d.warn, d.dirty, d.err, d.broken, d.showSkipped, len(d.prev), d.asbru != nil, len(d.asbru), d.rec, d.recErr, len(d.kdraft), d.wfBusy, d.wfErr) + fmt.Sprint(d.set.sub, d.set.open, d.set.q.Text())
+	return fmt.Sprintf("%p %s %d %p %v %d %s %v %v %d %v %d %s %s %d %v %s", d, d.org, len(d.entries), d.open, d.warn, d.dirty, d.err, d.broken, d.showSkipped, len(d.prev), d.asbru != nil, len(d.asbru), d.rec, d.recErr, len(d.kdraft), d.wfBusy, d.wfErr) + d.oauth.sig() + fmt.Sprint(d.set.sub, d.set.open, d.set.q.Text())
 }
 
 type cfgSet struct {
@@ -784,12 +785,18 @@ func (u *ui) cfgMain(gtx layout.Context) layout.Dimensions {
 	k, d := u.k, u.cfg
 	gtx.Constraints.Min = gtx.Constraints.Max
 	title, sub, body := u.cfgShown()
+	part := d.page()
+	if d.org == cfgKeys {
+		part = "keys"
+	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Top: 18, Bottom: 14, Left: 24, Right: 20}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{}.Layout(gtx,
 					layout.Flexed(1, k.Title(title, sub)),
 					layout.Rigid(kit.HGap(10)),
+					layout.Rigid(u.cfgHelpBtn(part)),
+					layout.Rigid(kit.HGap(4)),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						dim, ok := k.IconBtn(gtx, "cfgClose", kit.IcoX, false)
 						if ok {
@@ -1078,6 +1085,13 @@ func (u *ui) cfgFields(gtx layout.Context, id string, e *cfgEntry) layout.Dimens
 			return labeled("Kind", func(gtx layout.Context) layout.Dimensions {
 				return u.choice(gtx, id+"kind", []string{"Bitwarden / Vaultwarden", "Passbolt"}, e.vkind, func(int) color.NRGBA { return color.NRGBA{} }, func(i int) { e.vkind = i })
 			})
+		case f.secret == "." && !deskOwn(e.kind):
+			return func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(u.helped("accounts.token", k.Caption(f.label))), layout.Rigid(kit.VGap(5)),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.cfgSecret(gtx, id, e, f) }),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.cfgTokenHelp(gtx, id, e) }))
+			}
 		case f.secret != "":
 			return labeled(f.label, func(gtx layout.Context) layout.Dimensions { return u.cfgSecret(gtx, id, e, f) })
 		case f.tier:
@@ -1108,14 +1122,18 @@ func (u *ui) cfgFields(gtx layout.Context, id string, e *cfgEntry) layout.Dimens
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
 	}
 	rows = append(rows, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-		return layout.E.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints.Min = image.Point{}
-			dim, ok := k.Button(gtx, id+"rm", color.NRGBA{}, kit.CRedSoft, kit.RCtl, layout.Inset{Top: 5, Bottom: 5, Left: 8, Right: 8}, k.Lbl("Remove", 12, kit.CRedText, kit.Semi(kit.Sans)))
-			if ok {
-				d.act = func() { d.entries = slices.DeleteFunc(d.entries, func(x *cfgEntry) bool { return x == e }) }
-			}
-			return dim
-		})
+		gtx.Constraints.Min.X = gtx.Constraints.Max.X
+		_, kind := kindOf(e.kind)
+		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(u.helped("kind."+e.kind, k.Lbl("How "+kind.title+" works in desk", 12, kit.CText3, kit.Sans))),
+			layout.Flexed(1, fill),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				dim, ok := k.Button(gtx, id+"rm", color.NRGBA{}, kit.CRedSoft, kit.RCtl, layout.Inset{Top: 5, Bottom: 5, Left: 8, Right: 8}, k.Lbl("Remove", 12, kit.CRedText, kit.Semi(kit.Sans)))
+				if ok {
+					d.act = func() { d.entries = slices.DeleteFunc(d.entries, func(x *cfgEntry) bool { return x == e }) }
+				}
+				return dim
+			}))
 	}))
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, rows...)
 }
