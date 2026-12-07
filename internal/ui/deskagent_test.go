@@ -109,6 +109,9 @@ func TestDeskAgent(t *testing.T) {
 	if c := h.u.b.Card(id); c.Session.ID != "" || h.u.procs[id] != nil || c.Status != kanban.StatusIdle {
 		t.Fatalf("not afresh: %+v", c.Session)
 	}
+	if len(h.u.chat(id)) != 0 || len(kanban.LoadChat(h.u.chatFile(id))) != 0 {
+		t.Fatalf("the conversation stayed: %+v", h.u.chat(id))
+	}
 	h.u.send(id, "hello again")
 	if len(fakes) != 2 || fakes[1].opts.New == "" || fakes[1].opts.New == o.New {
 		t.Fatalf("a new conversation: %+v", fakes[1].opts)

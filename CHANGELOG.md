@@ -76,6 +76,9 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Fixed
 
+- **Start a new conversation clears the Desk agent's.** Its old messages stayed on screen under a
+  "started a new conversation" line; now the window (and the floating card) starts empty, as
+  Telegram's `/forget` does.
 - **The Desk agent answers again.** desk's sandbox hid desk's own program whenever desk ran
   from inside an organization's folder, so its Claude had none of desk's tools and gave empty
   replies. desk's program is now always reachable inside the sandbox, for every card too. Its

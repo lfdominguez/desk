@@ -128,8 +128,11 @@ func (u *ui) deskForget() {
 	delete(u.asks, id)
 	delete(u.turnAt, id)
 	c := u.b.Card(id)
-	c.Session, c.Status, c.Note = kanban.Session{}, kanban.StatusIdle, ""
-	u.say(id, "tool", "started a new conversation")
+	c.Session, c.Status, c.Note, c.Last = kanban.Session{}, kanban.StatusIdle, "", ""
+	// the conversation goes with the session: an empty (not nil) chat so it isn't read back from disk
+	u.chats[id] = []kanban.ChatMsg{}
+	os.Remove(u.chatFile(id))
+	delete(u.tasks, id)
 	if u.phone != nil {
 		u.phone.gnSaid, u.phone.gnAsked = nil, false
 	}
