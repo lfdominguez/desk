@@ -103,6 +103,17 @@ func serversPath(org string) string {
 // goes when an import makes it.
 func ServersFile(org string) string { return serversTarget(org) }
 
+// HostCount is how many hosts the organization folder org's servers file
+// has, without running its hosts-cmd; 0 without one.
+func HostCount(org string) int {
+	f := serversPath(org)
+	if f == "" {
+		return 0
+	}
+	hs, _ := parseServers(f, org, false)
+	return len(hs)
+}
+
 // serversTarget is where org's servers file is, or goes (an import makes it):
 // desk.toml's [servers] file, else .desk/ssh_config (Moved there from the
 // org's folder).

@@ -6,6 +6,20 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Setup wizards.** The Desk agent sets desk up with you from the conversation, one question at a
+  time, so you never edit a file or open Settings: the quick start (Claude login, a search folder,
+  your first organization, an account for its tickets and code, your first card), and wizards for
+  an organization, GitHub, GitLab, Jira, Linear, Telegram, servers, the ticket workflow, worktrees
+  and Zed. It reads what is set up and what is missing first (`setup_status`) and skips what is
+  done. **Set up desk**, in its empty conversation and in the palette, starts the quick start.
+- **Tokens without the chat.** When the Desk agent needs a token it asks with `secret_ask`: once
+  you allow it, a masked box opens above its message box, with **Create token ↗** (and **Sign in
+  with GitHub/GitLab** in builds that have it); desk saves what you paste where it belongs, as
+  Settings does, and Claude only hears that it was saved. Not from the phone: secrets are typed in
+  desk's window only.
+
 ### Changed
 
 - The Desk agent's button moved from the window's bottom right corner to the toolbar, next to

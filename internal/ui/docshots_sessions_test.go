@@ -159,7 +159,28 @@ func init() {
 		scene{"sess-adhoc", sessAdhoc},
 		scene{"sess-desk", sessDesk},
 		scene{"sess-desk-float", sessDeskFloat},
+		scene{"sess-desk-secret", sessDeskSecret},
 	)
+}
+
+// sessDeskSecret is the Desk agent's secret box in its floating card, in
+// the GitHub wizard: what to paste, the masked field, Create token, Save.
+func sessDeskSecret(s *shooter) {
+	s.key("A", key.ModShortcut|key.ModShift)
+	s.settle()
+	id := s.u.deskID()
+	s.u.say(id, "you", "Set up GitHub for Acme")
+	s.u.say(id, "tool", "config_set github.0")
+	s.u.say(id, "claude", "Added Acme's GitHub account for `globex-org`. Now its token: paste it in the box below, desk saves it itself.")
+	s.u.secret = s.u.newSecretBox("Acme", "github.0", "Acme's GitHub token")
+	s.u.secret.ed.SetText("ghp_0000000000000000")
+	s.settle()
+	card, win, gap := s.u.float.size, scaled(shotSize), scaled(image.Pt(floatGap, floatGap))
+	r := image.Rectangle{Min: win.Sub(gap).Sub(card), Max: win.Sub(gap)}
+	s.move(sessPt(10, 10))
+	s.settle()
+	s.shot("sess-desk-secret", cut{"card", around(r, 16), false})
+	s.u.secret = nil
 }
 
 // sessDeskFloat is the Desk agent's floating card over the board
