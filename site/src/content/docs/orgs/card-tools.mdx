@@ -191,9 +191,11 @@ Edit or Write.
 
 ## The desk Claude's tools
 
-[Desk Control](/sessions/desk-control/#the-desk-claude)'s desk Claude, the one you talk to in the
-bot's private chat, works across every organization with these tools, plus the
-[ticket](#any-ticket) and [PR](#pull-and-merge-requests) tools above, each with an `org` to say whose accounts to use:
+The [Desk agent](/sessions/desk-agent/), also [Desk Control](/sessions/desk-control/#the-desk-claude)'s
+desk Claude in the bot's private chat, works across every organization with these tools, plus the
+[ticket](#any-ticket) and [PR](#pull-and-merge-requests) tools above, each with an `org` to say whose
+accounts to use. Those marked *asks* wait for your approval in the permission box (on the phone,
+**Allow** and **Deny**); the card changes show desk's toast with **Undo**.
 
 | Tool | Takes | What it gives Claude |
 |---|---|---|
@@ -201,6 +203,17 @@ bot's private chat, works across every organization with these tools, plus the
 | `card_read` | `key` | one card in full |
 | `card_create` | `org`, `title`, `notes`, and where; `start` | a new card, when you ask for one; it waits in To do unless `start` |
 | `card_message` | `key`, `text` | a message to a card's Claude as your own, when you ask to tell a card something |
+| `card_move` | `key`, `column` | the card moved to that column, as dragging it does |
+| `card_edit` | `key`, and any of `title`, `notes`, `labels`, `priority` (`none`, `low`, `medium`, `high`), `due` (`YYYY-MM-DD`), `org`, `folder` | only the fields given changed, each checked first |
+| `card_archive` | `key`; `restore` | the card archived (its session ends), or an archived one back on the board |
+| `card_start` | `key` | its Claude started on the card, as **Start working** does |
+| `card_stop` | `key` | its Claude's turn stopped |
+| `card_delete` | `key` | *asks*: the card deleted |
+| `orgs` | none | each organization's folder and Claude account |
+| `config_read` | `org` (none: desk's own) | the organization's `desk.toml`, or desk's `settings.toml`, as TOML with every secret's value hidden |
+| `config_set` | `org` (none: desk's own), `key` (a dotted path: `git.worktrees`, `jira.0.url`, one past the last entry adds one), `value` (any JSON; `null` removes the key) | *asks*, showing the file's diff: that key changed, the rest of the file kept, then desk reads its organizations again. Never a secret's value |
+| `tickets`, `alerts`, `ci` | `org` (optional) | what the [Tickets](/orgs/tickets/), [Alerts](/orgs/alerts/) and [CI](/orgs/ci/) views show |
+| `usage` | none | each Claude account's plan limits |
 | `digest` | `since` (`today`, `yesterday`, `week`) | what was done and what is in flight, as the [Digest](/board/digest/) reads |
 
 ## Locked vaults

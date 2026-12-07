@@ -289,7 +289,7 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 		u.showToast(c.Key()+": your command is still running: Stop it, or wait for it", false)
 		return
 	}
-	if cmd := bang(text); cmd != "" && !quiet && len(images) == 0 { // the user's own command, run now: Claude gets it when it ends
+	if cmd := bang(text); cmd != "" && !quiet && len(images) == 0 && !c.Desk { // the user's own command, run now: Claude gets it when it ends (the Desk agent has no folder to run it in)
 		u.shell(id, cmd)
 		return
 	}
@@ -328,6 +328,9 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 		c.Session.ID = claude.NewSessionID()
 	}
 	acct := orgs.Account(u.root, c.Org)
+	if c.Desk { // the user's own profile, never an organization's
+		acct = ""
+	}
 	exists := claude.SessionExists(u.home, acct, c.Session.ID)
 	prompt := text
 	if !exists && !slices.ContainsFunc(u.chat(id), func(m kanban.ChatMsg) bool {
@@ -348,6 +351,14 @@ func (u *ui) deliver(id, text string, quiet bool, images ...string) {
 		return
 	}
 	p := u.procs[id]
+	if p == nil && c.Desk { // the Desk agent: its own setup (deskagent.go)
+		var err error
+		if p, err = u.deskStart(id, c, exists); err != nil {
+			u.showToast("Claude: "+err.Error(), true)
+			return
+		}
+		u.procs[id] = p
+	}
 	if p == nil {
 		base := c.Session.Cost // the process reports its own total; the card adds earlier ones
 		o := claude.Options{Home: u.home, Org: acct, Dir: u.cardDir(c), Root: orgs.Dir(u.root, c.Org, ""), System: claude.System(c.Key(), c.Title, c.Org)}
@@ -433,6 +444,9 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		return
 	}
 	u.acpEvent(id, e)
+	if c.Desk {
+		u.deskTG(id, e)
+	}
 	c.Updated = time.Now()
 	before := c.Status
 	defer func() { // looked up again: a column move leaves c pointing at another card's slot
@@ -501,6 +515,8 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 	case claude.KindAsk:
 		if line := ticketAsk(e.Ask); line != "" {
 			e.Ask.Line = line
+		} else if line := u.deskAsk(e.Ask); line != "" && c.Desk {
+			e.Ask.Line = line
 		}
 		if p := u.procs[id]; p != nil && len(e.Ask.Questions) == 0 && u.allowed[id][e.Ask.Tool] { // allowed until desk quits
 			p.Respond(e.Ask.ID, true, e.Ask.Input, "")
@@ -509,6 +525,9 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		}
 		u.asks[id] = newAsk(e.Ask)
 		u.asks[id].preview = u.serverPreview(c.Org, e.Ask)
+		if c.Desk {
+			u.asks[id].preview = u.deskPreview(e.Ask)
+		}
 		if pl := u.pilotOf(c); pl != nil { // its autopilot answers, not the user
 			u.say(id, "tool", "asks the autopilot: "+cmp.Or(e.Ask.Line, "a question"))
 			c.Status = kanban.StatusWorking
@@ -579,7 +598,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		c.Session.Tokens += e.Tokens
 		telemetry.TurnEnd(id, telemetry.Usage{Model: e.Usage.Model, In: e.Usage.In, Out: e.Usage.Out, CacheRead: e.Usage.CacheRead,
 			CacheNew: e.Usage.CacheWrite, Cost: max(0, base+e.Cost-c.Session.Cost), Failed: e.Error && e.Text != ""})
-		if spent := base + e.Cost - c.Session.Cost; spent > 0 { // what this turn cost: the organization's day
+		if spent := base + e.Cost - c.Session.Cost; spent > 0 && c.Org != "" { // what this turn cost: the organization's day
 			if err := company.Spend(orgs.Dir(u.root, c.Org, ""), time.Now(), spent); err != nil {
 				u.showToast("Company spend: "+err.Error(), true)
 			}

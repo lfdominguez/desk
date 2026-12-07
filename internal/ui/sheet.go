@@ -111,7 +111,7 @@ func (u *ui) newCard(col int) {
 
 func (u *ui) open(id string) {
 	c := u.b.Card(id)
-	if c == nil || !c.Archived.IsZero() {
+	if c == nil || !c.Archived.IsZero() || c.Desk { // the Desk agent has no fields to edit
 		return
 	}
 	col, _ := u.b.Find(id)

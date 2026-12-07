@@ -7,6 +7,7 @@ package ui
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
@@ -156,7 +157,39 @@ func init() {
 		scene{"sess-full", sessFull},
 		scene{"sess-image", sessImage},
 		scene{"sess-adhoc", sessAdhoc},
+		scene{"sess-desk", sessDesk},
 	)
+}
+
+// sessDesk is the Desk agent (Ctrl+Shift+A): its row first in Agent
+// Sessions, a card it moved, and a settings change it asks for, its diff in
+// the permission box.
+func sessDesk(s *shooter) {
+	s.key("A", key.ModShortcut|key.ModShift)
+	s.settle()
+	id := strings.TrimPrefix(s.u.view, "sess:")
+	c := s.u.b.Card(id)
+	if c == nil || !c.Desk {
+		s.t.Fatalf("no Desk session: view %q", s.u.view)
+	}
+	key := s.u.b.Card(sessID(s, sessBilling)).Key()
+	s.u.say(id, "you", "Move the billing export card to Review, and have Acme's cards work in their own worktrees from now on.")
+	s.u.say(id, "tool", "card_move "+key+" → Review")
+	s.u.say(id, "claude", "Moved `"+key+"` to **Review**. For the worktrees I need to change Acme's `desk.toml`: allow it below.")
+	req := &claude.Request{ID: "d1", Tool: "mcp__desk__config_set", Input: json.RawMessage(`{"org":"Acme","key":"git.worktrees","value":true}`)}
+	req.Line = s.u.deskAsk(req)
+	s.u.asks[id] = newAsk(req)
+	s.u.asks[id].preview = s.u.deskPreview(req)
+	c.Status, c.Note = kanban.StatusWaiting, "Wants to run "+req.Line+": allow or deny"
+	s.u.save()
+	s.settle()
+	row := s.at("side" + "sess:" + id)
+	allow := s.at("askAllow" + id)
+	s.move(sessPt(10, 10))
+	s.settle()
+	s.shot("sess-desk",
+		cut{"sessions", image.Rect(0, row.Min.Y-scaled(image.Pt(0, 30)).Y, scaled(image.Pt(232, 0)).X, row.Max.Y+scaled(image.Pt(0, 80)).Y), true},
+		cut{"ask", image.Rect(scaled(image.Pt(233, 0)).X, allow.Min.Y-scaled(image.Pt(0, 420)).Y, allow.Max.X+scaled(image.Pt(30, 0)).X, allow.Max.Y+scaled(image.Pt(0, 12)).Y), false})
 }
 
 // sessPanel is the billing card's side panel: its conversation, link, the

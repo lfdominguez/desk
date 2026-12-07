@@ -620,18 +620,48 @@ func SaveFolders(fs []Folder) error {
 	return saveSettings(s)
 }
 
+// LoadSettingsRaw reads settings.toml as tables, for the Desk agent to edit
+// without losing keys desk's settings type doesn't know; a missing file is
+// empty.
+func LoadSettingsRaw() (map[string]any, error) {
+	raw := map[string]any{}
+	_, err := toml.DecodeFile(SettingsFile(), &raw)
+	if errors.Is(err, fs.ErrNotExist) {
+		return map[string]any{}, nil
+	}
+	return raw, err
+}
+
+// SaveSettingsRaw writes raw as settings.toml, once it reads back as
+// desk's settings. ponytail: comments in the file are lost, as SaveRaw's.
+func SaveSettingsRaw(raw map[string]any) error {
+	var b bytes.Buffer
+	if err := toml.NewEncoder(&b).Encode(raw); err != nil {
+		return err
+	}
+	if _, err := toml.Decode(b.String(), &settings{}); err != nil {
+		return fmt.Errorf("would not read back: %w", err)
+	}
+	return writeSettings(b.Bytes())
+}
+
 // saveSettings writes s through a temp file and a rename.
 func saveSettings(s settings) error {
 	var b bytes.Buffer
 	if err := toml.NewEncoder(&b).Encode(s); err != nil {
 		return err
 	}
+	return writeSettings(b.Bytes())
+}
+
+// writeSettings writes b as settings.toml through a temp file and a rename.
+func writeSettings(b []byte) error {
 	path := SettingsFile()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
 	// 0600: the phone's token and Sentry's DSN may be here
-	if err := os.WriteFile(path+".tmp", b.Bytes(), 0o600); err != nil {
+	if err := os.WriteFile(path+".tmp", b, 0o600); err != nil {
 		return err
 	}
 	err := os.Rename(path+".tmp", path)

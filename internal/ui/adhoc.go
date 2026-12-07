@@ -71,7 +71,7 @@ func (u *ui) adhoc(org, dir string) string {
 // status calls for.
 func (u *ui) toBoard(id string) {
 	c := u.b.Card(id)
-	if c == nil || !c.AdHoc {
+	if c == nil || !c.AdHoc || c.Desk {
 		return
 	}
 	c.AdHoc = false

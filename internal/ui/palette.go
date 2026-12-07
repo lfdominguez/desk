@@ -168,6 +168,7 @@ func (u *ui) palItems() []*palItem {
 			u.edit.org.SetText(o)
 		})
 	}
+	act("desk", "Desk agent: ask desk itself", keys.Cap("desk.agent"), kit.IcoSpark, u.openDesk)
 	act("session", "New session", keys.Cap("board.session"), kit.IcoChat, u.startSession)
 	for _, o := range u.orgList {
 		act("session:"+o, "New session in "+o, "", kit.IcoChat, func() { u.newSession(o, "") })

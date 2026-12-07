@@ -52,7 +52,7 @@ var startTerm = term.Start
 // view: desk lets go of the card's -p process first. Again, it goes there.
 func (u *ui) terminal(id string) {
 	c := u.b.Card(id)
-	if c == nil || !c.Archived.IsZero() {
+	if c == nil || !c.Archived.IsZero() || c.Desk { // the Desk agent's tools live in its -p session only
 		return
 	}
 	if tt := u.terms[id]; tt != nil {

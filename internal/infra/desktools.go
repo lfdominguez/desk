@@ -1,9 +1,10 @@
 package infra
 
-// deskTools are the desk Claude's, the one in Desk Control's General chat:
-// the whole board, every organization's, through the same card tools'
-// socket (its Owner.Card is "desk:"). It makes and messages cards and
-// works tickets (tickettools.go); it never edits files or runs commands.
+// deskTools are the desk Claude's, the Desk agent of desk's window and
+// Desk Control's General chat: the whole board, every organization's,
+// through the same card tools' socket (its Owner.Card is "desk:"). It
+// works cards, reads and changes desk's and the organizations' settings,
+// and works tickets (tickettools.go); it never edits files or runs commands.
 var deskTools = []map[string]any{
 	{
 		"name": "cards",
@@ -47,12 +48,113 @@ var deskTools = []map[string]any{
 			"key":  map[string]any{"type": "string"},
 			"text": map[string]any{"type": "string"}}, "required": []string{"key", "text"}},
 	},
+	{
+		"name":        "card_move",
+		"description": "Move a card to a column of the board (Backlog, To do, In progress, Blocked, Review, Done), as dragging it does. The user can undo it.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"key":    map[string]any{"type": "string"},
+			"column": map[string]any{"type": "string"}}, "required": []string{"key", "column"}},
+	},
+	{
+		"name": "card_edit",
+		"description": "Change a card's fields; only those given change. labels replaces the list. The user can undo it.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"key":      map[string]any{"type": "string"},
+			"title":    map[string]any{"type": "string"},
+			"notes":    map[string]any{"type": "string", "description": "The brief its Claude reads."},
+			"labels":   map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+			"priority": map[string]any{"type": "string", "enum": []string{"none", "low", "medium", "high"}},
+			"due":      map[string]any{"type": "string", "description": "YYYY-MM-DD, or \"\" for none."},
+			"org":      map[string]any{"type": "string", "description": "Another organization (its session, if any, stays where it ran)."},
+			"folder":   map[string]any{"type": "string", "description": "A subfolder of the organization's folder its Claude runs in, \"\" the folder itself."}},
+			"required": []string{"key"}},
+	},
+	{
+		"name":        "card_archive",
+		"description": "Archive a card (its session ends), or with restore put an archived one back on the board. The user can undo an archive.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"key":     map[string]any{"type": "string"},
+			"restore": map[string]any{"type": "boolean"}}, "required": []string{"key"}},
+	},
+	{
+		"name":        "card_start",
+		"description": "Start a card's Claude on its work, as its Start working button does.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"key": map[string]any{"type": "string"}}, "required": []string{"key"}},
+	},
+	{
+		"name":        "card_stop",
+		"description": "Stop a card's Claude's turn, as its Stop button does.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"key": map[string]any{"type": "string"}}, "required": []string{"key"}},
+	},
+	{
+		"name":        "card_delete",
+		"description": "Delete a card for good (archive it instead unless the user says delete). The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"key": map[string]any{"type": "string"}}, "required": []string{"key"}},
+		"annotations": map[string]any{"destructiveHint": true},
+	},
+	{
+		"name":        "orgs",
+		"description": "desk's organizations: each one's folder and the Claude account its cards run on.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "config_read",
+		"description": "An organization's desk.toml (accounts, [git], [approvals], [company], [workflow], [[trigger]]s, [servers]…), " +
+			"or without org desk's own settings.toml (search folders, [telegram], [ide], languages…), as TOML. Secrets' values are hidden.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"org": map[string]any{"type": "string", "description": "The organization; none: desk's settings.toml."}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "config_set",
+		"description": "Change one key of an organization's desk.toml, or without org of desk's settings.toml, when the user asks. " +
+			"key is a dotted path: git.worktrees, company.day_budget, jira.0.url (the first [[jira]]; one past the last adds an entry). " +
+			"value is any JSON (a table as an object); null removes the key. Other keys stay as they are. Never a secret's value: " +
+			"point at it with token_env, token_cmd or a vault item. The user approves the change, shown as a diff, first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"org":   map[string]any{"type": "string", "description": "The organization; none: desk's settings.toml."},
+			"key":   map[string]any{"type": "string"},
+			"value": map[string]any{"description": "The new value, or null to remove the key."}},
+			"required": []string{"key"}},
+	},
+	{
+		"name":        "tickets",
+		"description": "The tickets assigned to the user, by organization (as desk's Tickets views show them).",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"org": map[string]any{"type": "string"}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name":        "alerts",
+		"description": "The organizations' Nagios alerts that aren't OK.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"org": map[string]any{"type": "string"}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name":        "ci",
+		"description": "CI that failed or is running for the cards' pull requests and commits, by organization.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"org": map[string]any{"type": "string"}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name":        "usage",
+		"description": "Each Claude account's plan limits, with the organizations that use it.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
 }
+
+// DeskWrites are the desk Claude's own tools Claude Code asks the user
+// about (DeskMCP leaves them out of the allowed): what doesn't undo.
+var DeskWrites = []string{"card_delete", "config_set"}
 
 // DeskMCP is claude's --mcp-config giving the desk Claude deskTools
 // through sock (ServeCards'), and the tools to allow without asking: all
-// but TicketWrites, which desk asks about in the chat.
+// but TicketWrites and DeskWrites, which desk asks about.
 func DeskMCP(sock string) (string, []string) {
 	mcp, allow := toolsMCP(sock, "desk", deskTools)
-	return mcp, asking(allow, TicketWrites)
+	return mcp, asking(allow, TicketWrites, DeskWrites)
 }

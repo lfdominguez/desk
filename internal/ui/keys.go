@@ -36,7 +36,7 @@ func (u *ui) keys(gtx layout.Context) {
 	if u.edit == nil && u.unlock == nil && u.cfg == nil && u.pick == "" && u.pal == nil {
 		// the palette also over the message box: no editor uses Ctrl+K; nor
 		// Ctrl+Shift+O, the session in its own window
-		filters = append(filters, keys.Filters(nil, "palette", "session.window")...)
+		filters = append(filters, keys.Filters(nil, "palette", "session.window", "desk.agent")...)
 		if strings.HasPrefix(u.view, "ws:") { // quick open, from the editor too
 			filters = append(filters, keys.Filters(nil, "ws.open")...)
 		}
@@ -78,6 +78,10 @@ func (u *ui) keys(gtx layout.Context) {
 		}
 		if keys.Is("palette", e) {
 			u.openPalette()
+			continue
+		}
+		if keys.Is("desk.agent", e) {
+			u.openDesk()
 			continue
 		}
 		if keys.Is("session.window", e) {

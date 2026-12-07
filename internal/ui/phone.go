@@ -36,8 +36,7 @@ type phoneState struct {
 	asks      map[string]phoneAsk      // a button's data → what it answers
 	runs      map[string]func() string // a General chat button's data → what it does (remote_general.go)
 	cards     map[int64]string         // a message sent → its card's id, for replies
-	gnProc    session                  // the desk Claude, while it runs
-	gnSid     string                   // its session, resumed when it starts again
+	gnAsked   bool                     // the Desk agent's turn was asked from here: its answer comes back (deskagent.go)
 	gnSaid    []string                 // what it said this turn
 	gnThread  int64                    // the topic its question came from
 	thread    int64                    // the topic of the message being handled (0: the chat itself)

@@ -41,7 +41,7 @@ func pidOf(cmd *exec.Cmd) int {
 }
 
 func (u *ui) cardTool(id, name string, raw json.RawMessage) (string, bool) {
-	if id == "desk:" { // Desk Control's desk Claude (remote_general.go)
+	if id == "desk:" { // the Desk agent, also Desk Control's desk Claude (deskagent.go, desktools.go)
 		return u.deskTool(name, raw)
 	}
 	if strings.HasPrefix(name, "drawing") {

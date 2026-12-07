@@ -1280,7 +1280,7 @@ func TestAgentSessionsHideDone(t *testing.T) {
 	rows := func() (ids []string) {
 		for _, s := range h.u.sections() {
 			if s.title == "Agent Sessions" {
-				for _, it := range s.items {
+				for _, it := range s.items[1:] { // [0]: the Desk agent, always there
 					ids = append(ids, strings.TrimPrefix(it.view, "sess:"))
 				}
 			}
@@ -1304,7 +1304,7 @@ func TestAgentSessionsByOrg(t *testing.T) {
 	rows := func() (views []string) {
 		for _, s := range h.u.sections() {
 			if s.title == "Agent Sessions" {
-				for _, it := range s.items {
+				for _, it := range s.items[1:] { // [0]: the Desk agent, always there
 					views = append(views, it.view+"="+it.label)
 				}
 			}
@@ -1338,10 +1338,15 @@ func TestSessionRowFromPanel(t *testing.T) {
 	c.Session.ID = "s1"
 	h.u.openPanel(c.ID)
 	h.frame()
-	for y := float32(110); y < 260 && !strings.HasPrefix(h.u.view, "sess:"); y += 4 { // the row under Agent Sessions (Company's above it)
+	for y := float32(110); y < 290 && h.u.view != "sess:"+c.ID; y += 4 { // the card's row under Agent Sessions (Company's above it, the Desk agent's first in it)
 		p := f32.Pt(100, y)
 		h.send(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Position: p, Buttons: pointer.ButtonPrimary},
 			pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: p})
+		if id := h.u.deskID(); id != "" && h.u.view == "sess:"+id { // the Desk agent's row: back to the card's panel
+			h.u.view = ""
+			h.u.openPanel(c.ID)
+			h.frame()
+		}
 	}
 	if h.u.view != "sess:"+c.ID || h.u.panel != "" {
 		t.Fatalf("view %q panel %q", h.u.view, h.u.panel)

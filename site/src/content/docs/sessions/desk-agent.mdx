@@ -1,0 +1,74 @@
+---
+title: Desk agent
+description: desk's own Claude, for the whole board and desk's settings: ask it to move, edit or make cards and change configuration, from the window or your phone.
+---
+
+The **Desk agent** is a Claude for desk itself rather than for a piece of work. It acts for you
+across every organization: it reads and works the board, reads and changes desk's settings and the
+organizations' `desk.toml`, and answers from the read-only views (digest, tickets, alerts, CI, plan
+usage). Ask it in plain words instead of opening Settings or dragging cards: *"move the billing
+card to Review"*, *"what did Acme finish this week?"*, *"turn on worktrees for Globex"*.
+
+## Opening it
+
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> anywhere, click **Desk**, always the first row
+of the sidebar's [Agent Sessions](/board/sidebar/#agent-sessions), or pick **Desk agent** in the
+[palette](/board/palette/). It opens in the [full window](/sessions/full-window/) like a card's
+session: the conversation, the message box, **Stop**, and the permission box when it asks for
+something.
+
+<figure class="cut">
+
+![Agent Sessions with Desk on top, its warning icon showing it waits on a permission, then Acme's DESK-6](../../../assets/shots/sess-desk-sessions.png)
+
+</figure>
+
+There is one Desk agent, and one conversation: it is the same Claude as the **desk Claude** in
+[Desk Control](/sessions/desk-control/#the-desk-claude)'s General chat on Telegram. A question you
+ask on your phone carries on in the window and the other way round; both sides' messages show in
+its conversation. Its answer goes back to the phone when the turn was asked from there.
+
+Its header has **Start a new conversation** (the circular arrow), the same as Telegram's
+`/forget`: the next message, from either side, starts afresh. It has none of a card's buttons
+(workspace, drawings, edit, terminal, archive): it is never on the board, never archived, and has
+no folder of its own.
+
+## What it runs as
+
+It runs on your own Claude profile (the default one, `claude` as you use it), never an
+organization's account, in desk's search folder, with no organization's `CLAUDE.md`, skills or
+MCP servers and none of yours: only desk's own tools, listed in
+[The desk Claude's tools](/orgs/card-tools/#the-desk-claudes-tools). It doesn't edit files or run
+commands; it makes or messages a card for that. It hears your [SOUL and Who am I](/orgs/settings/#who-am-i)
+like every Claude desk starts.
+
+## What it does at once, and what it asks first
+
+What you can undo applies at once and shows desk's usual toast with **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>
+while it shows): moving a card to a column, editing a card's title, notes, labels, priority, due
+date, organization or folder, archiving one, and making a card. Starting a card, messaging it and
+stopping its turn apply at once too.
+
+These wait for your approval in the permission box (on the phone, **Allow** and **Deny** under its
+message):
+
+- **Configuration changes** (`config_set`): one key of an organization's `desk.toml` or of desk's
+  `settings.toml`, shown as a diff of the file before you allow it. It goes through the same load
+  and save the Settings dialog uses, so keys desk doesn't know stay in the file; desk then reads
+  its organizations again.
+- **Deleting a card** (`card_delete`). The toast can still put it back for a few seconds.
+- **Ticket and pull request writes**, as for every Claude: see [Any ticket](/orgs/card-tools/#any-ticket).
+
+<figure class="cut">
+
+![The Desk session: you asked to move the billing card to Review and to give Acme's cards worktrees; a card_move line, Claude's reply, then the permission box for mcp__desk__config_set showing the diff of ~/Work/Acme/.desk/desk.toml that adds [git] worktrees = true, with Deny and Allow once](../../../assets/shots/sess-desk-ask.png)
+
+<figcaption>A settings change comes as a diff of the file; nothing is written until you allow it.</figcaption>
+</figure>
+
+## Secrets
+
+`config_read` shows a file with every secret's value hidden (tokens, passwords, `api_hash`,
+Sentry's `dsn`), and `config_set` refuses to write one. To give desk a token, the Desk agent
+points at it instead (`token_env`, `token_cmd`, or a vault's `vault` and `item`), or you type
+it in [Settings](/orgs/settings/) yourself.

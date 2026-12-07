@@ -404,7 +404,7 @@ func TestGeneralEdges(t *testing.T) {
 	if got := h.ask(f, "hello"); !strings.Contains(got, "Not sent") {
 		t.Fatalf("failed send: %s", got)
 	}
-	h.u.gnForget()
+	h.u.deskForget()
 
 	f.Fail("sendRichMessage", "Forbidden: blocked")
 	h.u.phoneUpdate(dm("/help"))
@@ -413,9 +413,11 @@ func TestGeneralEdges(t *testing.T) {
 
 func fmtAny(v any) string { return fmt.Sprint(v) }
 
-// TestGeneralClaude: other text goes to the desk Claude, started once with
-// the desk tools and resumed after it ends; its turn's text comes back at
-// the turn's end, asks are refused, /stop, /forget starts afresh.
+// TestGeneralClaude: other text goes to the desk Claude, the Desk agent's
+// one session (an older desk's carries on), started once with the desk
+// tools and resumed after it ends; its turn's text comes back at the
+// turn's end, a ticket write is asked with buttons, a turn the window asked
+// stays in the window, /stop, /forget starts afresh.
 func TestGeneralClaude(t *testing.T) {
 	h := newHarness(t)
 	f := remoteOn(t, h, "")
@@ -429,11 +431,17 @@ func TestGeneralClaude(t *testing.T) {
 		fakes = append(fakes, fk)
 		return fk, nil
 	})
-	h.u.cardSock = "/run/x.sock"
+	h.u.cardSock, h.u.home = "/run/x.sock", t.TempDir() // where Claude Code keeps sessions: a temp one
+	old := filepath.Join(filepath.Dir(h.u.path), "telegram-claude.txt")
+	os.WriteFile(old, []byte("old-sid\n"), 0o600)
 	h.u.phoneUpdate(dm("what's blocked?"))
-	if len(fakes) != 1 || fakes[0].prompts[0] != "what's blocked?" || fakes[0].opts.New == "" || fakes[0].opts.Dir != h.u.root ||
+	if len(fakes) != 1 || fakes[0].prompts[0] != "what's blocked?" || fakes[0].opts.New != "old-sid" || fakes[0].opts.Dir != h.u.root || fakes[0].opts.Org != "" ||
 		!strings.Contains(strings.Join(fakes[0].opts.Args, " "), `"desk"]`) || !strings.Contains(strings.Join(fakes[0].opts.Args, "|"), "--tools|") || !fakes[0].opts.Strict {
-		t.Fatalf("started %+v", fakes)
+		t.Fatalf("started %+v", fakes[0].opts)
+	}
+	id := h.u.deskID()
+	if _, err := os.Stat(old); err == nil || id == "" || h.u.chat(id)[0].Text != "what's blocked?" {
+		t.Fatal("the window's Desk doesn't hold it")
 	}
 	h.pumpUntil("seen", func() bool { return f.Last("setMessageReaction") != nil })
 	h.u.phoneUpdate(dm("and in Acme?"))
@@ -470,10 +478,6 @@ func TestGeneralClaude(t *testing.T) {
 	on := func(e claude.Event) { fakes[len(fakes)-1].on(e); h.frame() }
 	on(claude.Event{Kind: claude.KindText, Text: "Nothing is blocked."})
 	on(claude.Event{Kind: claude.KindText, Text: "sub", Parent: "t1"})
-	on(claude.Event{Kind: claude.KindAsk, Ask: &claude.Request{ID: "a1", Tool: "Bash"}})
-	if fakes[0].replies[0] != "a1 deny The desk Claude only uses its board tools." {
-		t.Fatalf("ask: %v", fakes[0].replies)
-	}
 	for i, b := range []string{"Allow", "Deny"} { // a ticket write is the user's to answer, in the chat
 		id := fmt.Sprint("t", i)
 		n := len(posted(f))
@@ -484,20 +488,18 @@ func TestGeneralClaude(t *testing.T) {
 		}
 		h.u.phoneUpdate(tgbot.Update{Callback: &tgbot.Callback{ID: "cb", Data: buttonData(t, f, b), From: tgbot.User{ID: 42}, Message: &tgbot.Message{ID: 80, Chat: tgbot.Chat{ID: 42, Type: "private"}}}})
 	}
-	if r := fakes[0].replies; len(r) != 3 || !strings.HasPrefix(r[1], "t0 allow {") || r[2] != "t1 deny The user denied it." {
+	if r := fakes[0].replies; len(r) != 2 || !strings.HasPrefix(r[0], "t0 allow {") || !strings.HasPrefix(r[1], "t1 deny ") {
 		t.Fatalf("ticket answers: %v", r)
 	}
 	n := len(posted(f))
 	on(claude.Event{Kind: claude.KindAsk, Ask: &claude.Request{ID: "t2", Tool: "mcp__desk__ticket_comment", Input: json.RawMessage(`{"org":"Acme","ticket":"ABC-1","text":"hi"}`)}})
 	h.pumpUntil("ticket ask", func() bool { return len(posted(f)) > n })
-	was := h.u.phone.gnProc
-	h.u.phone.gnProc = &fakeClaude{} // restarted before the press: its answer goes nowhere
-	h.u.phoneUpdate(tgbot.Update{Callback: &tgbot.Callback{ID: "cb", Data: buttonData(t, f, "Allow"), From: tgbot.User{ID: 42}, Message: &tgbot.Message{ID: 81, Chat: tgbot.Chat{ID: 42, Type: "private"}}}})
-	h.u.phone.gnProc = was
-	if len(fakes[0].replies) != 3 {
-		t.Fatalf("answered an old Claude: %v", fakes[0].replies)
+	data := buttonData(t, f, "Allow")
+	h.u.answerAsk(id, false) // answered in the window first: the phone's button is stale
+	h.u.phoneUpdate(tgbot.Update{Callback: &tgbot.Callback{ID: "cb", Data: data, From: tgbot.User{ID: 42}, Message: &tgbot.Message{ID: 81, Chat: tgbot.Chat{ID: 42, Type: "private"}}}})
+	if r := fakes[0].replies; len(r) != 3 || !strings.HasPrefix(r[2], "t2 deny ") {
+		t.Fatalf("answered twice: %v", r)
 	}
-	fakes[0].replies = fakes[0].replies[:1]
 	n = len(posted(f))
 	on(claude.Event{Kind: claude.KindResult, Error: true, Text: "max turns"})
 	h.pumpUntil("answer", func() bool { return len(posted(f)) > n })
@@ -505,19 +507,23 @@ func TestGeneralClaude(t *testing.T) {
 		t.Fatalf("answer %q", got)
 	}
 	on(claude.Event{Kind: claude.KindResult}) // nothing said: nothing sent
+	n = len(posted(f))
+	h.u.send(id, "from the window") // the window's own turn stays there
+	on(claude.Event{Kind: claude.KindText, Text: "window answer"})
+	on(claude.Event{Kind: claude.KindResult})
+	if len(posted(f)) != n || h.u.chat(id)[len(h.u.chat(id))-1].Text != "window answer" {
+		t.Fatalf("the window's turn: %v", posted(f)[n:])
+	}
 
 	sid := fakes[0].opts.New
+	os.MkdirAll(filepath.Join(h.u.home, ".claude", "projects", "x"), 0o700) // Claude Code kept it
+	os.WriteFile(filepath.Join(h.u.home, ".claude", "projects", "x", sid+".jsonl"), nil, 0o600)
+	h.u.phoneUpdate(dm("still there?"))
 	on(claude.Event{Kind: claude.KindExit, Text: "killed"})
 	h.pumpUntil("stopped", func() bool { return strings.Contains(posted(f)[len(posted(f))-1], "stopped: killed") })
 	h.u.phoneUpdate(dm("again"))
 	if len(fakes) != 2 || fakes[1].opts.Resume != sid {
 		t.Fatalf("resumed %+v", fakes[1].opts)
-	}
-	h.u.gnQuit() // desk quits; the next run resumes the same session
-	h.u.phone.gnSid = ""
-	h.u.phoneUpdate(dm("after a restart"))
-	if len(fakes) != 3 || fakes[2].opts.Resume != sid {
-		t.Fatalf("after a restart %+v", fakes[2].opts)
 	}
 	fakes[0].on(claude.Event{Kind: claude.KindText, Text: "old"}) // a replaced one's
 	h.frame()
@@ -527,7 +533,7 @@ func TestGeneralClaude(t *testing.T) {
 	if got := h.ask(f, "/stop"); !strings.Contains(got, "Stopped") {
 		t.Fatalf("stop: %s", got)
 	}
-	if got := h.ask(f, "/forget"); !strings.Contains(got, "afresh") || h.u.phone.gnProc != nil || h.u.phone.gnSid != "" || func() bool { _, err := os.Stat(h.u.gnSidFile()); return err == nil }() {
+	if got := h.ask(f, "/forget"); !strings.Contains(got, "afresh") || h.u.procs[id] != nil || h.u.b.Card(id).Session.ID != "" {
 		t.Fatalf("forget: %s", got)
 	}
 	fail = true

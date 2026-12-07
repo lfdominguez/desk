@@ -169,7 +169,7 @@ whole board. The commands are in the chat's menu:
 | `/always on`, `/always off` | Whether cards come here even while desk has the focus. |
 | `/help` | What this chat does and its commands. |
 | `/stop` | Stops the desk Claude's turn. |
-| `/forget` | Starts the desk Claude afresh, forgetting its conversation. |
+| `/forget` | Starts the desk Claude afresh, forgetting its conversation (the window's [Desk agent](/sessions/desk-agent/) too: it is the same one). |
 | `/mirror Acme summary` | What an organization's group gets: `full`, `summary`, `notify` or `off`. |
 
 A reply to a card's message can carry a picture or a file too: it goes to that card's Claude as
@@ -193,8 +193,12 @@ starts and when it's paired; without it, everything stays in the one chat.
 ### The desk Claude
 
 Anything else you write goes to the **desk Claude**, a Claude with the whole board at hand: ask it
-what's blocked, what Acme did this week, or to make a card or tell one something. It reads cards and
-the digest, makes cards and messages them when you ask, and looks at a picture you send it.
+what's blocked, what Acme did this week, or to make, move or edit a card or tell one something. It is
+the [Desk agent](/sessions/desk-agent/) of desk's window: one Claude and one conversation, so what you
+ask here carries on there (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>) and the other way round; its
+answer comes back here when you asked from here. It reads cards and
+the digest, makes, moves, edits, archives and messages cards when you ask, changes desk's settings and
+an organization's `desk.toml` once you allow the change (shown as a diff), and looks at a picture you send it.
 It reads and searches any organization's tickets with the [ticket tools](/orgs/card-tools/#any-ticket) and,
 when you ask, moves, edits (assignee, priority and labels too) or comments on them, and reads, comments on, reviews and merges pull
 and merge requests (the [pull request tools](/orgs/card-tools/#pull-and-merge-requests)): each
@@ -203,6 +207,6 @@ change comes to the chat first, as
 never edits files or runs commands, which stay the cards' work (it has desk's tools alone: no
 Claude Code tool and none of your MCP servers); send a file as a reply to a card's
 message instead. It runs in your own Claude profile, in desk's search folder, and answers once
-it has finished. **/stop** stops its answer; **/forget** starts it afresh. Its conversation goes on
-after desk restarts (its session is kept in `telegram-claude.txt`, beside the board) until you
-**/forget** it.
+it has finished. **/stop** stops its answer; **/forget** starts it afresh, here and in the window. Its
+conversation goes on after desk restarts (its session is kept with the Desk agent's, in the board) until
+you **/forget** it.

@@ -50,7 +50,7 @@ type menuItem struct {
 // archiveCard ends card id's session and archives it; the toast undoes it.
 func (u *ui) archiveCard(id string) {
 	c := u.b.Card(id)
-	if c == nil {
+	if c == nil || c.Desk { // always there: start fresh is its way out
 		return
 	}
 	key, stopped := c.Key(), u.endSession(id)
