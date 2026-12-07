@@ -3,19 +3,16 @@ package ui
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/lfdominguez/desk/internal/claude"
 	"github.com/lfdominguez/desk/internal/company"
-	"github.com/lfdominguez/desk/internal/infra"
 	"github.com/lfdominguez/desk/internal/kanban"
 	"github.com/lfdominguez/desk/internal/links"
 	"github.com/lfdominguez/desk/internal/orgs"
@@ -25,9 +22,9 @@ import (
 
 // Desk Control's General chat: the bot's private chat with the user. Slash
 // commands read the board and act on it, the way desk's window does; any
-// other text goes to the desk Claude, which has the whole board at hand
-// (infra.DeskMCP's tools, answered by deskTool). A reply to a card's
-// message still goes to that card.
+// other text goes to the desk Claude, the window's Desk agent too
+// (deskagent.go: infra.DeskMCP's tools, answered by deskTool). A reply to a
+// card's message still goes to that card.
 
 // gnCommands is the General chat's command menu.
 var gnCommands = []tgbot.Command{
@@ -207,17 +204,18 @@ func (u *ui) gnText(m *tgbot.Message) {
 	case "mirror":
 		u.gnPost(u.gnMirror(arg), nil, "")
 	case "stop":
-		if p := u.phone.gnProc; p != nil {
-			p.Interrupt()
+		if id := u.deskID(); id != "" {
+			u.stop(id)
 		}
 		u.gnPost("Stopped.", nil, "")
 	case "forget":
-		u.gnForget()
-		u.gnPost("The desk Claude starts afresh with your next message.", nil, "")
+		u.deskForget()
+		u.gnPost("The desk Claude starts afresh with your next message, here and in desk's window.", nil, "")
 	default: // help, start and what desk doesn't know
 		var b strings.Builder
 		b.WriteString("**Desk Control**\n\nWrite anything and the desk Claude answers, with the whole board at hand: " +
-			"it reads cards, makes them and tells them things. Reply to a card's message to write to that card. Commands:\n\n")
+			"it reads cards, makes, moves and edits them, tells them things and changes desk's settings once you allow it. " +
+			"It is the Desk agent of desk's window: one conversation, from either side. Reply to a card's message to write to that card. Commands:\n\n")
 		for _, c := range gnCommands {
 			fmt.Fprintf(&b, "- /%s · %s\n", c.Name, tgfmt.Escape(c.What))
 		}
@@ -596,28 +594,41 @@ func (u *ui) gnCompany(org string) string {
 // gnUsage posts each Claude account's plan limits, with the organizations
 // that use it, read off the UI goroutine.
 func (u *ui) gnUsage() {
-	by := map[string][]string{} // account → its organizations
+	by, home, thread := u.accountOrgs(), u.home, u.phone.thread
+	go func() {
+		s := usageText(home, by)
+		u.later(func() { u.gnPostIn(thread, s, nil, "") })
+	}()
+}
+
+// accountOrgs maps each Claude account to the organizations that use it.
+func (u *ui) accountOrgs() map[string][]string {
+	by := map[string][]string{}
 	for _, o := range u.orgList {
 		a := orgs.Account(u.root, o)
 		by[a] = append(by[a], o)
 	}
-	home, thread := u.home, u.phone.thread
-	go func() {
-		var b strings.Builder
-		for _, a := range slices.Sorted(maps.Keys(by)) {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			ls, err := planLimits(ctx, home, a)
-			cancel()
-			fmt.Fprintf(&b, "\n### %s\n", tgfmt.Escape(cmp.Or(a, "default")+" · "+strings.Join(by[a], ", ")))
-			if err != nil {
-				fmt.Fprintf(&b, "%s\n", tgfmt.Escape(firstLine(err.Error())))
-			}
-			for _, l := range ls {
-				fmt.Fprintf(&b, "- %s · %s\n", tgfmt.Escape(l.Name), tgfmt.Escape(fmt.Sprintf("%.0f%%, resets %s", l.Percent, resets(l.Resets))))
-			}
+	return by
+}
+
+// usageText is each account's plan limits (by: account → its
+// organizations), as Markdown; it asks the network, so never on the UI
+// goroutine.
+func usageText(home string, by map[string][]string) string {
+	var b strings.Builder
+	for _, a := range slices.Sorted(maps.Keys(by)) {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ls, err := planLimits(ctx, home, a)
+		cancel()
+		fmt.Fprintf(&b, "\n### %s\n", tgfmt.Escape(cmp.Or(a, "default")+" · "+strings.Join(by[a], ", ")))
+		if err != nil {
+			fmt.Fprintf(&b, "%s\n", tgfmt.Escape(firstLine(err.Error())))
 		}
-		u.later(func() { u.gnPostIn(thread, cmp.Or(strings.TrimSpace(b.String()), "No organizations."), nil, "") })
-	}()
+		for _, l := range ls {
+			fmt.Fprintf(&b, "- %s · %s\n", tgfmt.Escape(l.Name), tgfmt.Escape(fmt.Sprintf("%.0f%%, resets %s", l.Percent, resets(l.Resets))))
+		}
+	}
+	return cmp.Or(strings.TrimSpace(b.String()), "No organizations.")
 }
 
 // gnOrgs is org as a list of one, or every organization that has m's
@@ -753,28 +764,21 @@ func (u *ui) gnMirror(arg string) string {
 	return tgfmt.Escape(org) + "'s cards talk in its group: " + mode + "."
 }
 
-// gnPrompt is the desk Claude's system prompt.
-const gnPrompt = `You are desk's own Claude, in the user's Telegram chat with desk (Desk Control's General chat).
-desk is the user's work manager: a Kanban board of cards (keys DESK-n), each a Claude Code session in an organization's folder.
-Answer from the board through your tools: cards, card_read, digest. Make a card (card_create) or message one (card_message) only when the user asks.
-The organizations' tickets (Jira, Linear, GitHub and GitLab issues) are yours to read and, when the user asks, work: ticket_read, ticket_search, ticket_move, ticket_edit (assignee, priority and labels too), ticket_comment, each with the organization whose accounts reach it. Pull and merge requests (GitHub, GitLab) too: pr_read, pr_diff, pr_comment, pr_review (with comments on lines of the change), pr_merge. The user approves each change in the chat before desk makes it.
-You don't write code or run commands yourself: that is the cards' work.
-Your answers are read on a phone: short, Markdown, card keys in backticks.`
-
-// gnAsk hands text to the desk Claude, started when it isn't running.
+// gnAsk hands text to the Desk agent (deskagent.go), the same session the
+// window's Desk shows: its answer comes back here at the turn's end.
 func (u *ui) gnAsk(m *tgbot.Message, text string, pics ...string) {
 	ph := u.phone
-	if ph.gnProc == nil {
-		p, err := u.gnLaunch()
-		if err != nil {
-			u.gnPost("The desk Claude didn't start: "+tgfmt.Escape(err.Error()), nil, "")
-			return
+	id := u.deskCard()
+	n := len(u.chat(id))
+	ph.gnThread, ph.gnAsked = ph.thread, true
+	u.deliver(id, text, false, pics...)
+	if len(u.chat(id)) == n { // deliver said why in a toast
+		ph.gnAsked = false
+		why := "Not sent: "
+		if u.procs[id] == nil {
+			why = "The desk Claude didn't start: "
 		}
-		ph.gnProc = p
-	}
-	ph.gnThread = ph.thread
-	if err := ph.gnProc.Send(text, pics...); err != nil {
-		u.gnPost("Not sent: "+tgfmt.Escape(err.Error()), nil, "")
+		u.gnPost(why+tgfmt.Escape(strings.TrimPrefix(u.toast, "Claude: ")), nil, "")
 		return
 	}
 	bot, chat, msg := ph.bot, m.Chat.ID, m.ID
@@ -783,162 +787,4 @@ func (u *ui) gnAsk(m *tgbot.Message, text string, pics ...string) {
 		defer cancel()
 		bot.React(ctx, chat, msg, "👀")
 	}()
-}
-
-// gnLaunch starts the desk Claude in desk's root, under the user's own
-// Claude profile, with the board tools only.
-func (u *ui) gnLaunch() (session, error) {
-	ph := u.phone
-	o := claude.Options{Home: u.home, Dir: u.root, System: gnPrompt + u.aboutMe("")}
-	mcp, allow := infra.DeskMCP(u.cardSock)
-	if mcp != "" {
-		o.Args = append(o.Args, "--mcp-config", mcp)
-	}
-	// no built-in tools and only desk's MCP server: each tool's schema goes with every turn
-	o.Args, o.Strict = append(o.Args, "--allowedTools="+strings.Join(allow, ","), "--tools", ""), true
-	if ph.gnSid == "" { // the last run's, kept beside the board
-		b, _ := os.ReadFile(u.gnSidFile())
-		ph.gnSid = strings.TrimSpace(string(b))
-	}
-	if ph.gnSid == "" {
-		ph.gnSid = claude.NewSessionID()
-		o.New = ph.gnSid
-		os.WriteFile(u.gnSidFile(), []byte(ph.gnSid+"\n"), 0o600)
-	} else {
-		o.Resume = ph.gnSid
-	}
-	var p session
-	p, err := startClaude(o, func(e claude.Event) { u.later(func() { u.gnEvent(p, e) }) })
-	if err == nil {
-		own(p, infra.Owner{Card: "desk:"})
-	}
-	return p, err
-}
-
-// gnEvent applies one of the desk Claude's events (p: its process; a
-// replaced one's are dropped): its turn's text goes out at the turn's end.
-func (u *ui) gnEvent(p session, e claude.Event) {
-	ph := u.phone
-	if ph == nil || ph.gnProc != p {
-		return
-	}
-	switch e.Kind {
-	case claude.KindText:
-		if t := strings.TrimSpace(e.Text); t != "" && e.Parent == "" {
-			ph.gnSaid = append(ph.gnSaid, t)
-		}
-	case claude.KindAsk: // its tools are allowed but the ticket writes, which the user answers here; anything else is refused
-		line := ticketAsk(e.Ask)
-		if line == "" {
-			p.Respond(e.Ask.ID, false, nil, "The desk Claude only uses its board tools.")
-			break
-		}
-		id, in := e.Ask.ID, e.Ask.Input
-		answer := func(allow bool, said string) func() string {
-			return func() string {
-				if ph.gnProc != p {
-					return "The desk Claude has restarted since"
-				}
-				p.Respond(id, allow, in, "The user denied it.")
-				return said
-			}
-		}
-		u.gnPostIn(ph.gnThread, "🔐 "+tgfmt.Escape(line), [][]tgbot.Button{{u.gnButton("Allow", "success", answer(true, "Allowed")),
-			u.gnButton("Deny", "danger", answer(false, "Denied"))}}, "")
-	case claude.KindResult:
-		said := strings.Join(ph.gnSaid, "\n\n")
-		ph.gnSaid = nil
-		if e.Error && e.Text != "" {
-			said = strings.TrimSpace(said + "\n\n" + tgfmt.Escape("Error: "+firstLine(e.Text)))
-		}
-		if said != "" {
-			u.gnPostIn(ph.gnThread, said, nil, "")
-		}
-	case claude.KindExit:
-		ph.gnProc, ph.gnSaid = nil, nil
-		if e.Text != "" {
-			u.gnPostIn(ph.gnThread, "The desk Claude stopped: "+tgfmt.Escape(firstLine(e.Text)), nil, "")
-		}
-	}
-}
-
-// gnSidFile keeps the desk Claude's session over restarts.
-func (u *ui) gnSidFile() string { return filepath.Join(filepath.Dir(u.path), "telegram-claude.txt") }
-
-// gnQuit ends the desk Claude's process; its session stays for the next.
-func (u *ui) gnQuit() {
-	ph := u.phone
-	if ph.gnProc != nil {
-		ph.gnProc.Close()
-	}
-	ph.gnProc, ph.gnSaid = nil, nil
-}
-
-// gnForget ends the desk Claude and its session: the next message starts
-// a new one.
-func (u *ui) gnForget() {
-	u.gnQuit()
-	u.phone.gnSid = ""
-	os.Remove(u.gnSidFile())
-}
-
-// deskTool answers the desk Claude's tool call, off the UI goroutine.
-func (u *ui) deskTool(name string, raw json.RawMessage) (string, bool) {
-	var a struct {
-		Org, Query, Column, Key, Title, Notes, Text, Since string
-		Start                                              bool
-	}
-	json.Unmarshal(raw, &a)
-	if slices.Contains(infra.TicketTools, name) {
-		org, err := onBoard(u, func() (string, error) {
-			if o, ok := u.gnOrg(a.Org); ok {
-				return o, nil
-			}
-			return "", fmt.Errorf("no organization %q; desk has %s", a.Org, strings.Join(u.orgList, ", "))
-		})
-		if err != nil {
-			return err.Error(), false
-		}
-		return u.ticketOp(org, name, raw)
-	}
-	key := strings.ToUpper(strings.TrimSpace(a.Key))
-	text, err := onBoard(u, func() (string, error) {
-		switch name {
-		case "cards":
-			org := ""
-			if a.Org != "" {
-				o, ok := u.gnOrg(a.Org)
-				if !ok {
-					return "", fmt.Errorf("no organization %q; desk has %s", a.Org, strings.Join(u.orgList, ", "))
-				}
-				org = o
-			}
-			return u.boardList(org, a.Query, a.Column), nil
-		case "digest":
-			span, ok := gnSpans[cmp.Or(a.Since, "today")]
-			if !ok {
-				return "", fmt.Errorf("since: today, yesterday or week, not %q", a.Since)
-			}
-			return u.digestText("", digestSince(span, time.Now())), nil
-		case "card_create":
-			_, said, err := u.gnNew(kanban.Card{Org: a.Org, Title: a.Title, Notes: cmp.Or(a.Notes, a.Title)}, a.Start)
-			return said, err
-		}
-		c := u.cardOfKey(key)
-		if c == nil {
-			return "", fmt.Errorf("no card %s", key)
-		}
-		if name == "card_read" {
-			return u.boardRead(c.Org, key)
-		}
-		if strings.TrimSpace(a.Text) == "" {
-			return "", errors.New("say what to tell it: text")
-		}
-		u.send(c.ID, a.Text)
-		return "Sent to " + key + ".", nil
-	})
-	if err != nil {
-		return err.Error(), false
-	}
-	return text, true
 }

@@ -45,6 +45,7 @@ Pull requests, tickets, CI, alerts and the org's servers sit next to the work. `
 | 🚢 **Review & ship** | Per org, each new card works on its own git branch and worktree. Its Review shows the branch's commits and every changed file as a diff, then pushes it, opens a GitHub PR or GitLab MR, or fast-forwards main and takes the card to Done. |
 | 📝 **Digest & work time** | The sidebar's Digest writes your standup from the board (done, in review, blocked, in progress, by org) to copy, or to your phone each morning. Each card's Claude's work time is kept and, per account, logged on its Jira or Linear ticket at Done. |
 | ⚡ **Triggers** | Per org rules in `desk.toml` that act by themselves: a new assigned ticket makes its card, failed CI tells the card's Claude to fix it, a long monitoring alert opens an investigation, a schedule makes a card every Monday at 9. |
+| 🛎️ **Desk agent** | desk's own Claude (**Ctrl+Shift+A**): ask it to move, edit, make or archive cards across every organization, or to change desk's settings and an organization's `desk.toml` (shown as a diff, done once you allow it). Your own Claude profile, no organization's; the same conversation as the desk Claude on your phone. |
 | 📱 **Your phone** | A Telegram bot brings cards that need you to your phone while you're away: Allow or Deny a command, pick an answer, or reply to a card's Claude. No port opened. |
 | 🧭 **Workspace** | Each card's editor view: its projects' files in an editor beside a second Claude that reads them with you (never writes), answers the card's Claude, and opens any diff from the chat on the change. |
 | ✏️ **Drawings** | Excalidraw diagrams per organization and per card, in desk's own editor. Every Claude can read and draw in them: edits show live and undo, and what you didn't ask for comes as a suggestion to approve. |
@@ -287,10 +288,11 @@ in your own Sentry project, give it the project's DSN (`[sentry] dsn` in `settin
   `redact` pattern), and `quiet = "22:00-07:00"` makes messages arrive without a sound then.
   The bot's private chat is the General chat: `/board`, `/inbox`, `/find`, `/card DESK-12`,
   `/new @Acme fix the login !high`, `/tickets`, `/alerts`, `/ci`, `/digest week`, `/company`, `/usage`, `/drawings`, `/review DESK-12`, `/canvas DESK-12`, `/widget` (the board as a live HTML widget), `/always`,
-  `/mirror Acme summary`; anything else goes to the desk Claude, which reads the whole board and
-  makes or messages cards when you ask, reads, moves, edits and comments on any organization's
+  `/mirror Acme summary`; anything else goes to the desk Claude (the window's Desk agent, one
+  conversation from either side), which reads the whole board and
+  makes, moves, edits or messages cards when you ask, changes settings once you allow it, reads, moves, edits and comments on any organization's
   tickets, and reads, comments on, reviews and merges its pull and merge requests, each change with Allow / Deny in the chat (never edits files or runs commands; `/stop` stops its turn,
-  `/forget` starts it afresh). With topics on for the bot (BotFather), the private chat gets its own
+  `/forget` starts it afresh, in the window too). With topics on for the bot (BotFather), the private chat gets its own
   Board, Inbox, Digest and Settings topics. An organization with
   an open infra session also gets an Infra topic (pinned with General at the top, by your account): its infra sessions and what each terminal runs, its infra
   Claude's replies, approvals with Approve / Deny / Always, what you write going to that Claude,
@@ -681,6 +683,7 @@ refuses its file and says so (an export is read anyway).
 |---|---|
 | Add a card | **Ctrl+N**, **New card**, or a column's **+** |
 | Open a card's session | click it, or **Enter** on the selected card |
+| Ask desk itself (the Desk agent) | **Ctrl+Shift+A**, or **Desk** at the top of Agent Sessions |
 | Edit its fields | **E** |
 | Its terminal | **T** |
 | Move a card | drag it, or **Ctrl+arrows** |

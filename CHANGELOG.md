@@ -6,6 +6,18 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Desk agent.** desk's own Claude, for desk itself: press Ctrl+Shift+A, click **Desk** at the top
+  of Agent Sessions, or pick it in the palette, and ask in plain words. It works the board across
+  every organization (makes, moves, edits, archives, starts, stops and messages cards, each move and
+  edit undone by the toast), reads the digest, tickets, alerts, CI and plan usage, and reads and
+  changes desk's `settings.toml` and each organization's `desk.toml`, a change shown as a diff
+  that waits for your approval, as deleting a card does. Secrets stay hidden and are never
+  written. It runs on your own Claude profile, no organization's account or MCP servers, and it is
+  the same conversation as the desk Claude in Telegram's General chat: ask on the phone, go on in
+  the window. Its header's circular arrow starts afresh, as `/forget` does.
+
 ## [2026.12.06.1] - 2026-12-06
 
 ### Added

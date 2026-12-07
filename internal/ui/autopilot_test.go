@@ -445,7 +445,7 @@ func TestAutopilotSidebar(t *testing.T) {
 	rows := func() (out []string) {
 		for _, s := range h.u.sections() {
 			if s.title == "Agent Sessions" {
-				for _, it := range s.items {
+				for _, it := range s.items[1:] { // [0]: the Desk agent, always there
 					out = append(out, strings.TrimPrefix(it.view, "sess:"))
 				}
 			}
@@ -481,7 +481,7 @@ func TestAutopilotDone(t *testing.T) {
 		}
 	}
 	for _, s := range h.u.sections() {
-		if s.title == "Agent Sessions" && len(s.items) != 0 {
+		if s.title == "Agent Sessions" && len(s.items) != 1 { // the Desk agent's alone
 			t.Errorf("still listed: %v", s.items)
 		}
 	}

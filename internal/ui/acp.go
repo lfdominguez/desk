@@ -139,7 +139,7 @@ func (u *ui) acpList(cwd string) []map[string]any {
 	for _, col := range u.b.Columns {
 		for i := range col.Cards {
 			c := &col.Cards[i]
-			if c.Session.ID == "" { // archived ones aren't in the columns
+			if c.Session.ID == "" || c.Desk { // archived ones aren't in the columns; the Desk agent has no folder
 				continue
 			}
 			if cwd == "" || slices.ContainsFunc(u.projects(c), func(d string) bool { return within(d, cwd) || within(cwd, d) }) {

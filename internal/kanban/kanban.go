@@ -75,6 +75,7 @@ type Card struct {
 	Pilot     *Pilot            `json:"pilot,omitempty"`          // its Claude runs other cards on autopilot (ui's autopilot.go)
 	Parent    string            `json:"parent,omitempty"`         // the autopilot card running this one, by ID
 	AdHoc     bool              `json:"adhoc,omitempty"`          // an ad-hoc session: off the board, no card setup (ui's adhoc.go)
+	Desk      bool              `json:"desk,omitempty"`           // the Desk agent's own session, one per board, also AdHoc (ui's deskagent.go)
 	Worktree  string            `json:"worktree,omitempty"`       // its own git worktree, where its session runs (ui's review.go), "" none
 	Branch    string            `json:"branch,omitempty"`         // the worktree's branch
 	Base      string            `json:"base,omitempty"`           // the branch it left and merges back into

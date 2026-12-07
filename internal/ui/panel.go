@@ -235,7 +235,11 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 					return d
 				}))
 			}
-			top = append(top, layout.Rigid(kit.HGap(8)), layout.Rigid(k.Pill("Claude · "+u.accountName(c.Org), kit.CText2, kit.CPanelCard))) // last: the one to cut
+			acct := "Claude · " + u.accountName(c.Org)
+			if c.Desk {
+				acct = "Claude · your own profile · every organization"
+			}
+			top = append(top, layout.Rigid(kit.HGap(8)), layout.Rigid(k.Pill(acct, kit.CText2, kit.CPanelCard))) // last: the one to cut
 			// pills: what's left after the buttons, clipped: a long account name never pushes them off
 			pills := top
 			top = []layout.FlexChild{layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
@@ -271,21 +275,25 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 				if u.win == nil {
 					top = append(top, ib("pnDetach", kit.IcoPopOut, "Open in its own window (Ctrl+Shift+O)", func() { u.detach(id) }))
 				}
-				if c.AdHoc {
+				if c.Desk { // no folder, no fields, never archived: a new conversation is all
+					top = append(top, ib("pnFresh", kit.IcoReload, "Start a new conversation (Telegram's /forget too)", u.deskForget))
+				} else if c.AdHoc {
 					top = append(top, ib("pnBoard", kit.IcoBoard, "Put it on the board as a card", func() { u.toBoard(id) }))
 				}
 				if c.Worktree != "" {
 					top = append(top, ib("pnReview", kit.IcoEye, "Review its branch "+c.Branch+": the changes, merge, push, a request", func() { u.openReview(id) }))
 				}
-				if u.zedOn.Load() && zedBin() != "" {
+				if u.zedOn.Load() && zedBin() != "" && !c.Desk {
 					top = append(top, ib("pnZed", kit.IcoForward, "Open in Zed: its folder, and its thread first in Zed's desk agent", func() { u.zedOpen(id) }))
 				}
-				top = append(top,
-					ib("pnWS", kit.IcoCode, "Open the workspace: its files and a Claude that reads them", func() { u.openWS(id) }),
-					ib("pnDraw", kit.IcoShapes, "The card's drawings", func() { u.view = "drc:" + id }),
-					ib("pnEdit", kit.IcoEdit, "Edit the card (E)", func() { u.open(id) }),
-					ib("pnTerm", kit.IcoTerminal, "Open in the Claude Code terminal (T)", func() { u.terminal(id) }),
-					ib("pnArchive", kit.IcoArchive, "Archive the card", func() { u.archiveCard(id) }))
+				if !c.Desk { // the rest is a card's
+					top = append(top,
+						ib("pnWS", kit.IcoCode, "Open the workspace: its files and a Claude that reads them", func() { u.openWS(id) }),
+						ib("pnDraw", kit.IcoShapes, "The card's drawings", func() { u.view = "drc:" + id }),
+						ib("pnEdit", kit.IcoEdit, "Edit the card (E)", func() { u.open(id) }),
+						ib("pnTerm", kit.IcoTerminal, "Open in the Claude Code terminal (T)", func() { u.terminal(id) }),
+						ib("pnArchive", kit.IcoArchive, "Archive the card", func() { u.archiveCard(id) }))
+				}
 			}
 			if u.win != nil {
 				top = append(top, ib("pnClose", kit.IcoX, "Back into the main window (Ctrl+Shift+O)", func() { u.reattach(id) }))
@@ -297,6 +305,8 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 			where := "~/Work"
 			if c.Org != "" {
 				where = strings.Replace(u.cardDir(c), u.home, "~", 1)
+			} else if c.Desk {
+				where = "desk itself: the board, its settings and every organization's"
 			}
 			kids := []layout.FlexChild{
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {

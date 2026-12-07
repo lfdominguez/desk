@@ -218,7 +218,15 @@ func (u *ui) sections() []struct {
 		}
 	}
 	kids := map[string][]sideItem{} // an autopilot's cards' rows, by its id: they go right under its own
+	desk := sideItem{viewDesk, deskTitle, kit.IcoSpark, kit.CAccText} // the Desk agent, always first: its card is made when first opened
 	for _, c := range cards {
+		if c.Desk {
+			desk.view, desk.c = "sess:"+c.ID, cmp.Or(statusColor[c.Status], kit.CAccText)
+			if u.asks[c.ID] != nil {
+				desk.ico, desk.c = kit.IcoWarn, kit.COrange
+			}
+			continue
+		}
 		if doneIDs[c.ID] && u.terms[c.ID] == nil && u.asks[c.ID] == nil && u.view != "sess:"+c.ID && u.view != "ws:"+c.ID { // finished: the archive has it
 			continue
 		}
@@ -256,7 +264,7 @@ func (u *ui) sections() []struct {
 			byOrg[c.Org] = append(byOrg[c.Org], its...)
 		}
 	}
-	var agents []sideItem
+	agents := []sideItem{desk}
 	for _, o := range append(orgSeen, "") { // orgs sorted, then the cards with none
 		if len(byOrg[o]) == 0 {
 			continue
@@ -524,7 +532,7 @@ func (u *ui) sideRow(gtx layout.Context, it sideItem) layout.Dimensions {
 			layout.Rigid(kit.HGap(8)),
 			layout.Flexed(1, k.LblFill(it.label, 13, fg, kit.Medium(kit.Sans))),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if sess || row { // a session or a server, not a count
+				if sess || row || it.view == viewDesk { // a session or a server, not a count
 					return layout.Dimensions{}
 				}
 				return k.Pill(fmt.Sprint(n), nc, kit.Mix(kit.CPanelCard, kit.CPanel, .3))(gtx)
@@ -538,6 +546,8 @@ func (u *ui) sideRow(gtx layout.Context, it sideItem) layout.Dimensions {
 	} else if ok {
 		u.view, u.sel = it.view, ""
 		switch {
+		case it.view == viewDesk: // the Desk agent's card, made now
+			u.openDesk()
 		case sess && u.terms[id] != nil:
 			u.showTerm(id)
 		case sess:
