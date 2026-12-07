@@ -659,7 +659,7 @@ func command(home, org string, args ...string) (*exec.Cmd, error) {
 		return nil, err
 	}
 	cfg := filepath.Join(home, "Secure", "Claudes", org)
-	if fi, err := os.Stat(cfg); org == "" || err != nil || !fi.IsDir() || os.Getenv("CLAUDE_PROFILE") != "" {
+	if Profile(home, org) == "" {
 		return nowin.Command(bin, args...), nil
 	}
 	if NoBwrap {

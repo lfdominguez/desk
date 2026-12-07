@@ -68,6 +68,15 @@ An organization with a Claude profile (`~/Secure/Claudes/<Org>/`) runs its sessi
 
 On macOS and Windows there is no bwrap: a profile's sessions run `claude` with `CLAUDE_CONFIG_DIR` at the profile folder, and none of the above applies.
 
+## desk asks you to set up Claude
+
+The **Set up Claude** dialog opens when an account desk runs sessions under can't run Claude Code:
+`claude` isn't installed, the account isn't signed in, its login expired, or a session failed on its
+login. **Log in** signs it in from the dialog; see [Claude login check](/start/install/#claude-login-check).
+Signed in from a terminal of your own instead (`claude auth login`, or `/login` in Claude Code),
+press **Check again**. For an organization's own profile, sign in under that profile: desk's
+**Log in** does that for you.
+
 ## Pasting an image does nothing
 
 On Linux, <kbd>Ctrl</kbd>+<kbd>V</kbd> of an image reads the clipboard straight from the compositor, through the Wayland data-control protocol (`ext-data-control` or wlroots' `wlr-data-control`). Hyprland, Sway, other wlroots compositors and KDE have it. Under X11 (the AppImage), it asks the X server for the clipboard's image instead, which works with any desktop. On macOS, <kbd>⌘</kbd>+<kbd>V</kbd> reads the pasteboard's PNG or TIFF image. On Windows, <kbd>Ctrl</kbd>+<kbd>V</kbd> reads the clipboard's PNG (what browsers copy), else its bitmap (screenshots, the Snipping Tool).

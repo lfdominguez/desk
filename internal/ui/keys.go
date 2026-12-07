@@ -24,16 +24,16 @@ func (u *ui) keys(gtx layout.Context) {
 		return
 	}
 	filters := kit.ZoomFilters() // the text size everywhere: no editor, terminal or pane keeps Ctrl+=, Ctrl+- or Ctrl+0
-	if _, tt := u.termCard(); tt != nil && u.edit == nil && u.unlock == nil && u.cfg == nil {
+	if _, tt := u.termCard(); tt != nil && u.edit == nil && u.unlock == nil && !u.cl.open && u.cfg == nil {
 		u.zoomKeys(gtx, filters) // a terminal takes every other key, esc and Ctrl+N included: Claude Code uses them
 		return
 	}
-	if strings.HasPrefix(u.view, "srv:") && u.edit == nil && u.unlock == nil && u.cfg == nil && u.pick == "" {
+	if strings.HasPrefix(u.view, "srv:") && u.edit == nil && u.unlock == nil && !u.cl.open && u.cfg == nil && u.pick == "" {
 		u.zoomKeys(gtx, filters) // so do the servers' panes, and the workspace has its own Ctrl+Shift keys
 		return
 	}
 	filters = append(filters, key.Filter{Name: key.NameEscape}) // esc always: it backs out of everything
-	if u.edit == nil && u.unlock == nil && u.cfg == nil && u.pick == "" && u.pal == nil {
+	if u.edit == nil && u.unlock == nil && !u.cl.open && u.cfg == nil && u.pick == "" && u.pal == nil {
 		// the palette also over the message box: no editor uses Ctrl+K; nor
 		// Ctrl+Shift+O, the session in its own window
 		filters = append(filters, keys.Filters(nil, "palette", "session.window")...)
@@ -132,7 +132,7 @@ func (u *ui) keys(gtx layout.Context) {
 // quiet is when the shortcuts stay off: a dialog is open, an editor has
 // the keyboard, or a card's session fills the window (its keys are for it).
 func (u *ui) quiet(gtx layout.Context) bool {
-	return u.edit != nil || u.unlock != nil || u.pilotDlg != nil || u.exit != nil || u.cfg != nil || u.pick != "" || u.pal != nil || u.typing(gtx) || strings.HasPrefix(u.view, "sess:") || strings.HasPrefix(u.view, "ws:") || strings.HasPrefix(u.view, "draw:")
+	return u.edit != nil || u.unlock != nil || u.cl.open || u.pilotDlg != nil || u.exit != nil || u.cfg != nil || u.pick != "" || u.pal != nil || u.typing(gtx) || strings.HasPrefix(u.view, "sess:") || strings.HasPrefix(u.view, "ws:") || strings.HasPrefix(u.view, "draw:")
 }
 
 // typing reports whether one of the window's own editors (not a dialog's:
@@ -166,6 +166,8 @@ func (u *ui) escape(gtx layout.Context) {
 		u.closePalette()
 	case u.unlock != nil:
 		u.cancelUnlock()
+	case u.cl.open:
+		u.clLater()
 	case u.pilotDlg != nil:
 		u.pilotDlg = nil
 	case u.srvForm != nil: // back to the picker

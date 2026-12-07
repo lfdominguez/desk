@@ -555,7 +555,7 @@ func (u *ui) drawCmd(gtx layout.Context, st *drawState, size image.Point, e key.
 // is open, or one of desk's editors (the search, the name, the text box)
 // has the keyboard.
 func (u *ui) drawKeysOff(gtx layout.Context) bool {
-	return u.edit != nil || u.pal != nil || u.cfg != nil || u.unlock != nil || u.pick != "" || gtx.Focused(&u.search) || u.drawTyping(gtx)
+	return u.edit != nil || u.pal != nil || u.cfg != nil || u.unlock != nil || u.cl.open || u.pick != "" || gtx.Focused(&u.search) || u.drawTyping(gtx)
 }
 
 // drawToggleTheme flips the canvas between light and dark (saved in the

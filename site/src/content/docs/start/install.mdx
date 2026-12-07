@@ -144,6 +144,32 @@ go build -tags nox11 -ldflags "-H windowsgui" -o desk.exe ./cmd/desk
 </TabItem>
 </Tabs>
 
+## Claude login check
+
+Each time desk starts it asks Claude Code whether every account it runs sessions under can work:
+your own login, and each organization's own profile (`~/Secure/Claudes/<Org>/`). It runs
+`claude auth status` in the background, under the same profile a session of that account would
+use. When `claude` isn't installed, an account was never signed in, or its
+login has expired, the **Set up Claude** dialog opens:
+
+![The Set up Claude dialog: Sign in with Claude subscription, Anthropic Console or SSO, then the default account, not logged in, with Log in](../../../assets/shots/start-install-claude-login.png)
+
+- **Sign in with** picks the kind of account: **Claude subscription** (Pro, Max, Team or
+  Enterprise), **Anthropic Console** (API usage billing) or **SSO**.
+- **Log in** runs `claude auth login` for that account in a small terminal inside the dialog.
+  Finish in the browser; if the page shows a code, paste it in the field and press **Sign in**. An
+  organization's own account never opens your browser (it may be signed in to another Claude
+  account): copy the link it shows and open it where that account lives. Once it ends, desk checks
+  the account again, and the dialog closes when nothing is left.
+- Without Claude Code it shows the official install command with **Copy**
+  (`curl -fsSL https://claude.ai/install.sh | bash`; on Windows
+  `irm https://claude.ai/install.ps1 | iex`). Run it in a terminal, then **Check again**.
+- **Later** (<kbd>Esc</kbd>) closes it. A **Claude login** chip stays in the toolbar to open it
+  again, and [Settings → General](/orgs/settings/#claude-login) lists every account with its state.
+
+A session that fails on its login later (an expired session, "Please run /login") opens the dialog
+too, for that session's account. Nothing shows while every account is signed in.
+
 ## Releases and nightly
 
 Releases are dated, not numbered: `2026.11.03`, and a second one the same day `2026.11.03.1`, then `.2`… Each one publishes a `.deb`, an AppImage, the macOS zip and the Windows MSI and zip on the [releases page](https://github.com/lfdominguez/desk/releases). (The AUR package comes once AUR registration reopens.)

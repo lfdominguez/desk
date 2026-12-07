@@ -201,7 +201,11 @@ CGO_CFLAGS_ALLOW=-fno-strict-overflow go build -tags nox11 -o desk ./cmd/desk
    card can pick its own).
 2. **Optionally give an org a Claude account.** A profile in `~/Secure/Claudes/<Org>/` makes that
    org's sessions run under it, sandboxed with bwrap (on macOS and Windows, with `CLAUDE_CONFIG_DIR` at it).
-   Others use your own login.
+   Others use your own login. At start desk checks that each of these can run Claude Code; one
+   that isn't installed, signed in or still logged in gets the **Set up Claude** dialog, which
+   signs it in (`claude auth login`, as a subscription, Console or SSO account) in a terminal
+   inside the dialog, or shows how to install Claude Code. **Later** leaves a **Claude login** chip
+   in the toolbar, and **Settings → General** lists every account's state.
 3. **Optionally connect its accounts** in **Settings** (or by hand in `<Org>/.desk/desk.toml`, see
    [Links and organizations](#links-and-organizations)).
 4. **Ctrl+N** for a new card: say what to do, pick the organization, **Improve with Claude**,

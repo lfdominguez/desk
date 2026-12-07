@@ -44,8 +44,16 @@ var loginCmd = claude.Login
 const loginCols = 1000
 
 // startSignIn signs org's account in again from dialog s.
-func (u *ui) startSignIn(s *sheet, org string, then func()) {
+func (u *ui) startSignIn(s *sheet, org string, then func()) { u.signInWith(s, org, "", then) }
+
+// signInWith is startSignIn with `claude auth login`'s kind of account
+// (flag: --claudeai, --console, --sso; "" its default); s nil is the
+// Claude login dialog's (claudelogin.go), which ends it as it closes.
+func (u *ui) signInWith(s *sheet, org, flag string, then func()) {
 	cmd, own, err := loginCmd(u.home, orgs.Account(u.root, org))
+	if err == nil && flag != "" {
+		cmd.Args = append(cmd.Args, flag) // Login's args end in `auth login`, under bwrap too
+	}
 	if err == nil {
 		var tt *termTab
 		if tt, err = u.dialogTerm(cmd, loginCols); err == nil {
@@ -96,7 +104,7 @@ func (u *ui) loginFrame() {
 	if l == nil {
 		return
 	}
-	if u.edit != l.s {
+	if l.s != nil && u.edit != l.s || l.s == nil && !u.cl.open {
 		l.tt.t.Close()
 		u.login = nil
 		return

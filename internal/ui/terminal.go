@@ -288,7 +288,7 @@ func (u *ui) termGrid(gtx layout.Context, tt *termTab) {
 		tt.cols, tt.rows = c, r
 		tt.t.Resize(c, r)
 	}
-	if tt.focus && u.edit == nil && u.unlock == nil && u.cfg == nil {
+	if tt.focus && u.edit == nil && u.unlock == nil && !u.cl.open && u.cfg == nil {
 		gtx.Execute(key.FocusCmd{Tag: tt})
 		tt.focus = false
 	}

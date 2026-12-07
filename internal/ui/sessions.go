@@ -602,6 +602,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		case e.Error && e.Text != "":
 			c.Status, c.Note = kanban.StatusFailed, firstLine(e.Text)
 			u.say(id, "error", e.Text)
+			u.authFailed(c.Org, e.Text)
 		case e.Error:
 			c.Status, c.Note = kanban.StatusWaiting, "Stopped"
 		case len(e.Denied) > 0:
@@ -643,6 +644,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 			c.Status, c.Note = kanban.StatusFailed, firstLine(e.Text)
 			u.say(id, "error", e.Text)
 			telemetry.Report("claude", errors.New(firstLine(e.Text)))
+			u.authFailed(c.Org, e.Text)
 		}
 	}
 	if c := u.b.Card(id); c != nil && c.Status == kanban.StatusWorking { // a turn, its own included, or work still running: never in Review or Done, whoever put it there
