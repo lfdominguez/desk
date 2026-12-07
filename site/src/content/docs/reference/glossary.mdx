@@ -1,0 +1,420 @@
+---
+title: Glossary
+description: desk's words, the everyday words people use for them, and where each is explained.
+---
+
+desk names things its own way. Each entry gives the name the docs use, the words you might use for
+it instead, and the page to read. The [Desk agent](/sessions/desk-agent/) reads this list too:
+when you ask in your own words, it looks for desk's.
+
+## The board and cards
+
+### Board
+
+*Also:* kanban, columns, dashboard, main screen, home, overview
+
+The window's main view: columns from Backlog to Done, a card in each for a piece of work. See
+[The board](/board/overview/).
+
+### Card
+
+*Also:* task, ticket card, job, item, todo, work item
+
+One piece of work and the Claude Code session doing it, with a key like `DESK-12`. See
+[Cards](/board/cards/) and [New card](/cards/new-card/).
+
+### New card
+
+*Also:* create a task, add a task, add work, make a card, new task
+
+The dialog that makes a card from one line of what to do. See [New card](/cards/new-card/).
+
+### Improve with Claude
+
+*Also:* rewrite my description, AI suggestions, polish the request, optimize, auto-fill
+
+The new-card dialog's optional step, where Haiku turns a request into a full brief. See
+[Improve with Claude](/cards/optimize/).
+
+### Done archive
+
+*Also:* archived cards, history, old cards, finished cards, trash, restore, unarchive, deleted card
+
+Where cards go once done or archived, to look back, restore or delete. See
+[Done archive](/board/archive/).
+
+### Search
+
+*Also:* find a card, filter cards, look up a card, query
+
+The board's search box, with fzf's syntax. See [Search](/board/search/).
+
+### Command palette
+
+*Also:* palette, quick open, launcher, command menu, go to anything
+
+<kbd>Ctrl</kbd>+<kbd>K</kbd>: find any card, view or action by typing. See
+[The palette](/board/palette/).
+
+### Keys
+
+*Also:* shortcuts, hotkeys, keyboard shortcuts, keybindings, key bindings, keyboard
+
+Every key desk answers, and how to change them. See [Keys](/reference/keys/) and
+[Changing shortcuts](/reference/keys/#changing-shortcuts).
+
+### Digest
+
+*Also:* daily summary, report, standup notes, what got done, recap
+
+What was finished and what moved, today, yesterday or this week. See [Digest](/board/digest/).
+
+### Time
+
+*Also:* time tracking, hours, timesheet, how long, time spent, timer
+
+Where your time and your Claudes' went, by day, organization and card. See [Time](/board/time/).
+
+### Due date
+
+*Also:* deadline, due, overdue, by Friday, priority
+
+When a card is due, and its priority. See [Priority and due date](/board/cards/#priority-and-due-date)
+and the sidebar's [Due](/board/sidebar/#due).
+
+### Notifications
+
+*Also:* alerts on my desktop, popups, pings, notify me
+
+Desktop notifications when a card needs you. See [Notifications](/board/notifications/).
+
+## Sessions
+
+### Session
+
+*Also:* chat, conversation, Claude chat, thread, agent
+
+A card's Claude Code conversation, beside the board or in the full window. See
+[The session panel](/sessions/panel/) and [The full window](/sessions/full-window/).
+
+### Ad-hoc session
+
+*Also:* quick chat, scratch session, question without a card, one-off chat
+
+A session with no card on the board, for a quick question. See [Ad-hoc sessions](/sessions/adhoc/).
+
+### Desk agent
+
+*Also:* assistant, helper, desk's own Claude, floating button, help bot
+
+desk's own Claude, which works the board and settings for you and answers questions about desk.
+See [Desk agent](/sessions/desk-agent/).
+
+### Permission box
+
+*Also:* approve, allow, deny, permission, ask, confirm, let Claude run, accept a tool
+
+Where Claude's request to use a tool waits for your answer. See
+[Allowing or denying a tool](/sessions/questions/#allowing-or-denying-a-tool).
+
+### Questions
+
+*Also:* Claude asks me, answer Claude, reply, interview, multiple choice
+
+Claude's questions to you, one at a time, docked above the message box. See
+[Answering Claude's questions](/sessions/questions/#answering-claudes-questions).
+
+### Terminal
+
+*Also:* TUI, Claude Code terminal, console, command line Claude
+
+The card's session in Claude Code's own full-screen interface. See [The terminal](/sessions/terminal/).
+
+### Shell command
+
+*Also:* bang, run a command myself, exclamation mark, bash
+
+A message starting with `!` runs in the card's folder, and Claude sees the output. See
+[Shell commands](/sessions/shell/).
+
+### Workspace
+
+*Also:* editor, code editor, file tree, IDE, open files, edit code
+
+A card's projects as a tree and tabs, with its own read-only Claude. See
+[The workspace](/sessions/workspace/).
+
+### Diff
+
+*Also:* file changes, what changed, edits, changed files, patch
+
+How desk shows a file Claude edited. See [File changes](/sessions/diffs/).
+
+### Subagents
+
+*Also:* helpers, background agents, tasks, parallel agents, background shells
+
+The helpers a session starts, and its shells running in the background. See
+[Subagents and shells](/sessions/subagents/).
+
+### Usage
+
+*Also:* tokens, cost, price, context left, plan limits, quota, how much it costs
+
+A session's tokens, cost, context and the plan's limits. See
+[Tokens, cost and limits](/sessions/usage/).
+
+### Review & ship
+
+*Also:* worktree, git branch, own branch, merge, push, pull request, PR, MR, ship it
+
+Each card on its own git branch in a worktree, reviewed and merged from desk. See
+[Review & ship](/sessions/review/) and [Turning it on](/sessions/review/#turning-it-on).
+
+### Zed
+
+*Also:* editor integration, ACP, open in Zed, IDE
+
+Cards' sessions driven from the Zed editor. See [Your editor (Zed)](/sessions/editors/).
+
+## Organizations and accounts
+
+### Organization
+
+*Also:* org, company, client, team, workspace folder, project folder, customer
+
+A folder of work with its own accounts, Claude profile and servers. See
+[Organizations](/orgs/organizations/) and
+[Add an organization](/orgs/organizations/#add-an-organization).
+
+### Settings
+
+*Also:* preferences, options, configuration, config, setup, gear
+
+desk's settings and each organization's, in one dialog. See [Settings](/orgs/settings/).
+
+### Who am I
+
+*Also:* about me, my role, my job, tell Claude about me, my preferences
+
+You in your own words, told to every Claude desk starts. See [Who am I](/orgs/settings/#who-am-i)
+and an organization's [About me](/orgs/settings/#about-me).
+
+### SOUL
+
+*Also:* personality, persona, character, tone, voice, pihelm, agent's name
+
+Who desk's agent is, told to every Claude ahead of Who am I. See [SOUL](/orgs/settings/#soul).
+
+### Text size
+
+*Also:* zoom, font size, bigger text, smaller text, scale
+
+The size of the terminals' and session panel's text. See [Text size](/orgs/settings/#text-size).
+
+### desk.toml
+
+*Also:* org config, organization settings file, configuration file, toml
+
+An organization's settings file, in its folder's `.desk/`. See [desk.toml](/reference/desk-toml/).
+
+### Account
+
+*Also:* connect, integration, GitHub, GitLab, Jira, Linear, Bitbucket, login for a tracker, credentials
+
+A tracker or code host's login in an organization. See [Accounts](/orgs/accounts/).
+
+### Token
+
+*Also:* API token, personal access token, PAT, API key, secret, password for GitHub
+
+What an account signs in with. See [Tokens](/orgs/accounts/#tokens) and
+[Making a token](/orgs/accounts/#making-a-token).
+
+### Vault
+
+*Also:* password manager, Bitwarden, Vaultwarden, Passbolt, master password, secrets store
+
+Where tokens can come from instead of a file. See [Vaults](/orgs/vaults/).
+
+### Claude login
+
+*Also:* log in, sign in, login, auth, authentication, logged out, set up Claude, Claude account
+
+Claude Code's own sign-in, for you and for each organization's profile. See
+[Claude login check](/start/install/#claude-login-check) and
+[Claude login](/orgs/settings/#claude-login).
+
+### Claude profile
+
+*Also:* separate Claude account, per-org login, second subscription
+
+A Claude Code login of its own for one organization. See
+[A Claude account per organization](/orgs/organizations/#a-claude-account-per-organization).
+
+### Tickets
+
+*Also:* issues, Jira issues, assigned to me, backlog items, stories
+
+The issues assigned to you in an organization's trackers. See [Tickets](/orgs/tickets/).
+
+### Ticket workflow
+
+*Also:* status sync, Jira status, move the ticket, ticket follows card, transitions
+
+How a card's column and its ticket's status follow each other. See
+[Tickets follow their card](/cards/links/#tickets-follow-their-card) and
+[Ticket workflow](/orgs/workflow/).
+
+### Links
+
+*Also:* attach a PR, attach an issue, related ticket, pull request link
+
+The PRs, issues and commits on a card, with their live state. See [Links](/cards/links/).
+
+### CI
+
+*Also:* pipelines, builds, GitHub Actions, failing tests, checks
+
+The CI runs of the cards' pull requests and commits. See [CI](/orgs/ci/).
+
+### Alerts
+
+*Also:* Nagios, monitoring, outages, down, warnings
+
+An organization's monitoring alerts. See [Alerts](/orgs/alerts/).
+
+### Triggers
+
+*Also:* automation, rules, when this then that, schedule, cron, automatic cards
+
+What makes cards or messages by itself: a ticket, a failed CI run, an alert, a time. See
+[Triggers](/orgs/triggers/).
+
+### Autopilot
+
+*Also:* batch, many tickets at once, run tickets automatically, unattended
+
+One card whose Claude works several tickets through cards of its own. See
+[Autopilot](/orgs/autopilot/).
+
+### Company
+
+*Also:* roles, team of agents, budget, spending limit, money, leads
+
+desk's roles for a card's Claude to call on, and the budgets that cap them. See
+[The company](/orgs/company/) and [Budgets](/orgs/company/#budgets).
+
+### Model providers
+
+*Also:* Bedrock, Vertex, other models, API provider, different LLM
+
+Running Claude through another provider than Anthropic's own. See [Model providers](/orgs/models/).
+
+## Servers
+
+### Infra workspace
+
+*Also:* servers, ssh, terminals, remote machines, hosts, production, infrastructure
+
+An organization's SSH panes and its infra Claude, under **Servers**. See
+[The infra workspace](/servers/overview/).
+
+### Infra Claude
+
+*Also:* server Claude, ops agent, sysadmin, Claude on my server
+
+The Claude that works on the servers, asking before every change. See
+[The infra Claude](/servers/infra-claude/).
+
+### Servers file
+
+*Also:* ssh config, host list, inventory, add a server, server list
+
+An organization's OpenSSH config listing its servers. See [The servers file](/servers/servers-file/)
+and [Adding and editing a server](/servers/overview/#adding-and-editing-a-server).
+
+### Panes
+
+*Also:* terminal on a server, ssh session, split, broadcast, type on every server, sudo password
+
+A server's SSH terminal in the infra workspace, and what you can do in it. See [Panes](/servers/panes/)
+and [Broadcast](/servers/panes/#broadcast).
+
+### Jump host
+
+*Also:* bastion, proxy jump, through another server, hop, gateway
+
+A server reached through another one. See
+[Servers reached from another one](/servers/servers-file/#servers-reached-from-another-one).
+
+### Port forward
+
+*Also:* tunnel, forward a port, local port, ssh -L
+
+A port of a server's reachable on this machine, or the other way round. See
+[Port forwards](/servers/palette/#port-forwards).
+
+### Host key
+
+*Also:* fingerprint, known hosts, REMOTE HOST IDENTIFICATION HAS CHANGED, man in the middle
+
+What desk does when a server's key changed. See [A changed host key](/servers/host-keys/).
+
+### Peer
+
+*Also:* desk peer, card talks to servers, hand over server work
+
+A card's Claude asking the infra Claude to do server work. See
+[Cards and servers](/servers/cards/).
+
+## The phone
+
+### Desk Control
+
+*Also:* phone, Telegram, mobile, bot, remote, on the go, chat app
+
+desk on your phone through a Telegram bot: cards, answers, the Desk agent. See
+[Your phone](/sessions/phone/) and [Desk Control](/sessions/desk-control/).
+
+## Drawings
+
+### Drawings
+
+*Also:* diagram, sketch, whiteboard, Excalidraw, draw, picture, chart
+
+Excalidraw drawings of an organization or a card, which you and Claude draw in. See
+[Drawings](/drawings/overview/) and [Export, import and share](/drawings/export/).
+
+## Data and help
+
+### Files
+
+*Also:* where is it saved, stored, data folder, location, path, where does desk keep
+
+Every file desk reads or writes, and where. See [Files](/reference/files/).
+
+### Install
+
+*Also:* download, update, upgrade, new version, nightly, setup desk
+
+Getting desk, and its releases. See [Install](/start/install/) and
+[Releases and nightly](/start/install/#releases-and-nightly).
+
+### Backup
+
+*Also:* back up, copy my board, restore, move to a new computer, migrate
+
+What to copy to keep your board and settings. See [Backup](/reference/backup/).
+
+### Troubleshooting
+
+*Also:* problem, error, broken, not working, crash, bug, help, fix
+
+What to do when something goes wrong. See [Troubleshooting](/reference/troubleshooting/).
+
+### Demo
+
+*Also:* try it, sample data, fake board, playground
+
+`desk demo`: a made-up board to try desk with nothing set up. See [The demo](/start/demo/).

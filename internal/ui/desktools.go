@@ -26,7 +26,8 @@ import (
 type deskArgs struct {
 	Org, Query, Column, Key, Title, Notes, Text, Since string
 	Range                                              string
-	Path, Section                                      string
+	Path, Section, Kind, Name                          string
+	Max                                                int
 	Start, Restore                                     bool
 	Value                                              json.RawMessage
 }
@@ -47,7 +48,9 @@ func (u *ui) deskTool(name string, raw json.RawMessage) (string, bool) {
 	var err error
 	switch name {
 	case "docs_search":
-		text = docsSearch(a.Query)
+		text = docsSearch(a.Query, a.Max)
+	case "docs_lookup":
+		text, err = docsLookup(a.Kind, a.Name)
 	case "docs_read":
 		text, err = docsRead(a.Path, a.Section)
 	case "config_set":

@@ -1,0 +1,83 @@
+# A newcomer's question, then the refs that answer it (a page alone: any of its sections).
+how do I log in to claude	start/install#claude-login-check orgs/settings#claude-login reference/troubleshooting#desk-asks-you-to-set-up-claude
+connect my jira	orgs/accounts#adding-one-in-settings orgs/accounts#the-kinds orgs/accounts
+make a new org	orgs/organizations#add-an-organization
+where are my cards saved	reference/files#the-board-localsharedesk
+run claude on my server	servers/overview servers/infra-claude servers/cards
+what is the infra workspace	servers/overview start/concepts#the-infra-workspace-and-the-infra-claude
+tokn githb	orgs/accounts#tokens orgs/accounts#making-a-token reference/desk-toml#tokens orgs/accounts#signing-in-with-github-or-gitlab reference/desk-toml#github
+shortcut to open the command palette	reference/keys#anywhere board/palette
+get pinged on my phone when claude needs me	sessions/phone sessions/desk-control
+set up the telegram bot	sessions/phone#setting-it-up orgs/settings#telegram orgs/settings#bot
+where is desk's own settings file	reference/files#settings-configdesk reference/desk-toml#settingstoml
+can each card get its own git branch	sessions/review#turning-it-on reference/desk-toml#git orgs/settings#git--review
+merge the branch when the work is finished	sessions/review#shipping sessions/review#the-review
+claude wants to run a command, how do I allow it	sessions/questions#allowing-or-denying-a-tool reference/keys#permission-and-question-box
+claude asked me something, where do I reply	sessions/questions#answering-claudes-questions sessions/questions#answering-in-your-own-words
+run a shell command myself in the chat	sessions/shell#running-a-command-yourself
+see which files claude changed	sessions/diffs sessions/review#the-review
+open claude code's own terminal for a card	sessions/terminal#opening-it sessions/terminal
+edit code files inside desk	sessions/workspace#the-editor sessions/workspace
+draw a diagram	drawings/overview drawings/editor
+save my drawing as a png picture	drawings/export#export
+back up my board	reference/backup
+bring back a card I archived	board/archive#restore-a-card
+oops I archived the wrong card	board/archive#undo board/archive#restore-a-card
+find a card by its name	board/search
+desk crashed, what now	reference/troubleshooting#desk-crashed
+it says desk is already open	reference/troubleshooting#desk-is-already-running
+keep my tokens in a password manager	orgs/vaults
+it keeps asking for my bitwarden master password	orgs/vaults#the-master-password reference/troubleshooting#desk-asks-for-a-vaults-master-password
+show nagios monitoring alerts	orgs/alerts#connecting-nagios orgs/alerts
+see my failing pipelines	orgs/ci
+the jira issues assigned to me	orgs/tickets
+jira status should change when I drag the card	cards/links#tickets-follow-their-card orgs/workflow
+work through a bunch of tickets on their own	orgs/autopilot
+cap how much money claude spends	orgs/company#budgets
+what are subagents	sessions/subagents
+how much context is left	sessions/usage#context-and-plan-limits sessions/full-window#context-and-plan-limits
+use bedrock or another model provider	orgs/models
+ssh says the host key changed	servers/host-keys reference/troubleshooting#a-servers-host-key-changed
+add a new server to the list	servers/overview#adding-and-editing-a-server servers/servers-file
+bring my connections over from asbru	servers/asbru
+open a card in zed	sessions/editors#opening-a-card-in-zed sessions/editors
+which key makes a new card	reference/keys#board board/overview#keys cards/new-card#open-it
+where do an organization's settings live	reference/desk-toml orgs/settings#an-organizations-parts orgs/organizations
+how long did I spend on my cards this week	board/time
+a summary of what got done today	board/digest
+quick question to claude without making a card	sessions/adhoc
+let AI rewrite my card description	cards/optimize
+give the server claude a note to always remember	servers/infra-claude#notes
+make a card automatically when CI fails	orgs/triggers
+what does desk demo do	start/demo reference/cli#desk-demo
+installing on windows	start/install#install-it start/install
+what is desk peer	reference/cli#desk-peer servers/cards#desk-peer
+where are the claude profiles stored	reference/files#claude-profiles-secureclaudes orgs/organizations#a-claude-account-per-organization
+why doesn't pasting a screenshot work	reference/troubleshooting#pasting-an-image-does-nothing
+my link says no github account	cards/links#no-github-account orgs/accounts#no-github-account reference/troubleshooting#a-link-says-no-github-account
+change the keyboard shortcuts	reference/keys#changing-shortcuts
+the desk agent's floating button	sessions/desk-agent#the-floating-card
+notifcations on my phnoe	sessions/phone board/notifications sessions/desk-control
+resore an archved card	board/archive#restore-a-card
+which setting turns on worktrees	reference/desk-toml#git orgs/settings#git--review sessions/review#turning-it-on
+where do the drawings get saved	drawings/overview#where-they-are drawings/overview#the-files reference/files
+type the same command on every server at once	servers/panes#broadcast
+forward a port from a remote box to my laptop	servers/palette#port-forwards
+the server wants my sudo password	servers/panes#sudo-passwords
+wake a sleeping machine over the network	servers/panes#wake-on-lan
+are my terminal sessions recorded	servers/panes#recordings
+pop a chat out into a separate window	sessions/full-window#in-its-own-window
+why didn't I get a desktop popup	board/notifications#when-it-doesnt
+see the agents working together as a graph	sessions/canvas
+who approves big decisions in the company	orgs/company#who-decides-what
+every card gets its own telegram thread	sessions/desk-control#a-cards-topic
+give claude a personality	orgs/settings#soul
+make the text bigger	orgs/settings#text-size reference/keys#anywhere
+tell claude about me and my job	orgs/settings#who-am-i orgs/settings#about-me
+cards with a deadline	board/sidebar#due board/cards#priority-and-due-date
+claude keeps running after I close desk?	sessions/panel#closing-desk-while-claude-works
+the server's ip changed and ssh refuses	servers/host-keys reference/troubleshooting#a-servers-host-key-changed
+ssh can't agree on a cipher	reference/troubleshooting#unable-to-negotiate-no-matching--found
+select text in the chat and copy it	sessions/panel#selecting-and-copying-text
+a server only reachable through a jump host	servers/servers-file#servers-reached-from-another-one
+how do I update desk to a newer release	start/install#releases-and-nightly

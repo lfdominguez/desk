@@ -141,11 +141,24 @@ func TestDeskGuide(t *testing.T) {
 		t.Errorf("tools %v", o.Args)
 	}
 	call := func(name, args string) (string, bool) { return h.tool("desk:", name, args) }
-	if s, ok := call("docs_search", `{"query":"floating card"}`); !ok || !strings.Contains(s, "- sessions/desk-agent#the-floating-card (Desk agent › The floating card): ") {
+	if s, ok := call("docs_search", `{"query":"floating card"}`); !ok || !strings.Contains(s, "1. Desk agent › The floating card — sessions/desk-agent#the-floating-card (https://desk.domivega.com/sessions/desk-agent/#the-floating-card)\n   ") ||
+		strings.Count(s, "\n   ") != docsHits {
 		t.Errorf("search %v %s", ok, s)
+	}
+	if s, _ := call("docs_search", `{"query":"floating card","max":2}`); strings.Count(s, "\n   ") != 2 {
+		t.Errorf("search max %s", s)
 	}
 	if s, ok := call("docs_search", `{"query":"zzqqxx"}`); !ok || !strings.Contains(s, "Nothing in desk's documentation") {
 		t.Errorf("search none %s", s)
+	}
+	if s, ok := call("docs_lookup", `{"kind":"key","name":"ctrl+k"}`); !ok || !strings.HasPrefix(s, "1. Keys › Anywhere › Ctrl+K — reference/keys#anywhere (") {
+		t.Errorf("lookup %v %s", ok, s)
+	}
+	if s, ok := call("docs_lookup", `{"kind":"tool","name":"zzqqxx"}`); !ok || !strings.HasPrefix(s, "No tool named like") {
+		t.Errorf("lookup none %s", s)
+	}
+	if s, ok := call("docs_lookup", `{"kind":"button","name":"x"}`); ok || !strings.Contains(s, "no kind") {
+		t.Errorf("lookup kind %s", s)
 	}
 	if s, ok := call("docs_read", `{"path":"sessions/desk-agent#opening-it","section":"The floating card"}`); !ok || !strings.HasPrefix(s, "From sessions/desk-agent (Desk agent):\n\n## The floating card") {
 		t.Errorf("read section %v %.80q", ok, s)

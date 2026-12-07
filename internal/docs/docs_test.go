@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 )
@@ -61,9 +62,10 @@ func use(t *testing.T, files map[string]string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := pages
+	old, oldIdx := pages, idx
 	pages = func() []doc { return parse(string(md)) }
-	t.Cleanup(func() { pages = old })
+	idx = sync.OnceValue(func() *index { return build(pages()) })
+	t.Cleanup(func() { pages, idx = old, oldIdx })
 }
 
 // TestCompile: frontmatter, imports, components, figures and screenshots
@@ -122,40 +124,6 @@ func TestPageSection(t *testing.T) {
 	}
 	if s, _ := Page("/"); !strings.Contains(s, "Home.") {
 		t.Errorf("root %q", s)
-	}
-}
-
-// TestSearch: more of the words first, then more matches with headings
-// counting more; a snippet around the match; max honored.
-func TestSearch(t *testing.T) {
-	use(t, map[string]string{
-		"a.mdx": "---\ntitle: A\n---\nintro\n\n## Branches\n\nworktree worktree worktree\n\n## Both\n\nA worktree on the phone.",
-		"b.mdx": "---\ntitle: B\n---\n## Worktree\n\nOne.",
-	})
-	hits := Search("Worktree PHONE", 10)
-	if len(hits) != 3 || hits[0].Ref != "a#both" || hits[1].Ref != "b#worktree" || hits[2].Ref != "a#branches" {
-		t.Fatalf("hits %+v", hits)
-	}
-	if hits[0].Title != "A › Both" || !strings.Contains(hits[0].Snippet, "worktree on the phone") {
-		t.Errorf("hit %+v", hits[0])
-	}
-	if h := Search("intro", 10); len(h) != 1 || h[0].Ref != "a" || h[0].Title != "A" {
-		t.Errorf("intro %+v", h)
-	}
-	if len(Search("worktree", 1)) != 1 || Search("  ", 5) != nil || Search("zzz", 5) != nil {
-		t.Error("max, blank or no match")
-	}
-}
-
-// TestSnippet: long text is cut around the match, on rune boundaries.
-func TestSnippet(t *testing.T) {
-	text := strings.Repeat("é", 200) + " needle " + strings.Repeat("ü", 200)
-	s := snippet(text, []string{"needle"})
-	if !strings.HasPrefix(s, "…") || !strings.HasSuffix(s, "…") || !strings.Contains(s, "needle") {
-		t.Errorf("snippet %q", s)
-	}
-	if strings.ToValidUTF8(s, "?") != s {
-		t.Errorf("snippet cut a rune: %q", s)
 	}
 }
 

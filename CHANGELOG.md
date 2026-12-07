@@ -30,8 +30,12 @@ day). A release's section here is its notes on GitHub. The format follows
   written. It runs on your own Claude profile, no organization's account or MCP servers, and it is
   the same conversation as the desk Claude in Telegram's General chat: ask on the phone, go on in
   the window. Its header's circular arrow starts afresh, as `/forget` does. It is also desk's guide
-  for newcomers: it has desk's whole documentation compiled in (`docs_search`, `docs_read`, and
-  every page listed in its prompt), answers *how do I…* step by step with the real buttons, keys
+  for newcomers: it has desk's whole documentation compiled in (`docs_search`, `docs_lookup`,
+  `docs_read`, and every page listed in its prompt), searched without any AI model or network:
+  each section and reference table row ranked by BM25F, typos fixed, the everyday words of the new
+  Glossary page read as desk's ("log in", "org", "phone"), each answer with the sentences that
+  matter and its link; `docs_lookup` finds an exact key, setting, file, command, tool or Telegram
+  command by name. It answers *how do I…* step by step with the real buttons, keys
   and settings and the page to read more, offers to do the step itself, and suggests one fitting
   feature at a time. When a choice is yours it asks with Claude's question box, in the window, the
   floating card (digits and Enter work there too) or on the phone (a button per option).
