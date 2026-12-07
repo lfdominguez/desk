@@ -69,6 +69,7 @@ func init() {
 	scenes = append(scenes,
 		scene{"orgs-sidebar", func(s *shooter) {
 			orgsFetch(s)
+			boardSideScroll(s, 600) // the organizations run past the window's foot
 			r := around(union(s.at("sideorg:Acme"), s.at("sideOrgReload"), s.at("sidetk:Initech")), 6)
 			orgsAway(s)
 			s.shot("orgs-sidebar", cut{"orgs", r, true})

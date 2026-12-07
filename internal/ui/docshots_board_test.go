@@ -65,14 +65,18 @@ func init() {
 			s.wait("tickets, alerts and CI", 10*time.Second, func() bool {
 				return len(s.u.tickets) > 0 && len(s.u.alerts) > 0 && len(s.u.ci) > 0 && len(s.u.loading) == 0
 			})
-			s.move(boardAway)
-			s.settle()
+			// the organizations run past the window's foot: cut them from the sidebar scrolled down,
+			// then shoot the top last, so board-sidebar.png is the sidebar as it opens
+			boardSideScroll(s, 600)
+			s.shot("board-sidebar-down",
+				cut{"orgs", boardSideSection(s, "sideorg:Acme", "sidetk:Initech"), false},
+				cut{"reload", around(union(s.at("sideOrgAdd"), s.at("sideOrgReload")), 4), true},
+			)
+			boardSideScroll(s, -3000)
 			s.shot("board-sidebar",
 				cut{"all", boardSideSection(s, "side", "side"), false},
 				cut{"agents", image.Rect(0, s.at("side").Max.Y+6, scaled(image.Pt(233, 0)).X, s.at("sidesess:"+boardCard(s, "SSO for the admin panel").ID).Max.Y+6), false},
 				cut{"status", boardSideSection(s, "sidest:"+kanban.StatusWorking, "sidest:"+kanban.StatusFailed), false},
-				cut{"orgs", boardSideSection(s, "sideorg:Acme", "sidetk:Initech"), false},
-				cut{"reload", around(union(s.at("sideOrgAdd"), s.at("sideOrgReload")), 4), true},
 			)
 			boardSideEnd(s) // the rest of the sidebar
 			s.shot("board-sidebar-end",
@@ -315,9 +319,13 @@ func boardSideSection(s *shooter, first, last string) image.Rectangle {
 }
 
 // boardSideEnd scrolls the sidebar to its end with the wheel.
-func boardSideEnd(s *shooter) {
-	s.send(pointer.Event{Kind: pointer.Scroll, Source: pointer.Mouse, Position: f32.Pt(170, 900), Scroll: f32.Pt(0, 3000)})
-	s.move(boardAway)
+func boardSideEnd(s *shooter) { boardSideScroll(s, 3000) }
+
+// boardSideScroll scrolls the sidebar by dy px (negative: up) and lets it settle.
+func boardSideScroll(s *shooter, dy float32) {
+	s.send(pointer.Event{Kind: pointer.Scroll, Source: pointer.Mouse, Position: f32.Pt(170, 900), Scroll: f32.Pt(0, dy)})
+	s.move(f32.Pt(1200, 1100)) // an empty spot of the board: boardAway is the Desk agent's button now
+	s.settle()
 	s.settle()
 }
 
