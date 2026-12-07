@@ -25,8 +25,10 @@ var packed []byte
 // Entry is one page as the index lists it.
 type Entry struct{ Path, Title, Description string }
 
-// Hit is one section a search found: Ref is path#heading.
-type Hit struct{ Ref, Title, Snippet string }
+// Hit is one section a search found: Ref is path#heading, Title its
+// heading trail, Snippet its sentences that matter most, URL its place on
+// the docs site.
+type Hit struct{ Ref, Title, Snippet, URL string }
 
 type doc struct {
 	Entry
@@ -38,6 +40,7 @@ type doc struct {
 type section struct {
 	slug, heading string
 	whole, own    string
+	level         int // 0 for the intro, 2 for ##…
 }
 
 var pages = sync.OnceValue(func() []doc { return parse(unpack(packed)) })
@@ -110,57 +113,6 @@ func Page(ref string) (string, error) {
 	return "", fmt.Errorf("no section %q in %s; it has: %s", head, d.Path, strings.Join(heads, ", "))
 }
 
-// Search finds the sections that match query's words (case ignored): those
-// with more of the words first, then more matches, a heading's counting
-// more. At most max hits.
-func Search(query string, max int) []Hit {
-	terms := strings.Fields(strings.ToLower(query))
-	if len(terms) == 0 {
-		return nil
-	}
-	type scored struct {
-		Hit
-		have, score int
-	}
-	var all []scored
-	for _, d := range pages() {
-		for _, s := range sections(d.text) {
-			body, head := strings.ToLower(s.own), strings.ToLower(s.heading+" "+d.Title)
-			var sc scored
-			for _, t := range terms {
-				n := strings.Count(body, t) + 5*strings.Count(head, t)
-				if n > 0 {
-					sc.have++
-					sc.score += n
-				}
-			}
-			if sc.have == 0 {
-				continue
-			}
-			ref := d.Path
-			if s.slug != "" {
-				ref += "#" + s.slug
-			}
-			sc.Hit = Hit{ref, strings.TrimPrefix(d.Title+" › "+s.heading, " › "), snippet(s.own, terms)}
-			if s.heading == "" {
-				sc.Title = d.Title
-			}
-			all = append(all, sc)
-		}
-	}
-	slices.SortStableFunc(all, func(a, b scored) int {
-		if a.have != b.have {
-			return b.have - a.have
-		}
-		return b.score - a.score
-	})
-	var hits []Hit
-	for _, s := range all[:min(max, len(all))] {
-		hits = append(hits, s.Hit)
-	}
-	return hits
-}
-
 // sections are a page's parts: the intro (no slug) and one per heading.
 func sections(text string) []section {
 	type head struct {
@@ -193,7 +145,7 @@ func sections(text string) []section {
 		if h.level == 0 {
 			whole = own
 		}
-		ss = append(ss, section{slug(h.text), h.text, strings.Join(lines[h.line:whole], "\n"), strings.Join(lines[h.line:own], "\n")})
+		ss = append(ss, section{slug(h.text), h.text, strings.Join(lines[h.line:whole], "\n"), strings.Join(lines[h.line:own], "\n"), h.level})
 	}
 	return ss
 }
@@ -212,34 +164,6 @@ func slug(h string) string {
 	}
 	return b.String()
 }
-
-// snippet is a line of text around the first term found in it.
-func snippet(text string, terms []string) string {
-	flat := strings.Join(strings.Fields(text), " ")
-	at := -1
-	for _, t := range terms {
-		if i := strings.Index(strings.ToLower(flat), t); i >= 0 && (at < 0 || i < at) {
-			at = i
-		}
-	}
-	from, to := max(0, at-80), min(len(flat), max(at, 0)+160)
-	for from > 0 && !utf8Start(flat[from]) {
-		from--
-	}
-	for to < len(flat) && !utf8Start(flat[to]) {
-		to++
-	}
-	s := flat[from:to]
-	if from > 0 {
-		s = "…" + s
-	}
-	if to < len(flat) {
-		s += "…"
-	}
-	return s
-}
-
-func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
 // clip cuts text over Max at a line, saying so.
 func clip(text string) string {

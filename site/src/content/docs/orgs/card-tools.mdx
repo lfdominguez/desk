@@ -217,7 +217,8 @@ accounts to use. Those marked *asks* wait for your approval in the permission bo
 | `usage` | none | each Claude account's plan limits |
 | `digest` | `since` (`today`, `yesterday`, `week`) | what was done and what is in flight, as the [Digest](/board/digest/) reads |
 | `time_report` | `range` (`today`, `week`, `7days`, `month`), `org` | where the time went, as the [Time](/board/time/) view shows it: your active time and the Claudes', by organization, card and label, cards finished, cycle and lead time, time per column |
-| `docs_search` | `query` | the sections of desk's documentation (these pages, compiled into desk) that match the words, best first, each as `path#section` with a snippet |
+| `docs_search` | `query` (the question in your words), `max` (1–20, default 6) | the sections of desk's documentation (these pages, compiled into desk) that answer it, best first, each with its heading trail, `path#section`, its link on this site and the sentences that answer. Typos are fixed and the [Glossary](/reference/glossary/)'s everyday words count as desk's ([how](/sessions/desk-agent/#how-it-finds-the-answer)) |
+| `docs_lookup` | `kind` (`key`, `setting`, `file`, `command`, `tool`, `telegram`), `name` (`ctrl+k`, `worktrees`, `board.json`, `card_create`, `/inbox`…) | the rows of the reference tables of that kind named closest to it (case, spaces and small typos forgiven), each with where it is documented |
 | `docs_read` | `path` (`sessions/desk-agent`, or `path#section`), `section` (optional); none: the list of pages | that page or section of desk's documentation, at most 40 KB (it says when it cut) |
 
 Its prompt also lists every page of the documentation (path, title and description), so it knows

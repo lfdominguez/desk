@@ -52,7 +52,7 @@ npm run shots                       # make the screenshots (needs the Go toolcha
 npm run dev                         # the site at http://localhost:4321/
 ```
 
-desk carries these pages too, for the [Desk agent](/sessions/desk-agent/) to read: `go generate ./internal/docs` compiles them into `internal/docs/pages.md.gz`, embedded in the binary. Run it after changing a page; a test fails while the embedded copy is stale.
+desk carries these pages too, for the [Desk agent](/sessions/desk-agent/) to read: `go generate ./internal/docs` compiles them into `internal/docs/pages.md.gz`, embedded in the binary. Run it after changing a page; a test fails while the embedded copy is stale. Its search index is built from that copy when the Desk agent first searches; the [Glossary](/reference/glossary/)'s *Also:* lines are its synonyms, so a word people use that the search misses goes there. `internal/docs/testdata/golden.tsv` is the judge: newcomers' questions in their own words and the sections that answer them; `TestGolden` prints Recall@3 and MRR (`go test -v -run Golden ./internal/docs` lists each question's top three) and fails under its floor.
 
 GitHub Actions (`.github/workflows/docs.yml`) makes the screenshots and builds the site on every push to `main`, and publishes it to GitHub Pages. Pull requests build it without publishing.
 

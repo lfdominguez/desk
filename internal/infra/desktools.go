@@ -165,11 +165,24 @@ var deskTools = []map[string]any{
 	},
 	{
 		"name": "docs_search",
-		"description": "Search desk's own documentation: the sections that match the words, best first, each as path#section " +
-			"with a snippet. Use it before answering how desk works, where a button or key is, or what a setting does.",
+		"description": "Search desk's own documentation in plain words (typos and everyday words are fine): the best sections first, " +
+			"each with its heading trail, path#section, docs URL and the sentences that answer, often enough without docs_read. " +
+			"Use it before answering how desk works, where a button is, or what a feature does.",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
-			"query": map[string]any{"type": "string", "description": "A few words, e.g. \"worktrees merge\"."}},
+			"query": map[string]any{"type": "string", "description": "The question in the user's words, e.g. \"how do I log in to claude\"."},
+			"max":   map[string]any{"type": "integer", "description": "How many sections, 1–20 (default 6)."}},
 			"required": []string{"query"}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "docs_lookup",
+		"description": "Look up one exact fact in desk's reference tables by its name: a keyboard shortcut, a setting " +
+			"(a desk.toml or servers file key, a trigger), a file or environment variable, a command line command, a Claude tool, " +
+			"a Telegram command. The closest rows first, each with where it is documented.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"kind": map[string]any{"type": "string", "enum": []string{"key", "setting", "file", "command", "tool", "telegram"}},
+			"name": map[string]any{"type": "string", "description": "Its name or words of it, e.g. \"ctrl+k\", \"worktrees\", \"board.json\", \"card_create\", \"/inbox\"."}},
+			"required": []string{"kind", "name"}},
 		"annotations": map[string]any{"readOnlyHint": true},
 	},
 	{
