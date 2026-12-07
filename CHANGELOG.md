@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2026.12.07] - 2026-12-07
+
 ### Added
 
 - **Time.** The sidebar's Time, under All cards, shows where the time went for Today, This week,
@@ -80,9 +82,6 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Fixed
 
-- **Start a new conversation clears the Desk agent's.** Its old messages stayed on screen under a
-  "started a new conversation" line; now the window (and the floating card) starts empty, as
-  Telegram's `/forget` does.
 - **The Desk agent answers again.** desk's sandbox hid desk's own program whenever desk ran
   from inside an organization's folder, so its Claude had none of desk's tools and gave empty
   replies. desk's program is now always reachable inside the sandbox, for every card too. Its
@@ -1147,7 +1146,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.06.1...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.07...HEAD
+[2026.12.07]: https://github.com/lfdominguez/desk/compare/2026.12.06.1...2026.12.07
 [2026.12.06.1]: https://github.com/lfdominguez/desk/compare/2026.12.06...2026.12.06.1
 [2026.12.06]: https://github.com/lfdominguez/desk/compare/2026.12.05.2...2026.12.06
 [2026.12.05.2]: https://github.com/lfdominguez/desk/compare/2026.12.05.1...2026.12.05.2
