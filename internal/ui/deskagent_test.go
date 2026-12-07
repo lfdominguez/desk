@@ -48,6 +48,10 @@ func TestDeskAgent(t *testing.T) {
 	if id == "" || h.u.view != "sess:"+id || !c.Desk || !c.AdHoc || h.agentRows()[0].view != "sess:"+id || h.u.count("") != 0 {
 		t.Fatalf("opened %q, view %q", id, h.u.view)
 	}
+	h.frame()
+	if h.hasButton("pnStart"+id) || !h.has("Ask in plain words") {
+		t.Fatal("the Desk session offers a card's Start working")
+	}
 	h.u.view = ""
 	h.send(press("A", key.ModShortcut|key.ModShift))
 	h.u.openPalette()

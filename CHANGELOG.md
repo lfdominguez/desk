@@ -27,6 +27,10 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Fixed
 
+- **The Desk agent answers again.** desk's sandbox hid desk's own program whenever desk ran
+  from inside an organization's folder, so its Claude had none of desk's tools and gave empty
+  replies. desk's program is now always reachable inside the sandbox, for every card too. Its
+  session no longer offers a card's **Start working**, which sent "Start working on this card."
 - **Settings → General shows SOUL again**: it had slipped onto the Search folders page.
 
 ## [2026.12.06.1] - 2026-12-06

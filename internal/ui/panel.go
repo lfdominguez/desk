@@ -368,6 +368,13 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 			if archived {
 				return layout.UniformInset(24).Layout(gtx, k.Lbl("This card never had a session.", 13, kit.CText3, kit.Sans))
 			}
+			if c.Desk || c.AdHoc { // no card to start on: the user's words start it
+				hint := "Ask in plain words: what to do with your cards, settings or organizations."
+				if !c.Desk {
+					hint = "Tell Claude what to do below."
+				}
+				return layout.UniformInset(24).Layout(gtx, k.Lbl(hint, 13, kit.CText3, kit.Sans))
+			}
 			return layout.UniformInset(24).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
