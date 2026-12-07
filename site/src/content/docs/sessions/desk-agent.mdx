@@ -54,8 +54,10 @@ message):
 
 - **Configuration changes** (`config_set`): one key of an organization's `desk.toml` or of desk's
   `settings.toml`, shown as a diff of the file before you allow it. It goes through the same load
-  and save the Settings dialog uses, so keys desk doesn't know stay in the file; desk then reads
-  its organizations again.
+  and save the Settings dialog uses, so keys desk doesn't know stay in the file. The change takes
+  effect at once, as after Settings' Save: desk reads its organizations, accounts and servers
+  again, and a `settings.toml` change also reaches Telegram (quiet hours, redaction, mirrors),
+  the keyboard shortcuts, the editor's widths and the Zed switch.
 - **Deleting a card** (`card_delete`). The toast can still put it back for a few seconds.
 - **Ticket and pull request writes**, as for every Claude: see [Any ticket](/orgs/card-tools/#any-ticket).
 
