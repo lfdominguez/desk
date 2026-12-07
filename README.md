@@ -45,7 +45,7 @@ Pull requests, tickets, CI, alerts and the org's servers sit next to the work. `
 | 🚢 **Review & ship** | Per org, each new card works on its own git branch and worktree. Its Review shows the branch's commits and every changed file as a diff, then pushes it, opens a GitHub PR or GitLab MR, or fast-forwards main and takes the card to Done. |
 | 📝 **Digest & work time** | The sidebar's Digest writes your standup from the board (done, in review, blocked, in progress, by org) to copy, or to your phone each morning. Each card's Claude's work time is kept and, per account, logged on its Jira or Linear ticket at Done. |
 | ⚡ **Triggers** | Per org rules in `desk.toml` that act by themselves: a new assigned ticket makes its card, failed CI tells the card's Claude to fix it, a long monitoring alert opens an investigation, a schedule makes a card every Monday at 9. |
-| 🛎️ **Desk agent** | desk's own Claude (**Ctrl+Shift+A**): ask it to move, edit, make or archive cards across every organization, or to change desk's settings and an organization's `desk.toml` (shown as a diff, done once you allow it). Your own Claude profile, no organization's; the same conversation as the desk Claude on your phone. |
+| 🛎️ **Desk agent** | desk's own Claude, floating over any view like a support chat (**Ctrl+Shift+A** or the round button at the bottom right): ask it to move, edit, make or archive cards across every organization, or to change desk's settings and an organization's `desk.toml` (shown as a diff, done once you allow it). New to desk? Ask it *how do I…*: it has desk's documentation built in, walks you through step by step and asks when a choice is yours. Your own Claude profile, no organization's; the same conversation as the desk Claude on your phone. |
 | 📱 **Your phone** | A Telegram bot brings cards that need you to your phone while you're away: Allow or Deny a command, pick an answer, or reply to a card's Claude. No port opened. |
 | 🧭 **Workspace** | Each card's editor view: its projects' files in an editor beside a second Claude that reads them with you (never writes), answers the card's Claude, and opens any diff from the chat on the change. |
 | ✏️ **Drawings** | Excalidraw diagrams per organization and per card, in desk's own editor. Every Claude can read and draw in them: edits show live and undo, and what you didn't ask for comes as a suggestion to approve. |
@@ -687,7 +687,7 @@ refuses its file and says so (an export is read anyway).
 |---|---|
 | Add a card | **Ctrl+N**, **New card**, or a column's **+** |
 | Open a card's session | click it, or **Enter** on the selected card |
-| Ask desk itself (the Desk agent) | **Ctrl+Shift+A**, or **Desk** at the top of Agent Sessions |
+| Ask desk itself (the Desk agent) | **Ctrl+Shift+A** or the round button at the bottom right (a floating card), or **Desk** at the top of Agent Sessions (full window) |
 | Edit its fields | **E** |
 | Its terminal | **T** |
 | Move a card | drag it, or **Ctrl+arrows** |

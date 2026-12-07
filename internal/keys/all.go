@@ -23,7 +23,7 @@ var All = []Binding{
 	{ID: "zoom.reset", Scope: "Anywhere", What: "Text back to 100%", Def: []Chord{ctl("0")}},
 	{ID: "escape", Scope: "Anywhere", What: "Back out of the innermost thing open", Fixed: "esc"},
 	{ID: "session.window", Scope: "Anywhere", What: "The session in view in its own window", Def: []Chord{ctlSh("O")}},
-	{ID: "desk.agent", Scope: "Anywhere", What: "The Desk agent: desk's own Claude, for the board and the settings", Def: []Chord{ctlSh("A")}},
+	{ID: "desk.agent", Scope: "Anywhere", What: "Open or close the Desk agent's floating card: desk's own Claude, over any view", Def: []Chord{ctlSh("A")}},
 
 	{ID: "board.new", Scope: "Board and card menu", What: "New card", Def: []Chord{ctl("N")}},
 	{ID: "board.session", Scope: "Board and card menu", What: "New ad-hoc session: a Claude in an organization, no card", Def: []Chord{ctlSh("N")}},

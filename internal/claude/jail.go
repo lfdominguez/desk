@@ -15,6 +15,9 @@ import (
 // it for its own sessions. nil: nothing is hidden.
 var Confine func(dir string) (hide, keep []string)
 
+// selfPath is desk's own binary; tests point it elsewhere.
+var selfPath = os.Executable
+
 // Jail runs cmd (claude, or bwrap with an account's profile around it)
 // for a session working in dir, in a sandbox, with Confine's folders and
 // the other accounts' profiles walled off, and its own folder and
@@ -51,9 +54,16 @@ func Jail(cmd *exec.Cmd, home, dir string) *exec.Cmd {
 			}
 		}
 	}
+	self, _ := selfPath() // desk itself: Claude runs it as its MCP server, maybe from inside a wall (a build in an org's folder)
+	if r, err := filepath.EvalSymlinks(self); err == nil {
+		self = r
+	}
 	slices.Sort(keep) // a folder around another first; each once
 	keep = slices.Compact(keep)
 	if seatbelt {
+		if self != "" && slices.ContainsFunc(hide, func(h string) bool { return within(self, h) }) {
+			keep = append(keep, self)
+		}
 		return sandboxed(cmd, hide, keep)
 	}
 	args := []string{"--unshare-pid"}
@@ -67,6 +77,9 @@ func Jail(cmd *exec.Cmd, home, dir string) *exec.Cmd {
 		if isDir(k) && slices.ContainsFunc(hidden, func(h string) bool { return within(k, h) }) {
 			args = append(args, "--bind", k, k)
 		}
+	}
+	if self != "" && slices.ContainsFunc(hidden, func(h string) bool { return within(self, h) }) {
+		args = append(args, "--ro-bind", self, self)
 	}
 	if filepath.Base(cmd.Path) == "bwrap" { // a profile: before its command
 		at := slices.Index(cmd.Args, "--")

@@ -1,6 +1,6 @@
 ---
 title: Desk agent
-description: desk's own Claude, for the whole board and desk's settings: ask it to move, edit or make cards and change configuration, from the window or your phone.
+description: "desk's own Claude, for the whole board and desk's settings: ask it to move, edit or make cards and change configuration, from the window or your phone."
 ---
 
 The **Desk agent** is a Claude for desk itself rather than for a piece of work. It acts for you
@@ -9,19 +9,54 @@ organizations' `desk.toml`, and answers from the read-only views (digest, ticket
 usage). Ask it in plain words instead of opening Settings or dragging cards: *"move the billing
 card to Review"*, *"what did Acme finish this week?"*, *"turn on worktrees for Globex"*.
 
+## New to desk? Ask it
+
+The Desk agent is the place to ask *"how do I…"* when you are new to desk: *"how do I make my first
+card?"*, *"how do I connect Jira?"*, *"what are worktrees for?"*. It has desk's whole documentation
+(these pages, compiled into desk) and reads it before it answers, so it names the real buttons,
+keys and settings, one step at a time, with the page to read more. When it can do the step for you
+(make the card, set the setting, move cards) it offers to; what only you can do (a click in a
+dialog, a login), it tells you exactly where. Now and then it suggests one feature that fits what
+you are doing, such as [worktrees](/sessions/review/) after your first card.
+
 ## Opening it
 
-Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> anywhere, click **Desk**, always the first row
-of the sidebar's [Agent Sessions](/board/sidebar/#agent-sessions), or pick **Desk agent** in the
-[palette](/board/palette/). It opens in the [full window](/sessions/full-window/) like a card's
-session: the conversation, the message box, **Stop**, and the permission box when it asks for
-something.
+Click **Desk**, always the first row of the sidebar's [Agent Sessions](/board/sidebar/#agent-sessions),
+or pick **Desk agent** in the [palette](/board/palette/). It opens in the
+[full window](/sessions/full-window/) like a card's session: the conversation, the message box,
+**Stop**, and the permission box when it asks for something.
 
 <figure class="cut">
 
 ![Agent Sessions with Desk on top, its warning icon showing it waits on a permission, then Acme's DESK-6](../../../assets/shots/sess-desk-sessions.png)
 
 </figure>
+
+## The floating card
+
+To ask without leaving what you're doing, use the round button at the bottom right of desk's
+window, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>: the Desk agent opens as a card
+floating over the view, like a support chat. It shows over every view (the board, a session, the
+servers, a drawing…), under dialogs and toasts; where a message box fills the bottom right (a
+session, the side panel, the workspace), the button sits just above it. The button shows a dot
+while the Desk agent works (purple), asks for something (orange), or has an answer you haven't
+seen (green).
+
+<figure class="cut">
+
+![The board with the Desk agent's floating card open at the bottom right: its header with Start a new conversation, Open full window and Close; your question "What's waiting on me today?", a cards line, Claude's answer listing two cards, and "Move DESK-5 to Done" typed in its box; the round button with an X under it](../../../assets/shots/sess-desk-float-card.png)
+
+</figure>
+
+The card is the same conversation as the full window, with its own message box: what you type
+there doesn't touch the card open in the main view, and the board's keys stay off while it has the
+keyboard. Its permission box and questions work as in any session. Its header has **Stop** (while
+it works), **Start a new conversation**, **Open full window** (what you typed goes along) and
+**Close**. <kbd>Esc</kbd> in its box, the button again or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>
+put it away, keeping what you typed. Drag its top-left corner to resize it. desk keeps it open or
+closed, and its size, in `settings.toml`'s `[desk_float]`, for the next start. It isn't shown while
+the Desk agent's full window is on screen, and only desk's main window has it (not a session in
+[its own window](/sessions/full-window/)).
 
 There is one Desk agent, and one conversation: it is the same Claude as the **desk Claude** in
 [Desk Control](/sessions/desk-control/#the-desk-claude)'s General chat on Telegram. A question you
@@ -37,10 +72,19 @@ no folder of its own.
 
 It runs on your own Claude profile (the default one, `claude` as you use it), never an
 organization's account, in desk's search folder, with no organization's `CLAUDE.md`, skills or
-MCP servers and none of yours: only desk's own tools, listed in
+MCP servers and none of yours: only desk's own tools and Claude Code's question box (`AskUserQuestion`), listed in
 [The desk Claude's tools](/orgs/card-tools/#the-desk-claudes-tools). It doesn't edit files or run
 commands; it makes or messages a card for that. It hears your [SOUL and Who am I](/orgs/settings/#who-am-i)
 like every Claude desk starts.
+
+## It asks you
+
+When a choice is yours (which organization, which column, whether to go ahead with a plan), the
+Desk agent asks instead of guessing, with Claude's question box above its message box, as a card's
+Claude does (see [Claude's questions](/sessions/questions/)): click an option or press its digit, then <kbd>Enter</kbd> (or **Send**), or type your
+own answer. It works the same in the full window and in the floating card. On the phone the
+question comes to the General chat: a single question with one answer has a button per option;
+otherwise, or to say something else, reply in your own words.
 
 ## What it does at once, and what it asks first
 

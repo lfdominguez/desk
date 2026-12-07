@@ -93,6 +93,7 @@ func (u *ui) wsRestore(id string, st *wsState) {
 func (u *ui) quitting() {
 	u.closing = true // the detached windows close with desk: they stay detached for its next start
 	u.inPane(&u.mainPane, u.keepDraft)
+	u.inPane(&u.float.p, u.keepDraft)
 	for _, d := range u.detached {
 		u.inPane(&d.p, u.keepDraft)
 	}

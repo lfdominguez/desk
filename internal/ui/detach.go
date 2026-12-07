@@ -49,6 +49,7 @@ type pane struct {
 	focused   bool      // the window has the keyboard: notifications skip the card in view
 	blur      bool      // drop the key focus on the next frame
 	spin      bool      // this frame drew a spinner: frame asks for the next one at its end
+	foot      int       // px chatPane laid out under the conversation this frame, 0 none: the floating button keeps above it
 	win       *detached // the detached window this is, nil for the main one
 }
 

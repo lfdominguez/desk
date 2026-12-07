@@ -8,15 +8,24 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Added
 
-- **Desk agent.** desk's own Claude, for desk itself: press Ctrl+Shift+A, click **Desk** at the top
-  of Agent Sessions, or pick it in the palette, and ask in plain words. It works the board across
+- **Desk agent.** desk's own Claude, for desk itself: press Ctrl+Shift+A or the round button at the
+  bottom right of the window and it floats over the view you're in, like a support chat (its own
+  message box, its permission box, Stop, Start fresh, full window; Esc puts it away; drag its corner
+  to resize; a dot on the button while it works, asks or has an unseen answer; kept open across
+  restarts), or click **Desk** at the top of Agent Sessions or pick it in the palette for the full
+  window, and ask in plain words. It works the board across
   every organization (makes, moves, edits, archives, starts, stops and messages cards, each move and
   edit undone by the toast), reads the digest, tickets, alerts, CI and plan usage, and reads and
   changes desk's `settings.toml` and each organization's `desk.toml`, a change shown as a diff
   that waits for your approval, as deleting a card does. Secrets stay hidden and are never
   written. It runs on your own Claude profile, no organization's account or MCP servers, and it is
   the same conversation as the desk Claude in Telegram's General chat: ask on the phone, go on in
-  the window. Its header's circular arrow starts afresh, as `/forget` does.
+  the window. Its header's circular arrow starts afresh, as `/forget` does. It is also desk's guide
+  for newcomers: it has desk's whole documentation compiled in (`docs_search`, `docs_read`, and
+  every page listed in its prompt), answers *how do I…* step by step with the real buttons, keys
+  and settings and the page to read more, offers to do the step itself, and suggests one fitting
+  feature at a time. When a choice is yours it asks with Claude's question box, in the window, the
+  floating card (digits and Enter work there too) or on the phone (a button per option).
 - **Claude login check.** At start desk asks Claude Code whether your own account and each
   organization's own profile can run it. When `claude` isn't installed, an account isn't signed in
   or its login expired, or later a session fails on its login, the new **Set up Claude** dialog
@@ -27,6 +36,10 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Fixed
 
+- **The Desk agent answers again.** desk's sandbox hid desk's own program whenever desk ran
+  from inside an organization's folder, so its Claude had none of desk's tools and gave empty
+  replies. desk's program is now always reachable inside the sandbox, for every card too. Its
+  session no longer offers a card's **Start working**, which sent "Start working on this card."
 - **Settings → General shows SOUL again**: it had slipped onto the Search folders page.
 
 ## [2026.12.06.1] - 2026-12-06

@@ -33,6 +33,23 @@ func TestEditorSettings(t *testing.T) {
 	}
 }
 
+// TestFloatSettings: the floating card's open state and size are kept beside
+// the editor's, neither losing the other.
+func TestFloatSettings(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	if f := FloatSettings(); f != (Float{}) {
+		t.Fatalf("unset: %+v", f)
+	}
+	SetEditor(Editor{Wrap: true})
+	want := Float{Open: true, W: 500, H: 600}
+	if err := SetFloat(want); err != nil {
+		t.Fatal(err)
+	}
+	if f, e := FloatSettings(), EditorSettings(); f != want || !e.Wrap {
+		t.Fatalf("%+v, editor %+v", f, e)
+	}
+}
+
 // TestSetEditorBrokenFile: a settings file that doesn't parse is left as it is.
 func TestSetEditorBrokenFile(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())

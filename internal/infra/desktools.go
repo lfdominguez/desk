@@ -145,6 +145,23 @@ var deskTools = []map[string]any{
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 		"annotations": map[string]any{"readOnlyHint": true},
 	},
+	{
+		"name": "docs_search",
+		"description": "Search desk's own documentation: the sections that match the words, best first, each as path#section " +
+			"with a snippet. Use it before answering how desk works, where a button or key is, or what a setting does.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"query": map[string]any{"type": "string", "description": "A few words, e.g. \"worktrees merge\"."}},
+			"required": []string{"query"}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name":        "docs_read",
+		"description": "Read a page of desk's documentation by its path (sessions/desk-agent), or one section of it. No path: the index of pages.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"path":    map[string]any{"type": "string", "description": "The page, or path#section as docs_search gives it."},
+			"section": map[string]any{"type": "string", "description": "Only this section (its heading or slug)."}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
 }
 
 // DeskWrites are the desk Claude's own tools Claude Code asks the user

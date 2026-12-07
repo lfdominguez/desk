@@ -225,6 +225,8 @@ type ui struct {
 	imgThumbs map[string]thumb      // images pasted in the message box, by file (attach.go)
 	drawGen   int                   // bumps when a list changes, for sig
 	drList    layout.List
+
+	float deskFloat // the Desk agent's floating card (deskfloat.go), main window only
 }
 
 func newUI(b *kanban.Board, path string) *ui {
@@ -257,6 +259,7 @@ func newUI(b *kanban.Board, path string) *ui {
 	u.snoozeEd.SingleLine, u.snoozeEd.Submit = true, true
 	u.loadSnoozed()
 	u.drList.Axis = layout.Vertical
+	u.floatLoad()
 	u.sideList.Axis, u.archList.Axis, u.tkList.Axis, u.alList.Axis, u.ciList.Axis, u.dgList.Axis = layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical
 	for c := range b.Columns { // a session that was on a turn when desk last closed is no longer
 		for i := range b.Columns[c].Cards {
@@ -508,7 +511,7 @@ func (u *ui) busy(org string) (done func()) {
 
 // sig is the UI state a frame draws from, cheaply. Add new state here.
 func (u *ui) sig() string {
-	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig())
+	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig(), u.floatSig())
 }
 
 // frame draws the window. Gio draws only when an event comes, and a click
@@ -540,7 +543,7 @@ func (u *ui) frame(gtx layout.Context) {
 			gtx.Execute(op.InvalidateCmd{At: gtx.Now.Add(kit.SpinEvery)})
 		}
 	}()
-	u.spin = false
+	u.spin, u.foot = false, 0
 	u.keys(gtx)
 	if u.blur {
 		gtx.Execute(key.FocusCmd{})
@@ -565,6 +568,7 @@ func (u *ui) frame(gtx layout.Context) {
 			}
 			return layout.Flex{}.Layout(gtx, kids...)
 		}))
+	u.floatDesk(gtx) // over every view, under the dialogs and toasts
 	u.sheet(gtx)
 	u.configDialog(gtx)
 	u.unlockDialog(gtx)

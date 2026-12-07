@@ -61,6 +61,8 @@ No release goes out with documentation that doesn't match it. The docs are
    for this check, removed after).
 6. Keep everything generic (made-up orgs Acme/Globex, `ABC-123`, `*.example.com`, no personal
    paths), as CLAUDE.md requires.
+7. **The Desk agent's copy**: run `nix develop -c go generate ./internal/docs` after the docs are
+   fixed and commit `internal/docs/pages.md.gz`; `TestFresh` fails while it's stale.
 
 The check is large: hand its parts to read-only subagents in parallel (recent changes, older
 changes, reference pages vs code), each reporting only what's missing or stale with `file:line`,

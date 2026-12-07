@@ -81,7 +81,7 @@ func (u *ui) keys(gtx layout.Context) {
 			continue
 		}
 		if keys.Is("desk.agent", e) {
-			u.openDesk()
+			u.floatToggle()
 			continue
 		}
 		if keys.Is("session.window", e) {
@@ -136,14 +136,15 @@ func (u *ui) keys(gtx layout.Context) {
 // quiet is when the shortcuts stay off: a dialog is open, an editor has
 // the keyboard, or a card's session fills the window (its keys are for it).
 func (u *ui) quiet(gtx layout.Context) bool {
-	return u.edit != nil || u.unlock != nil || u.cl.open || u.pilotDlg != nil || u.exit != nil || u.cfg != nil || u.pick != "" || u.pal != nil || u.typing(gtx) || strings.HasPrefix(u.view, "sess:") || strings.HasPrefix(u.view, "ws:") || strings.HasPrefix(u.view, "draw:")
+	return u.edit != nil || u.unlock != nil || u.cl.open || u.pilotDlg != nil || u.exit != nil || u.cfg != nil || u.pick != "" || u.pal != nil || u.typing(gtx) || strings.HasPrefix(u.view, "sess:") || strings.HasPrefix(u.view, "ws:") || strings.HasPrefix(u.view, "draw:") ||
+		u.float.open && u.asks[u.deskID()] != nil // the floating card's open question takes enter and the digits
 }
 
 // typing reports whether one of the window's own editors (not a dialog's:
 // those turn the board keys off whole) has the keyboard. Any new editor
 // outside a dialog goes here, or typing an E in it opens the card's sheet.
 func (u *ui) typing(gtx layout.Context) bool {
-	if gtx.Focused(&u.search) || gtx.Focused(&u.chatIn) || u.wsTyping(gtx) || u.drawTyping(gtx) {
+	if gtx.Focused(&u.search) || gtx.Focused(&u.chatIn) || u.floatTyping(gtx) || u.wsTyping(gtx) || u.drawTyping(gtx) {
 		return true
 	}
 	if u.selFocus != nil && u.selFocus.Focused() { // selected chat text: Ctrl+C, not the board's keys
@@ -186,6 +187,8 @@ func (u *ui) escape(gtx layout.Context) {
 		u.closeSheet()
 	case u.menu != nil:
 		u.menu = nil
+	case u.floatTyping(gtx): // the Desk agent's floating card, from its box
+		u.floatClose()
 	case u.snoozing != "":
 		u.snoozing = ""
 		u.tkGen++

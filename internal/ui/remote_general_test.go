@@ -436,7 +436,7 @@ func TestGeneralClaude(t *testing.T) {
 	os.WriteFile(old, []byte("old-sid\n"), 0o600)
 	h.u.phoneUpdate(dm("what's blocked?"))
 	if len(fakes) != 1 || fakes[0].prompts[0] != "what's blocked?" || fakes[0].opts.New != "old-sid" || fakes[0].opts.Dir != h.u.root || fakes[0].opts.Org != "" ||
-		!strings.Contains(strings.Join(fakes[0].opts.Args, " "), `"desk"]`) || !strings.Contains(strings.Join(fakes[0].opts.Args, "|"), "--tools|") || !fakes[0].opts.Strict {
+		!strings.Contains(strings.Join(fakes[0].opts.Args, " "), `"desk"]`) || !strings.Contains(strings.Join(fakes[0].opts.Args, "|"), "--tools|AskUserQuestion") || !fakes[0].opts.Strict {
 		t.Fatalf("started %+v", fakes[0].opts)
 	}
 	id := h.u.deskID()
