@@ -347,9 +347,30 @@ func (u *ui) configSet(a deskArgs) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("not saved: %w", err)
 	}
-	onBoard(u, func() (bool, error) { u.reloadConfig(); return true, nil })
+	onBoard(u, func() (bool, error) {
+		if org == "" {
+			u.settingsChanged()
+		}
+		u.reloadConfig()
+		return true, nil
+	})
 	d, _, _ := diff.Unified(before, after, 3)
 	return "Changed " + u.tilde(path) + ":\n" + d, nil
+}
+
+// settingsChanged takes settings.toml's live parts in again after config_set
+// wrote it, as Settings' Save does: the parts read only at start otherwise.
+func (u *ui) settingsChanged() {
+	u.phoneSettled()
+	u.rmConfig()
+	u.loadKeys()
+	u.wsRekey()
+	u.wsEd = orgs.EditorSettings()
+	zed := orgs.IDESettings().Zed
+	if zed && !u.zedOn.Swap(zed) {
+		go u.zedSetup()
+	}
+	u.zedOn.Store(zed)
 }
 
 // configFile is org's desk.toml ("" desk's settings.toml) and its tables.

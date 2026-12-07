@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -287,6 +288,20 @@ func TestDeskConfig(t *testing.T) {
 	}
 	if _, chat := orgs.Langs(); chat != "Spanish" {
 		t.Fatalf("chat %s", chat)
+	}
+	// settings.toml's live parts take effect at once, as after Settings' Save
+	if s, ok := call("config_set", `{"key":"editor.tree","value":333}`); !ok {
+		t.Fatalf("editor %s", s)
+	}
+	if h.u.wsEd.Tree != 333 {
+		t.Fatalf("editor not applied %+v", h.u.wsEd)
+	}
+	zset := zedSettings
+	t.Cleanup(func() { zedSettings = zset })
+	zp := filepath.Join(t.TempDir(), "zed.json")
+	zedSettings = func() string { return zp }
+	if _, ok := call("config_set", `{"key":"ide.zed","value":true}`); !ok || !h.u.zedOn.Load() {
+		t.Fatal("zed not applied")
 	}
 	if s, ok := call("config_set", `{"key":"telegram.token","value":"123:abc"}`); ok {
 		t.Fatalf("a bot token written %s", s)
