@@ -67,9 +67,11 @@ func TestDeskAgent(t *testing.T) {
 			}
 		}
 	}
-	if h.u.view != "sess:"+id || n != 1 {
+	if h.u.view != "" || !h.u.float.open || n != 1 { // the key opens its floating card
 		t.Fatalf("the key: view %q, %d Desk cards", h.u.view, n)
 	}
+	h.u.floatClose()
+	h.u.openDesk()
 
 	h.u.send(id, "turn on worktrees for Acme")
 	o := fakes[0].opts

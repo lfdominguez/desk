@@ -158,14 +158,38 @@ func init() {
 		scene{"sess-image", sessImage},
 		scene{"sess-adhoc", sessAdhoc},
 		scene{"sess-desk", sessDesk},
+		scene{"sess-desk-float", sessDeskFloat},
 	)
 }
 
-// sessDesk is the Desk agent (Ctrl+Shift+A): its row first in Agent
-// Sessions, a card it moved, and a settings change it asks for, its diff in
-// the permission box.
-func sessDesk(s *shooter) {
+// sessDeskFloat is the Desk agent's floating card over the board
+// (Ctrl+Shift+A): a question, the card it moved, its answer.
+func sessDeskFloat(s *shooter) {
 	s.key("A", key.ModShortcut|key.ModShift)
+	s.settle()
+	id := s.u.deskID()
+	if id == "" || !s.u.float.open {
+		s.t.Fatal("no floating card")
+	}
+	key := s.u.b.Card(sessID(s, sessBilling)).Key()
+	s.u.say(id, "you", "What's waiting on me today?")
+	s.u.say(id, "tool", "cards status=waiting")
+	s.u.say(id, "claude", "Two cards wait on you:\n\n- `"+key+"` is in **Review**: the billing export is ready.\n- Globex's alert card asks to restart the queue worker.")
+	s.u.float.p.chatIn.SetText("Move " + key + " to Done")
+	s.settle()
+	btn := s.at("floatBtn")
+	card := s.u.float.size
+	r := image.Rect(btn.Max.X-card.X, btn.Min.Y-scaled(image.Pt(0, 10)).Y-card.Y, btn.Max.X, btn.Max.Y)
+	s.move(sessPt(10, 10))
+	s.settle()
+	s.shot("sess-desk-float", cut{"card", around(r, 16), false})
+}
+
+// sessDesk is the Desk agent (its Agent Sessions row): its row first in
+// Agent Sessions, a card it moved, and a settings change it asks for, its
+// diff in the permission box.
+func sessDesk(s *shooter) {
+	s.u.openDesk()
 	s.settle()
 	id := strings.TrimPrefix(s.u.view, "sess:")
 	c := s.u.b.Card(id)

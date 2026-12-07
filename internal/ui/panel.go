@@ -359,6 +359,9 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
 		})
 	}
+	if u.pane == &u.float.p { // the Desk agent's floating card: a compact header of its own
+		header = func(gtx layout.Context) layout.Dimensions { return u.floatHead(gtx, c, &act) }
+	}
 	msgs, ask := u.chat(id), u.asks[id]
 	body := func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min = gtx.Constraints.Max
@@ -419,22 +422,35 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 		kids = append(kids, layout.Rigid(kit.VGap(1)), layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.taskBar(gtx, id, full, &act) }))
 	}
 	kids = append(kids, layout.Rigid(kit.VGap(1)), layout.Flexed(1, body))
+	foot := 0 // what lies under the conversation, for the floating button (floatLift)
+	if canvas {
+		foot = gtx.Dp(cvControlsH) // the canvas's Fit and Handoffs at its foot
+	}
+	under := func(w layout.Widget) {
+		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			d := w(gtx)
+			foot += d.Size.Y
+			return d
+		}))
+	}
 	if full {
-		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.usageStrip(gtx, c) }))
+		under(func(gtx layout.Context) layout.Dimensions { return u.usageStrip(gtx, c) })
 	}
 	if why := u.snoozeAsk[id]; why != "" && !archived {
-		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.snoozeBar(gtx, c, why) }))
+		under(func(gtx layout.Context) layout.Dimensions { return u.snoozeBar(gtx, c, why) })
 	}
 	if nx := u.nextUp[id]; nx != "" && ask == nil && !archived && u.shellStop[id] == nil {
-		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.nextBar(gtx, id, nx, &act) }))
+		under(func(gtx layout.Context) layout.Dimensions { return u.nextBar(gtx, id, nx, &act) })
 	}
 	if ask != nil && !archived { // docked: it can't scroll out of view, over the canvas too
-		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.askBox(gtx, id, ask, &act) }))
+		under(func(gtx layout.Context) layout.Dimensions { return u.askBox(gtx, id, ask, &act) })
 	}
 	if !archived {
-		kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.composer(gtx, c) }))
+		under(func(gtx layout.Context) layout.Dimensions { return u.composer(gtx, c) })
 	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
+	d := layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
+	u.foot = foot
+	return d
 }
 
 func (u *ui) composer(gtx layout.Context, c *kanban.Card) layout.Dimensions {

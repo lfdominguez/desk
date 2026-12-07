@@ -449,18 +449,19 @@ func Folders(root string) []Folder {
 // settings is settings.toml: the search folders and the languages.
 type settings struct {
 	Folder   []Folder          `toml:"folder"`
-	CardLang string            `toml:"card_lang,omitempty"` // what cards (and Improve, and tickets) are written in
-	ChatLang string            `toml:"chat_lang,omitempty"` // what Claude speaks with the user in
-	Zoom     int               `toml:"zoom,omitempty"`      // the terminals' and session panel's text, in percent (zoom.go)
-	Editor   Editor            `toml:"editor,omitempty"`    // the workspace's panes and editor (editor.go)
-	Keys     map[string]string `toml:"keys,omitempty"`      // shortcuts the user rebound, by internal/keys ID
-	Me       string            `toml:"me,omitempty"`        // who the user is, told to every Claude desk starts (AboutMe)
-	Soul     string            `toml:"soul,omitempty"`      // who desk's agent is, in place of the shipped one (Soul)
-	UserMCP  bool              `toml:"user_mcp,omitempty"`  // cards load the user's own MCP servers too (UserMCP)
-	IDE      IDE               `toml:"ide,omitempty"`       // the editors desk works with (ide.go)
-	Sentry   Sentry            `toml:"sentry,omitempty"`    // where desk reports its own crashes (internal/telemetry)
-	Phone    Phone             `toml:"phone,omitempty"`     // an older settings.toml's bot, moved to Telegram's by migrateTelegram
-	Telegram Telegram          `toml:"telegram,omitempty"`  // Desk Control (telegram.go)
+	CardLang string            `toml:"card_lang,omitempty"`  // what cards (and Improve, and tickets) are written in
+	ChatLang string            `toml:"chat_lang,omitempty"`  // what Claude speaks with the user in
+	Zoom     int               `toml:"zoom,omitempty"`       // the terminals' and session panel's text, in percent (zoom.go)
+	Editor   Editor            `toml:"editor,omitempty"`     // the workspace's panes and editor (editor.go)
+	Float    Float             `toml:"desk_float,omitempty"` // the Desk agent's floating card (editor.go)
+	Keys     map[string]string `toml:"keys,omitempty"`       // shortcuts the user rebound, by internal/keys ID
+	Me       string            `toml:"me,omitempty"`         // who the user is, told to every Claude desk starts (AboutMe)
+	Soul     string            `toml:"soul,omitempty"`       // who desk's agent is, in place of the shipped one (Soul)
+	UserMCP  bool              `toml:"user_mcp,omitempty"`   // cards load the user's own MCP servers too (UserMCP)
+	IDE      IDE               `toml:"ide,omitempty"`        // the editors desk works with (ide.go)
+	Sentry   Sentry            `toml:"sentry,omitempty"`     // where desk reports its own crashes (internal/telemetry)
+	Phone    Phone             `toml:"phone,omitempty"`      // an older settings.toml's bot, moved to Telegram's by migrateTelegram
+	Telegram Telegram          `toml:"telegram,omitempty"`   // Desk Control (telegram.go)
 }
 
 // Phone is settings.toml's [phone]: the Telegram bot desk talks to the

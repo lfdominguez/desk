@@ -8,8 +8,12 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Added
 
-- **Desk agent.** desk's own Claude, for desk itself: press Ctrl+Shift+A, click **Desk** at the top
-  of Agent Sessions, or pick it in the palette, and ask in plain words. It works the board across
+- **Desk agent.** desk's own Claude, for desk itself: press Ctrl+Shift+A or the round button at the
+  bottom right of the window and it floats over the view you're in, like a support chat (its own
+  message box, its permission box, Stop, Start fresh, full window; Esc puts it away; drag its corner
+  to resize; a dot on the button while it works, asks or has an unseen answer; kept open across
+  restarts), or click **Desk** at the top of Agent Sessions or pick it in the palette for the full
+  window, and ask in plain words. It works the board across
   every organization (makes, moves, edits, archives, starts, stops and messages cards, each move and
   edit undone by the toast), reads the digest, tickets, alerts, CI and plan usage, and reads and
   changes desk's `settings.toml` and each organization's `desk.toml`, a change shown as a diff
