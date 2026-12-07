@@ -377,7 +377,8 @@ Keyboard shortcuts, Diagnostics) edit them.
 | `me` | string | none | **Who am I?**: who you are, in your own words, told to every Claude desk starts. See [Who am I](/orgs/settings/#who-am-i). |
 | `soul` | string | desk's own (pihelm) | **SOUL**: who desk's agent is, told to every Claude desk starts. An organization's `.desk/SOUL.md` replaces it there. See [SOUL](/orgs/settings/#soul). |
 | `user_mcp` | bool | `false` | **Cards use my MCP servers**: card sessions load your own MCP servers too, not only desk's. See [Cards use my MCP servers](/orgs/settings/#cards-use-my-mcp-servers). |
-| `[ide] zed` | bool | `false` | **Settings → IDE → Zed**: `desk acp` answers Zed's agent panel, and a session's header gets **Open in Zed**. See [Editors](/sessions/editors/). |
+| `[ide] zed` | bool | `false` | **Settings → IDE → Zed and other ACP editors**: `desk acp` answers Zed's agent panel or any Agent Client Protocol client, and a session's header gets **Open in Zed**. See [Editors](/sessions/editors/). |
+| `[desk_float]` | table | none | The Desk agent's floating card: `open`, `width`, `height`. desk writes it as you open, close or resize the card. See [The floating card](/sessions/desk-agent/#the-floating-card). |
 | `card_lang` | string | `English` | The language cards, tickets and Improve with Claude write in. |
 | `chat_lang` | string | `English` | The language Claude speaks with you in. |
 | `zoom` | int | `100` | The text size of the terminals and the session panel, in percent, from 50 to 300. <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> and <kbd>Ctrl</kbd>+<kbd>0</kbd> change it. |

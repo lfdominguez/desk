@@ -201,7 +201,7 @@ accounts to use. Those marked *asks* wait for your approval in the permission bo
 |---|---|---|
 | `cards` | `query`, `column`, `org` (all optional) | the cards of every organization, or one's |
 | `card_read` | `key` | one card in full |
-| `card_create` | `org`, `title`, `notes`, and where; `start` | a new card, when you ask for one; it waits in To do unless `start` |
+| `card_create` | `org`, `title`, `notes` (optional), `start` | a new card, when you ask for one; it waits in To do unless `start` |
 | `card_message` | `key`, `text` | a message to a card's Claude as your own, when you ask to tell a card something |
 | `card_move` | `key`, `column` | the card moved to that column, as dragging it does |
 | `card_edit` | `key`, and any of `title`, `notes`, `labels`, `priority` (`none`, `low`, `medium`, `high`), `due` (`YYYY-MM-DD`), `org`, `folder` | only the fields given changed, each checked first |
