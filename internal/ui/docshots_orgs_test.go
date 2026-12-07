@@ -69,7 +69,7 @@ func init() {
 	scenes = append(scenes,
 		scene{"orgs-sidebar", func(s *shooter) {
 			orgsFetch(s)
-			r := around(union(s.at("sideorg:Acme"), s.at("sideOrgCfg"), s.at("sidetk:Initech")), 6)
+			r := around(union(s.at("sideorg:Acme"), s.at("sideOrgReload"), s.at("sidetk:Initech")), 6)
 			orgsAway(s)
 			s.shot("orgs-sidebar", cut{"orgs", r, true})
 		}},
@@ -91,7 +91,7 @@ func init() {
 			writeAt(filepath.Join(home, "Work", "Acme", "billing", ".desk", "desk.toml"), []byte("org = \"Billing\"\n"), 0o644)
 			os.MkdirAll(filepath.Join(home, "Work", "scratch"), 0o755)
 			s.u.cl.profiles = map[string]clProfile{"": {}} // the check at start found it signed in
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			s.click("cfgOrg" + cfgFolders)
 			s.shot("orgs-settings-general",
 				cut{"nav", dp(202, 40, 450, 322), true},
@@ -99,6 +99,16 @@ func init() {
 				cut{"langs", dp(466, 244, 1388, 338), false}, // under the 144dp Who am I?
 				cut{"zoom", dp(466, 342, 1388, 412), false},
 			)
+			was := acpCommand
+			acpCommand = func() string { return "/home/me/.local/bin/desk" } // not the test binary's path
+			defer func() { acpCommand = was }()
+			s.click("cfgSub" + cfgFolders + "/ide")
+			ide := around(union(s.at("cfgZed"), s.at("cfgACPCopy")), 10)
+			ide.Min.X, ide.Max.X = dp(466, 0, 1388, 0).Min.X, dp(466, 0, 1388, 0).Max.X
+			ide.Min.Y -= int(16 * shotScale)  // the switch's label above its knob
+			ide.Max.Y += int(110 * shotScale) // the note under the snippet
+			orgsAway(s)
+			s.shot("orgs-settings-ide", cut{"page", ide, false})
 			s.click("cfgSub" + cfgFolders + "/folders")
 			id := orgsEntryID(s, 0)
 			s.shot("orgs-settings-folders", cut{"folder", dp(466, 96, 1388, 210), false})
@@ -106,7 +116,7 @@ func init() {
 			s.shot("orgs-settings-only", cut{"preview", dp(466, 96, 1388, 410), false})
 		}},
 		scene{"orgs-settings-telegram", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			s.click("cfgSub" + cfgFolders + "/telegram")
 			e, a := s.u.cfg.phone, s.u.cfg.tgacct
 			e.src["."] = srcEnv
@@ -134,13 +144,13 @@ func init() {
 			s.shot("orgs-settings-diag", cut{"page", dp(466, 48, 1388, 260), false})
 		}},
 		scene{"orgs-settings-search", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			s.u.cfg.set.q.SetText("worktree")
 			orgsAway(s)
 			s.shot("orgs-settings-search", cut{"nav", dp(202, 40, 450, 200), true})
 		}},
 		scene{"orgs-settings-git", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			orgsOpen(s, "Acme")
 			s.click("cfgSubAcme/git")
 			s.click("cfgWorktrees")
@@ -153,7 +163,7 @@ func init() {
 			s.shot("orgs-settings-company", cut{"budgets", dp(466, 48, 1388, 230), false})
 		}},
 		scene{"orgs-settings-triggers", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			orgsOpen(s, "Acme")
 			s.click("cfgSubAcme/triggers")
 			for _, t := range []map[string]any{
@@ -175,7 +185,7 @@ func init() {
 			s.shot("orgs-settings-triggers", cut{"page", dp(466, 48, 1388, 860), false})
 		}},
 		scene{"orgs-settings-keys", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			s.click("cfgOrg" + cfgKeys)
 			s.shot("orgs-settings-keys", cut{"", dp(202, 40, 450, 322), true})
 			s.click("keyChangeboard.new")
@@ -187,19 +197,20 @@ func init() {
 			s.shot("orgs-settings-keys-clash", cut{"row", image.Rect(page.Min.X, r.Min.Y-int(14*shotScale), page.Max.X, r.Max.Y+int(34*shotScale)), true})
 		}},
 		scene{"orgs-settings-org", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			orgsOpen(s, "Acme")
 			add := around(union(s.at("cfgAddvault"), s.at("cfgAddprovider")), 8)
 			orgsAway(s)
 			s.shot("orgs-settings-org", cut{"add", add, true}, cut{"bar", dp(450, 868, 1400, 916), false})
 			id := orgsEntryID(s, 1) // the Jira account
 			s.click(id + "hd")
-			orgsAway(s)
-			s.shot("orgs-settings-account",
-				cut{"token", dp(478, 386, 1376, 488), true})
+			tok := dp(478, 386, 1376, 0) // down to Create token under it
+			tok.Max.Y = s.at(id+"tokpage").Max.Y + int(4*shotScale)
+			orgsAway(s) // after at, which hovers what it finds
+			s.shot("orgs-settings-account", cut{"token", tok, true})
 		}},
 		scene{"orgs-vault", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			s.click("cfgOrgGlobex")
 			s.click("cfgAddvault")
 			v := s.u.cfg.entries[len(s.u.cfg.entries)-1]
@@ -324,7 +335,7 @@ func init() {
 			s.shot("orgs-cardtools", cut{"calls", dp(240, 596, 1596, 780), true})
 		}},
 		scene{"orgs-models", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			orgsOpen(s, "Acme")
 			s.click("cfgAddprovider")
 			p := s.u.cfg.entries[len(s.u.cfg.entries)-1]
@@ -344,7 +355,7 @@ func init() {
 			s.shot("orgs-models", cut{"page", dp(466, 48, 1388, 836), false})
 		}},
 		scene{"orgs-workflow", func(s *shooter) {
-			s.click("sideOrgCfg")
+			s.click("tbSettings")
 			orgsOpen(s, "Acme")
 			s.click("cfgSubAcme/workflow")
 			w := s.u.cfg.wf

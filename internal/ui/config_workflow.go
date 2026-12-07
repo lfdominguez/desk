@@ -168,8 +168,8 @@ func (u *ui) learnWorkflow(d *cfgDialog) {
 	}()
 }
 
-// stopLearning stops every page's Learn as the settings close or start
-// over: the fields it would fill are gone.
+// stopLearning stops every page's Learn and sign-in as the settings close
+// or start over: the fields they would fill are gone.
 func (u *ui) stopLearning() {
 	if u.cfg == nil {
 		return
@@ -178,6 +178,7 @@ func (u *ui) stopLearning() {
 		if d.wfStop != nil {
 			d.wfStop()
 		}
+		d.oauth.stop()
 	}
 }
 

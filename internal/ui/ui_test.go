@@ -330,13 +330,13 @@ func TestUnlockDialog(t *testing.T) {
 	}
 }
 
-// TestConfigDialog: the sidebar's Settings opens an organization's
+// TestConfigDialog: the toolbar's Settings opens an organization's
 // accounts; a vault and a GitHub account whose token is in it save as a
 // desk.toml that loads; a token from a vault that isn't there is refused.
 func TestConfigDialog(t *testing.T) {
 	h := newHarness(t)
 	h.size = image.Pt(1200, 700)
-	h.clickButton("sideOrgCfg")
+	h.clickButton("tbSettings")
 	d := h.u.cfg
 	if d == nil || d.org != "Acme" {
 		t.Fatalf("Settings opened %+v", d)

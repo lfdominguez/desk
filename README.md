@@ -399,7 +399,8 @@ runs under.
   selected or the change you're viewing goes with your message, it suggests changes as diffs, and
   the card's Claude can ask it things (`ask_workspace`). A diff's **`</>`** opens the file on that
   change, marked in the gutter.
-- **Your editor (Zed)**: turn it on in Settings → IDE (off by default); then `desk acp` makes the
+- **Your editor (Zed, or any ACP client)**: turn it on in Settings → IDE (off by default; the page
+  shows the command and a snippet for any Agent Client Protocol editor); then `desk acp` makes the
   running desk an Agent Client Protocol agent, and desk adds itself to Zed's `settings.json`
   (`agent_servers.desk`, comments kept, written only when it differs, checked at each start):
   Zed's agent panel lists the cards of the project you have
@@ -440,8 +441,9 @@ excalidraw.com.
 Add links in the card's sheet (E): GitHub PRs and issues, Bitbucket PRs, GitLab MRs, Jira and Linear issues,
 or bare keys (`ABC-12`: a Linear account listing that team, else Jira, else the only Linear
 account). Their state refreshes every 3 minutes through the organization's own accounts in
-`<Org>/.desk/desk.toml`: any number of each kind. Edit them in **Settings** or by hand (the dialog keeps
-keys it doesn't show, but not the file's comments). The settings list desk's own pages (General,
+`<Org>/.desk/desk.toml`: any number of each kind. Edit them in **Settings** (the toolbar's gear) or by hand (the dialog keeps
+keys it doesn't show, but not the file's comments; each token has **Create token**, and GitHub and
+GitLab **Sign in** once the build has their OAuth apps). Each part's **?** opens its docs. The settings list desk's own pages (General, IDE,
 Search folders, Telegram, Keyboard shortcuts, Diagnostics), then each organization with a page per
 part: Accounts, Ticket workflow, Git & review, Triggers, Models, Company, Servers, About me; the
 search box on top finds a page by what's on it. **Reload** looks for organizations again and

@@ -1,6 +1,6 @@
 ---
 title: Your editor (Zed)
-description: desk's cards as agent threads in Zed, over the Agent Client Protocol, while desk keeps running them.
+description: desk's cards as agent threads in Zed or any ACP client, over the Agent Client Protocol, while desk keeps running them.
 ---
 
 desk isn't an IDE, and you don't have to leave yours. `desk acp` makes the running desk an agent
@@ -11,7 +11,7 @@ permission can be answered in either.
 
 ## Setting up Zed
 
-Turn it on first: **Settings → IDE → Zed** (desk's own settings, `[ide] zed` in
+Turn it on first: **Settings → IDE → Zed and other ACP editors** (desk's own settings, `[ide] zed` in
 `settings.toml`), then **Save**. It is off by default: off, desk answers every call of `desk acp`
 with *Zed is off in desk: turn it on in Settings → IDE*, and the session header has no **Open in
 Zed**. Turning it off later also stops a Zed already connected.
@@ -39,6 +39,40 @@ touched. A toast says when desk added itself, or why it couldn't (a `settings.js
 parse is left as it is). Nothing is written when Zed is neither installed nor configured.
 desk must be running: `desk acp` only connects Zed to it, and without a desk it exits
 with *desk is not running*.
+
+## Other ACP clients
+
+Zed is only the first: desk is an agent for any editor or tool that speaks the Agent Client
+Protocol (JetBrains IDEs, Neovim's and Emacs' ACP plugins, and others). Turn on the same switch,
+**Settings → IDE → Zed and other ACP editors**, then give the client this agent:
+
+- **Command:** desk itself, the path **Settings → IDE** shows (desk as your `PATH` finds it when
+  that is the desk running, else the running binary, an AppImage's own path).
+- **Arguments:** `acp`.
+- **Transport:** standard input and output (stdio), which is what ACP clients run agents over.
+  `desk acp` only carries the protocol to the desk running here, so desk must be running.
+
+**Settings → IDE** has it as a snippet with **Copy**, in Zed's `agent_servers` form, which other
+clients' settings follow closely (a `command` and its `args`):
+
+```json
+{
+  "agent_servers": {
+    "desk": {
+      "command": "/home/me/.local/bin/desk",
+      "args": ["acp"]
+    }
+  }
+}
+```
+
+In the client, open a project and pick desk as the agent. It gets everything [What Zed
+sees](#what-zed-sees) lists: your cards with a session in that folder as threads (`session/list`,
+opened with their conversation by `session/load`), a new thread as an [ad-hoc
+session](/sessions/adhoc/) in the organization holding the folder (`session/new`), your messages
+(`session/prompt`), Stop (`session/cancel`) and permissions (`session/request_permission`, the
+first answer, the client's or desk's, wins). Only **Open in Zed** and adding itself to the
+client's settings are Zed's alone.
 
 ## Opening a card in Zed
 

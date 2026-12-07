@@ -200,16 +200,33 @@ var (
 		p.LineTo(f32.Pt(s*.67, s*.85))
 		p.LineTo(f32.Pt(s*.72, s*.28))
 	}
-	IcoGear IconPath = func(p *clip.Path, s float32) { // a cog: settings
+	IcoGear IconPath = func(p *clip.Path, s float32) { // a cog with eight square teeth round a hole: settings
 		c := f32.Pt(s*.5, s*.5)
-		p.MoveTo(f32.Pt(s*.64, s*.5))
-		p.ArcTo(c, c, 2*math.Pi)
-		for k := range 8 {
-			a := float64(k) * math.Pi / 4
-			cs, sn := float32(math.Cos(a)), float32(math.Sin(a))
-			p.MoveTo(f32.Pt(s*(.5+.27*cs), s*(.5+.27*sn)))
-			p.LineTo(f32.Pt(s*(.5+.4*cs), s*(.5+.4*sn)))
+		at := func(r float32, a float64) f32.Point {
+			return f32.Pt(s*(.5+r*float32(math.Cos(a))), s*(.5+r*float32(math.Sin(a))))
 		}
+		const step, tooth, root = math.Pi / 4, .15, .2 // a tooth's half width at its tip and at its root, in radians
+		p.MoveTo(at(.31, -root))
+		for k := range 8 {
+			a := float64(k) * step
+			p.LineTo(at(.44, a-tooth))
+			p.LineTo(at(.44, a+tooth))
+			p.LineTo(at(.31, a+root))
+			p.ArcTo(c, c, float32(step-2*root)) // the root circle to the next tooth
+		}
+		p.Close()
+		p.MoveTo(f32.Pt(s*.63, s*.5))
+		p.ArcTo(c, c, 2*math.Pi)
+	}
+	IcoHelp IconPath = func(p *clip.Path, s float32) { // a question mark in a circle: the docs
+		c := f32.Pt(s*.5, s*.5)
+		p.MoveTo(f32.Pt(s*.9, s*.5))
+		p.ArcTo(c, c, 2*math.Pi)
+		p.MoveTo(f32.Pt(s*.38, s*.4))
+		p.CubeTo(f32.Pt(s*.38, s*.24), f32.Pt(s*.62, s*.24), f32.Pt(s*.62, s*.4))
+		p.CubeTo(f32.Pt(s*.62, s*.5), f32.Pt(s*.5, s*.5), f32.Pt(s*.5, s*.6))
+		p.MoveTo(f32.Pt(s*.5, s*.7))
+		p.LineTo(f32.Pt(s*.5, s*.74))
 	}
 	IcoReload IconPath = func(p *clip.Path, s float32) { // a circling arrow: read it again
 		c := f32.Pt(s*.5, s*.5)

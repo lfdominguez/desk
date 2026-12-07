@@ -746,6 +746,7 @@ func (u *ui) toolbar(gtx layout.Context) layout.Dimensions {
 						u.showToast("Nothing in Done to archive", false)
 					}
 				}),
+				ib("tbSettings", kit.IcoGear, false, "Settings", func() { u.openConfig(u.configOrg()) }),
 				layout.Rigid(kit.HGap(6)),
 				layout.Rigid(u.searchBox),
 				layout.Rigid(kit.HGap(8)),

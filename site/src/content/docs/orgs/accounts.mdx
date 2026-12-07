@@ -51,7 +51,7 @@ token_env = "GITHUB_GLOBEX_TOKEN"
 | Field | Key | |
 |---|---|---|
 | Name | `name` | optional |
-| URL | `url` | `https://you.atlassian.net` |
+| URL | `url` | `https://<site>.atlassian.net` |
 | Email | `email` | the account the API token belongs to |
 | Projects | `projects` | keys like `ABC`: bare keys like `ABC-12` link here, and cards create their tickets in the first |
 | API token | see [Tokens](#tokens) | |
@@ -100,7 +100,7 @@ token_env = "LINEAR_API_KEY"
 |---|---|---|
 | Name | `name` | optional |
 | Workspace | `workspace` | empty: all |
-| User | `user` | with an app password; empty: the token is a bearer token |
+| User | `user` | your Atlassian email with an API token (or a username with an app password); empty: the token is a bearer token |
 | Token | see [Tokens](#tokens) | |
 
 ```toml
@@ -160,7 +160,7 @@ account's card:
 
 <figure class="cut">
 
-![The API token's sources: None, Vault item, Environment variable (picked), Command and In desk.toml, with DESK_DEMO_TOKEN in the field](../../../assets/shots/orgs-settings-account-token.png)
+![The API token's sources: None, Vault item, Environment variable (picked), Command and In desk.toml, with DESK_DEMO_TOKEN in the field, and Create token under it](../../../assets/shots/orgs-settings-account-token.png)
 
 <figcaption>Where the token comes from, and its field.</figcaption>
 </figure>
@@ -187,6 +187,34 @@ item = "GitHub token"
 Settings writes `desk.toml` readable by you only (0600), since it may hold a token. Prefer a vault,
 a variable or a command over a token in the file.
 :::
+
+### Making a token
+
+Under the token, **Create token ↗** opens the service's page for a new one (its address shows on
+hover):
+
+| Kind | Page | Scopes |
+|---|---|---|
+| GitHub | `https://<host>/settings/tokens/new` (github.com when the host is empty) | `repo`, `read:org` picked, named *desk* (a classic token) |
+| GitLab | `<url>/-/user_settings/personal_access_tokens` (gitlab.com when the URL is empty) | `api`, `read_user` picked, named *desk* |
+| Jira, Bitbucket | your Atlassian account's API tokens | pick them there (Bitbucket: read access to repositories, pull requests and pipelines) |
+| Linear | **Settings → Security & access** | a personal API key |
+
+Paste the token into the source you picked, or put it in your vault, variable or command.
+
+## Signing in with GitHub or GitLab
+
+A GitHub or GitLab account's card also has **Sign in with GitHub** (**GitLab**): desk asks for a
+one-time code (OAuth's device flow: no password or secret goes through desk), shows it big with
+**Copy** and **Open GitHub**, and waits while you enter it on the page that opens and approve. The
+token then fills the card's token, as **In desk.toml**; **Save** keeps it. **Cancel** stops
+waiting; a code that expires or a sign-in you deny says so on the card. The token has the same
+scopes as **Create token** picks.
+
+Sign-in needs desk's OAuth apps, whose client ids a build carries: a build without them shows the
+button dimmed, *OAuth isn't set up in this build: create a token instead*. It works with
+github.com and gitlab.com only; an Enterprise host or your own GitLab server needs a token.
+Jira and Linear have no sign-in: Jira's OAuth needs the app's secret, and a token is as quick.
 
 ## Which account a link uses
 

@@ -33,6 +33,26 @@ day). A release's section here is its notes on GitHub. The format follows
   (as a Claude subscription, Anthropic Console or SSO account), and without Claude Code it shows
   the install command to copy. **Later** leaves a **Claude login** chip in the toolbar, and
   **Settings → General** shows every account's state with **Log in**.
+- **Help in Settings.** Every part's title, Telegram's sections, each account's card and its
+  token have a **?** that opens the page of the docs explaining them, in your browser.
+- **Any ACP editor.** Settings → IDE explains how to use desk from any Agent Client Protocol
+  client, not only Zed: the command to give it (`desk acp`, with the path desk would use), a
+  snippet to copy, and what the editor can do; the [Editors](https://desk.domivega.com/sessions/editors/#other-acp-clients)
+  page has a section for other clients.
+- **Account tokens, quicker.** Each GitHub, GitLab, Jira, Linear and Bitbucket account's token has
+  **Create token**, which opens the service's page for one, with the scopes desk needs already
+  picked on GitHub and GitLab; the fields' hints say the defaults desk uses when they're empty
+  (github.com, gitlab.com).
+- **Sign in with GitHub or GitLab** on their account cards: the code to enter, Copy and Open, and
+  the token filled in once you have (OAuth's device flow, no secret). It works once the build
+  carries desk's OAuth apps' client ids; until then the button says to create a token instead.
+
+### Changed
+
+- **Settings moved to the toolbar.** The gear (now a cog) is at the top right beside the archive
+  box, since the settings are desk's as well as the organizations'; the sidebar's Organizations
+  header keeps Reload. The IDE switch reads **Zed and other ACP editors**: it always let every
+  ACP client in or not.
 
 ### Fixed
 

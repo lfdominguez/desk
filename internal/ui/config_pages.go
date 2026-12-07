@@ -2,16 +2,20 @@ package ui
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
+	"io"
 	"math"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
+	"gioui.org/io/clipboard"
 	"gioui.org/layout"
 	"gioui.org/unit"
 	"gioui.org/widget"
@@ -638,18 +642,18 @@ func (u *ui) cfgTelegram(gtx layout.Context) layout.Dimensions {
 	}
 	return d.list.Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(k.Lbl("Bot", 15, kit.CText, kit.Sans)), layout.Rigid(kit.VGap(8)),
+			layout.Rigid(u.helped("telegram.bot", k.Lbl("Bot", 15, kit.CText, kit.Sans))), layout.Rigid(kit.VGap(8)),
 			layout.Rigid(head), layout.Rigid(kit.VGap(12)),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.cfgFields(gtx, "cfgPhone", e) }),
 			note("Make the bot with @BotFather in Telegram. Permission requests come with Allow and Deny, questions with their options, and a reply to a card's message goes to its Claude. A new token counts once desk starts again."),
 			layout.Rigid(kit.VGap(24)),
-			layout.Rigid(k.Lbl("Your account, for setup", 15, kit.CText, kit.Sans)), layout.Rigid(kit.VGap(8)),
+			layout.Rigid(u.helped("telegram.account", k.Lbl("Your account, for setup", 15, kit.CText, kit.Sans))), layout.Rigid(kit.VGap(8)),
 			layout.Rigid(u.tgAccountRow),
 			layout.Rigid(kit.VGap(12)),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return u.cfgFields(gtx, "cfgTgAcct", d.tgacct) }),
 			note("A bot can't make groups or folders, your account can: desk logs in as you only to make the Desk Control folder and each organization's group, with the bot as their admin. The code and password go to Telegram from this window and nowhere else; the session stays in desk's state folder, readable by you alone. Without logging in, make a forum group yourself, add the bot as an admin, and send /link Acme in it."),
 			layout.Rigid(kit.VGap(24)),
-			layout.Rigid(k.Lbl("Organizations", 15, kit.CText, kit.Sans)), layout.Rigid(kit.VGap(8)),
+			layout.Rigid(u.helped("telegram.orgs", k.Lbl("Organizations", 15, kit.CText, kit.Sans))), layout.Rigid(kit.VGap(8)),
 			layout.Rigid(u.tgOrgRows),
 			note("Notify: the cards that need you. Summary: also Claude's replies. Full: the whole session, its tools and diffs. Telegram chats aren't end-to-end encrypted, so what goes there is on Telegram's servers."),
 			layout.Rigid(kit.VGap(12)),
@@ -661,11 +665,57 @@ func (u *ui) cfgTelegram(gtx layout.Context) layout.Dimensions {
 // cfgDiag is the Diagnostics part: where desk reports its crashes.
 // cfgIDE is the IDE part: the editors desk works with, each off until turned on.
 func (u *ui) cfgIDE(gtx layout.Context) layout.Dimensions {
-	d := u.cfg
+	k, d := u.k, u.cfg
+	note := func(s string) layout.FlexChild {
+		return layout.Rigid(func(gtx layout.Context) layout.Dimensions { return k.Label(gtx, s, 12, kit.CText3, kit.Sans, 0) })
+	}
+	snippet := acpSnippet(acpCommand())
 	return d.list.Layout(gtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
-		return u.cfgToggle(gtx, "cfgZed", d.langs, "zed", "Zed",
-			"Zed's agent panel works your cards through desk (`desk acp`, see the docs' Editors page), and a session's header gets Open in Zed. Off, desk refuses Zed.")
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return u.cfgToggle(gtx, "cfgZed", d.langs, "zed", "Zed and other ACP editors",
+					"Zed's agent panel, or any editor that speaks ACP, works your cards through desk, and a session's header gets Open in Zed. Saved on, desk adds itself to Zed's agents. Off, desk refuses every editor.")
+			}),
+			layout.Rigid(kit.VGap(24)),
+			layout.Rigid(u.helped("ide.acp", k.Lbl("Any Agent Client Protocol client", 15, kit.CText, kit.Sans))), layout.Rigid(kit.VGap(8)),
+			note("desk is an Agent Client Protocol (ACP) agent: an editor that speaks it (Zed, JetBrains' AI Assistant, Neovim's or Emacs' ACP plugins…) runs `desk acp`, which talks over its standard input and output to the desk running here. Add it to the editor's agents with this command:"),
+			layout.Rigid(kit.VGap(10)),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return kit.Boxed(kit.CPane, kit.CLine, kit.RCard, layout.Inset{Top: 10, Bottom: 10, Left: 12, Right: 12}, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints.Min.X = gtx.Constraints.Max.X
+					return layout.Flex{}.Layout(gtx,
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+						return u.selText(gtx, "cfgACP", snippet, 12, kit.CText2, kit.Mono, 0)
+					}),
+						layout.Rigid(kit.HGap(10)),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							dim, ok := k.KBtn(gtx, "cfgACPCopy", kit.Secondary, "Copy", "")
+							if ok {
+								gtx.Execute(clipboard.WriteCmd{Type: "application/text", Data: io.NopCloser(strings.NewReader(snippet))})
+								u.showToast("ACP agent settings copied", false)
+							}
+							return dim
+						}))
+				})(gtx)
+			}),
+			layout.Rigid(kit.VGap(10)),
+			note("That is Zed's agent_servers form; other editors ask for the same command and its argument acp. Open a project, then desk in the editor's agent panel: its threads are your cards with a session in that folder (open one to read its conversation), a new thread is an ad-hoc session in the organization holding the folder, your messages go to the card's Claude, Stop cancels its turn, and permissions are answered in the editor or in desk, the first answer wins. desk must be running, with the switch above on."),
+		)
 	})
+}
+
+// acpCommand is the desk an editor runs for `desk acp`, as zedconf.go
+// writes it for Zed: read once, it doesn't move while desk runs.
+var acpCommand = sync.OnceValue(func() string {
+	c, _ := zedCmd() // "" when desk can't find itself: then desk on PATH
+	return cmp.Or(c, "desk")
+})
+
+// acpSnippet is an editor's agent entry for desk, in Zed's agent_servers
+// form: written out, so command comes before args as people write it.
+func acpSnippet(cmd string) string {
+	q, _ := json.Marshal(cmd)
+	return fmt.Sprintf("{\n  \"agent_servers\": {\n    \"desk\": {\n      \"command\": %s,\n      \"args\": [\"acp\"]\n    }\n  }\n}", q)
 }
 
 func (u *ui) cfgDiag(gtx layout.Context) layout.Dimensions {
