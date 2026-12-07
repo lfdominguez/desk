@@ -74,6 +74,7 @@ func Demo() (string, error) {
 			kanban.AppendChat(kanban.ChatPath(path, c.ID), m)
 		}
 	}
+	demoTime(b, path, now)
 	if err := b.Save(path); err != nil {
 		return "", err
 	}

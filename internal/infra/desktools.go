@@ -31,6 +31,15 @@ var deskTools = []map[string]any{
 		"annotations": map[string]any{"readOnlyHint": true},
 	},
 	{
+		"name": "time_report",
+		"description": "Where the time went, as desk's Time view shows it: the user's active time in desk and the Claudes' turn time, " +
+			"by organization, card and label; cards finished, median cycle and lead time, and time per column.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"range": map[string]any{"type": "string", "enum": []string{"today", "week", "7days", "month"}, "description": "week: since Monday; default today."},
+			"org":   map[string]any{"type": "string", "description": "One organization; none: all."}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
 		"name": "card_create",
 		"description": "Make a card in an organization, when the user asks for one. It waits in To do unless start, " +
 			"which starts its Claude on it at once. Returns its key.",

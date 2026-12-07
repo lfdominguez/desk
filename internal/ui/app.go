@@ -181,7 +181,17 @@ type ui struct {
 	logging    map[string]bool               // cards whose work time is being logged on their ticket
 	dgSpan     int                           // the Digest's span (digest.go)
 	dgList     layout.List
-	diffMode   map[string]int                // the view picked for a change (diffUnified…), by message; none Auto
+	tlog       []kanban.TimeEntry            // the time log, once read (timetrack.go)
+	tlRead     bool                          // tlog was read
+	tlGen      int                           // bumps on each entry logged
+	act        activeSpan                    // the user's span being measured
+	typed      bool                          // a key went to a card's terminal this frame
+	typedWas   string                        // last frame's typedSig
+	tmSpan     int                           // the Time view's range (timeview.go)
+	tmList     layout.List
+	tmCache    *timeReport                   // the Time view's report, for tmKey
+	tmKey      string
+	diffMode  map[string]int                // the view picked for a change (diffUnified…), by message; none Auto
 	diffGl     []text.Glyph                  // diffs' glyph buffer
 	pushing    map[string]bool               // cards whose tickets are being moved to match them
 	loading    map[string]int                // background fetches running, by org: its icon spins
@@ -267,7 +277,7 @@ func newUI(b *kanban.Board, path string) *ui {
 	u.loadSnoozed()
 	u.drList.Axis = layout.Vertical
 	u.floatLoad()
-	u.sideList.Axis, u.archList.Axis, u.tkList.Axis, u.alList.Axis, u.ciList.Axis, u.dgList.Axis = layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical
+	u.sideList.Axis, u.archList.Axis, u.tkList.Axis, u.alList.Axis, u.ciList.Axis, u.dgList.Axis, u.tmList.Axis = layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical, layout.Vertical
 	for c := range b.Columns { // a session that was on a turn when desk last closed is no longer
 		for i := range b.Columns[c].Cards {
 			if p := &b.Columns[c].Cards[i]; p.Status == kanban.StatusWorking {
@@ -518,7 +528,7 @@ func (u *ui) busy(org string) (done func()) {
 
 // sig is the UI state a frame draws from, cheaply. Add new state here.
 func (u *ui) sig() string {
-	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig(), u.floatSig())
+	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tmSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig(), u.floatSig())
 }
 
 // frame draws the window. Gio draws only when an event comes, and a click
@@ -586,6 +596,7 @@ func (u *ui) frame(gtx layout.Context) {
 	u.paletteDialog(gtx)
 	u.exitDialog(gtx)
 	u.toasts(gtx)
+	u.activity(gtx) // on top, passing the pointer through
 	if f := u.post; f != nil {
 		u.post = nil
 		f()
@@ -601,6 +612,8 @@ func (u *ui) mainView() layout.Widget {
 		main = u.companyView
 	} else if u.view == viewDigest {
 		main = u.digestView
+	} else if u.view == viewTime {
+		main = u.timeView
 	} else if strings.HasPrefix(u.view, "tk:") {
 		main = u.ticketsView
 	} else if strings.HasPrefix(u.view, "al:") {

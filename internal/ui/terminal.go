@@ -354,6 +354,10 @@ func (u *ui) termEvents(gtx layout.Context, tt *termTab, inner image.Rectangle, 
 		if !ok {
 			break
 		}
+		switch ev.(type) {
+		case key.Event, key.EditEvent:
+			u.typed = true // the user's active time (timetrack.go)
+		}
 		switch ev := ev.(type) {
 		case key.EditEvent:
 			tt.scroll = 0

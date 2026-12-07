@@ -85,6 +85,20 @@ type Card struct {
 	Archived  time.Time         `json:"archived,omitzero"`
 	From      string            `json:"from,omitempty"`    // archived: the column it left
 	Finished  time.Time         `json:"finished,omitzero"` // when it went to Done
+	Moves     []Move            `json:"moves,omitempty"`   // the columns it entered, oldest first: its phases (ui's timereport.go)
+}
+
+// Move is a card entering column Col at At.
+type Move struct {
+	Col string    `json:"col"`
+	At  time.Time `json:"at"`
+}
+
+// moved notes c entering col now, unless it is there already.
+func (c *Card) moved(col string, now time.Time) {
+	if n := len(c.Moves); n == 0 || c.Moves[n-1].Col != col {
+		c.Moves = append(c.Moves, Move{col, now})
+	}
 }
 
 // Pilot is how an autopilot card runs its cards: what reaches the user.
@@ -175,12 +189,31 @@ func (b *Board) migrate() {
 	}
 	for c := range b.Columns {
 		for i := range b.Columns[c].Cards {
-			if p := &b.Columns[c].Cards[i]; p.Num == 0 {
+			p := &b.Columns[c].Cards[i]
+			if p.Num == 0 {
 				b.Next++
 				p.Num = b.Next
 			}
+			if p.Moves == nil {
+				p.Moves = guessMoves(*p, b.Columns[c].Title)
+			}
 		}
 	}
+	for i := range b.Archive {
+		if p := &b.Archive[i]; p.Moves == nil {
+			p.Moves = guessMoves(*p, p.From)
+		}
+	}
+}
+
+// guessMoves is what a card from before desk kept Moves tells of them: in
+// col since it was made, or a finished one in Done since then (the columns
+// it went through on the way are lost).
+func guessMoves(c Card, col string) []Move {
+	if !c.Finished.IsZero() {
+		return []Move{{"Done", c.Finished}}
+	}
+	return []Move{{col, c.Created}}
 }
 
 // Column is the index of the column titled t (any case), or -1.
@@ -232,6 +265,8 @@ func (b *Board) Card(id string) *Card {
 func (b *Board) Add(col int, c Card) Card {
 	b.Next++
 	c.ID, c.Num, c.Created, c.Updated = newID(), b.Next, time.Now(), time.Now()
+	c.Moves = nil
+	c.moved(b.Columns[col].Title, c.Created)
 	b.Columns[col].Cards = append(b.Columns[col].Cards, c)
 	return c
 }
@@ -254,6 +289,7 @@ func (b *Board) MoveBefore(id string, col int, before string) {
 	case col != done:
 		card.Finished = time.Time{}
 	}
+	card.moved(b.Columns[col].Title, time.Now())
 	b.Columns[c].Cards = slices.Delete(b.Columns[c].Cards, i, i+1)
 	dst := &b.Columns[col].Cards
 	at := slices.IndexFunc(*dst, func(x Card) bool { return x.ID == before })
@@ -337,6 +373,7 @@ func (b *Board) Restore(id string) {
 	b.Archive = slices.Delete(b.Archive, i, i+1)
 	col := max(b.Column(card.From), 0)
 	card.Archived, card.From = time.Time{}, ""
+	card.moved(b.Columns[col].Title, time.Now())
 	b.Columns[col].Cards = append(b.Columns[col].Cards, card)
 }
 

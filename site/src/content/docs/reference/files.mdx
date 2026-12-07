@@ -23,6 +23,7 @@ To try something without touching your real board, point `XDG_DATA_HOME` and `DE
 | `telegram-widget.json` | The `/widget` message in the General chat, so it keeps following the board after a restart. 0600. |
 | `telegram.json` | [Desk Control](/sessions/desk-control/)'s topics: for each card, its group, topic, pinned header and how much of its conversation went there. 0600. |
 | `chats/ws-<card>.jsonl` | Its [workspace](/sessions/workspace/) Claude's conversation. |
+| `time.jsonl` | The [Time](/board/time/) view's log: each Claude turn and each stretch of your active time, with its card, organization, start and seconds, one per line. Only grows; delete it to start the counts afresh. 0600. |
 | `images/` | Images you pasted, and files sent to a card from Telegram: a card's notes reference them as `![image](path)`, a message as `[Image n]`. |
 | `unsaved.json` | [Workspace](/sessions/workspace/) tabs with changes you hadn't saved when desk quit, put back when the card's workspace opens. 0600. |
 | `snoozed.json` | Snoozed alerts and until when. |

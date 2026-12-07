@@ -8,6 +8,15 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Added
 
+- **Time.** The sidebar's Time, under All cards, shows where the time went for Today, This week,
+  the Last 7 days or This month: your active time in desk beside your Claudes' working time, cards
+  finished and the median cycle time, a bar per day, the time by organization, card (a click opens
+  its session) and label, and the phases of the cards finished (the median time in each column,
+  cycle and lead time); Copy puts it on the clipboard as Markdown. Your active time is counted as
+  WakaTime does: pointer and typing in the focused window are heartbeats, 2 minutes without one
+  end a stretch, on the card in view. Cards now remember the columns they went through. It all
+  stays in `time.jsonl` beside the board. The Desk agent reads it too (`time_report`).
+
 - **Desk agent.** desk's own Claude, for desk itself: press Ctrl+Shift+A or the round button at the
   bottom right of the window and it floats over the view you're in, like a support chat (its own
   message box, its permission box, Stop, Start fresh, full window; Esc puts it away; drag its corner

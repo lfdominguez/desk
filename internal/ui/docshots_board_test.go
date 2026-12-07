@@ -21,6 +21,15 @@ func init() {
 			orgsAway(s)
 			s.shot("board-digest", cut{"text", dp(490, 52, 1340, 660), false})
 		}},
+		scene{"board-time", func(s *shooter) {
+			s.click("side" + viewTime)
+			s.click("tmSpan2") // the last 7 days: demotime.go's week
+			r := around(union(s.at("tmSpan0"), s.at("tmCopy")), 12) // finding a button hovers it: before moving away
+			r.Max.Y = s.at("tmCard2").Max.Y                         // to the third card's row: whole rows
+			s.move(boardAway)
+			s.settle()
+			s.shot("board-time", cut{"view", r, false})
+		}},
 		scene{"board", func(s *shooter) {
 			s.shot("board") // the home page's: no rings
 			s.shot("board-overview",
