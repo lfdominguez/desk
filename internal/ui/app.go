@@ -127,6 +127,7 @@ type ui struct {
 	srvClickAt time.Time                     //
 	terms      map[string]*termTab           // cards' Claude Code TUIs, by card
 	login      *signIn                       // an account signing in again, in its dialog
+	cl         claudeLogin                   // the Claude login check and its dialog (claudelogin.go)
 	asks       map[string]*askState          // Claude's open questions and permission requests, by card
 	allowed    map[string]map[string]bool    // per card, the tools allowed until desk quits (the ask's S)
 	rsels      map[string]*richSel           // chat markdown blocks the mouse selects, by block
@@ -306,6 +307,9 @@ func Run(b *kanban.Board, path string) error {
 	u.loadKeys()
 	claude.Confine = u.walls
 	u.startInfra()
+	if !demo {
+		u.authCheck(true) // a profile that can't run Claude gets the dialog
+	}
 	if u.zedOn.Load() {
 		go u.zedSetup()
 	}
@@ -504,7 +508,7 @@ func (u *ui) busy(org string) (done func()) {
 
 // sig is the UI state a frame draws from, cheaply. Add new state here.
 func (u *ui) sig() string {
-	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp))
+	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig())
 }
 
 // frame draws the window. Gio draws only when an event comes, and a click
@@ -564,6 +568,7 @@ func (u *ui) frame(gtx layout.Context) {
 	u.sheet(gtx)
 	u.configDialog(gtx)
 	u.unlockDialog(gtx)
+	u.claudeLoginDialog(gtx)
 	u.pilotDialog(gtx)
 	u.serverPicker(gtx)
 	u.serverForm(gtx)
@@ -712,6 +717,7 @@ func (u *ui) toolbar(gtx layout.Context) layout.Dimensions {
 				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 					return layout.Dimensions{Size: image.Pt(gtx.Constraints.Min.X, 0)}
 				}),
+				layout.Rigid(u.claudeLoginChip),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					le, ok := u.lockedVault()
 					if !ok || u.unlock != nil {

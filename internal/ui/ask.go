@@ -181,7 +181,7 @@ func (u *ui) askKeys(gtx layout.Context, id string, a *askState, act *func()) {
 			}
 		}
 	}
-	if u.edit != nil || u.unlock != nil || u.cfg != nil || u.pick != "" || u.typing(gtx) || gtx.Focused(&a.cmd) {
+	if u.edit != nil || u.unlock != nil || u.cl.open || u.cfg != nil || u.pick != "" || u.typing(gtx) || gtx.Focused(&a.cmd) {
 		return
 	}
 	names := []key.Name{key.NameReturn, key.NameEnter}

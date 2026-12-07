@@ -90,6 +90,7 @@ func init() {
 			os.MkdirAll(filepath.Join(home, "Work", "Acme", "billing"), 0o755)
 			writeAt(filepath.Join(home, "Work", "Acme", "billing", ".desk", "desk.toml"), []byte("org = \"Billing\"\n"), 0o644)
 			os.MkdirAll(filepath.Join(home, "Work", "scratch"), 0o755)
+			s.u.cl.profiles = map[string]clProfile{"": {}} // the check at start found it signed in
 			s.click("sideOrgCfg")
 			s.click("cfgOrg" + cfgFolders)
 			s.shot("orgs-settings-general",

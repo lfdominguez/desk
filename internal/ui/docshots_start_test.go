@@ -4,6 +4,8 @@ import (
 	"image"
 
 	"gioui.org/io/key"
+
+	"github.com/lfdominguez/desk/internal/claude"
 )
 
 // The "Getting started" and "Reference" sections' shots.
@@ -20,6 +22,15 @@ func init() {
 			s.u.openConfig("Acme")
 			s.settle()
 			s.shot("start-accounts")
+		}},
+		scene{"start-install", func(s *shooter) {
+			s.u.cl.profiles = map[string]clProfile{"": {"", claude.NotLoggedIn}}
+			s.u.cl.open = true
+			s.settle()
+			r := union(s.at("clHow--claudeai"), s.at("clLogin:"), s.at("clCheck"))
+			r.Min.Y = scaled(image.Pt(0, 100)).Y // the dialog's top: its title
+			s.shot("start-install", cut{"claude-login", around(r, 20), false})
+			s.u.cl.open, s.u.cl.profiles = false, nil
 		}},
 		scene{"start-newcard", func(s *shooter) {
 			s.key("N", key.ModShortcut)

@@ -85,7 +85,7 @@ comments in the file are not. If you keep a commented `desk.toml` by hand, edit 
 
 ## General
 
-![The General page: Who am I?, the two language fields, the text size, Cards use my MCP servers and SOUL](../../../assets/shots/orgs-settings-general.png)
+![The General page: Who am I?, the two language fields, the text size, Claude login, Cards use my MCP servers and SOUL](../../../assets/shots/orgs-settings-general.png)
 
 ### Who am I
 
@@ -148,6 +148,16 @@ session panel is, from 50% to 300%. **−** and **+** change it by 10% and it co
 **Save**. Anywhere in desk, <kbd>Ctrl</kbd>+<kbd>=</kbd>, <kbd>Ctrl</kbd>+<kbd>-</kbd> and
 <kbd>Ctrl</kbd>+<kbd>0</kbd> (back to 100%) do the same. A terminal's columns and rows follow the
 text, so a bigger text gives its program fewer of them.
+
+### Claude login
+
+Every Claude account desk runs sessions under, as the [check at start](/start/install/#claude-login-check)
+found it: your default account, then each organization's own profile, each with its state
+(**signed in**, **not logged in**, **login expired**, **authentication failed**, or **not
+installed** when there is no `claude`). **Log in** signs a signed-in account in again (to switch
+it to another), **Set up** opens the Set up Claude dialog for one that can't run. Before the first
+check (it runs as desk starts) it offers **Check now**. Nothing here is saved: it is read from
+Claude Code each time.
 
 ### Cards use my MCP servers
 

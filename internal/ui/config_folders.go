@@ -231,6 +231,7 @@ func (u *ui) cfgFolderPage(gtx layout.Context) layout.Dimensions {
 					}))
 			})
 		},
+		u.cfgClaudeLogin,
 		func(gtx layout.Context) layout.Dimensions { // a card's Claude without the user's own MCP servers carries less on every turn
 			return layout.Inset{Bottom: 22}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return u.cfgToggle(gtx, "cfgUserMCP", d.langs, "user_mcp", "Cards use my MCP servers",
@@ -283,10 +284,10 @@ func (u *ui) cfgFolderPage(gtx layout.Context) layout.Dimensions {
 		},
 		u.cfgPreview,
 	}
-	if d.page() == "general" { // who, languages, text size, MCP servers; the rest is Search folders
-		items = items[:4]
+	if d.page() == "general" { // who, languages, text size, Claude login, MCP servers, SOUL; the rest is Search folders
+		items = items[:6]
 	} else {
-		items = items[4:]
+		items = items[6:]
 	}
 	return d.list.Layout(gtx, len(items), func(gtx layout.Context, i int) layout.Dimensions { return items[i](gtx) })
 }

@@ -17,6 +17,17 @@ day). A release's section here is its notes on GitHub. The format follows
   written. It runs on your own Claude profile, no organization's account or MCP servers, and it is
   the same conversation as the desk Claude in Telegram's General chat: ask on the phone, go on in
   the window. Its header's circular arrow starts afresh, as `/forget` does.
+- **Claude login check.** At start desk asks Claude Code whether your own account and each
+  organization's own profile can run it. When `claude` isn't installed, an account isn't signed in
+  or its login expired, or later a session fails on its login, the new **Set up Claude** dialog
+  lists them: **Log in** runs `claude auth login` for that account in a terminal inside the dialog
+  (as a Claude subscription, Anthropic Console or SSO account), and without Claude Code it shows
+  the install command to copy. **Later** leaves a **Claude login** chip in the toolbar, and
+  **Settings → General** shows every account's state with **Log in**.
+
+### Fixed
+
+- **Settings → General shows SOUL again**: it had slipped onto the Search folders page.
 
 ## [2026.12.06.1] - 2026-12-06
 
