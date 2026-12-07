@@ -51,6 +51,8 @@ func (u *ui) deskTool(name string, raw json.RawMessage) (string, bool) {
 		text, err = docsRead(a.Path, a.Section)
 	case "config_set":
 		text, err = u.configSet(a)
+	case "org_add":
+		text, err = onBoard(u, func() (string, error) { return u.deskAddOrg(a.Path) })
 	case "usage":
 		var by map[string][]string
 		if by, err = onBoard(u, func() (map[string][]string, error) { return u.accountOrgs(), nil }); err == nil {
@@ -305,6 +307,8 @@ func (u *ui) deskAsk(r *claude.Request) string {
 		return "Change " + a.Org + "'s desk.toml: " + a.Key
 	case "card_delete":
 		return "Delete " + strings.ToUpper(a.Key) + " for good"
+	case "org_add":
+		return "Add the organization " + a.Path
 	}
 	return ""
 }

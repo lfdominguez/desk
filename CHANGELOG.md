@@ -46,6 +46,11 @@ day). A release's section here is its notes on GitHub. The format follows
 - **Sign in with GitHub or GitLab** on their account cards: the code to enter, Copy and Open, and
   the token filled in once you have (OAuth's device flow, no secret). It works once the build
   carries desk's OAuth apps' client ids; until then the button says to create a token instead.
+- **Add organization.** The **+** beside Organizations in the sidebar, or **Add organization** in
+  the palette, lists your search folders' subfolders that aren't organizations yet (type to filter);
+  pick one, or type a new name to make its folder, and desk gives it a `.desk/desk.toml` and opens
+  its Settings page to set up its accounts. The preview on **Settings → Search folders** offers the
+  same folders as chips, and the Desk agent can do it on request (`org_add`, which you approve).
 
 ### Changed
 
@@ -53,6 +58,12 @@ day). A release's section here is its notes on GitHub. The format follows
   box, since the settings are desk's as well as the organizations'; the sidebar's Organizations
   header keeps Reload. The IDE switch reads **Zed and other ACP editors**: it always let every
   ACP client in or not.
+- **Only configured organizations show by default.** A search folder's subfolder is an organization
+  when it has a `.desk` folder (desk's own, made for any organization you set up or used), no
+  longer every subfolder. To list every subfolder again, turn on **Every subfolder** for that folder
+  in **Settings → Search folders** (`all = true` in `settings.toml`). Nothing vanishes from your
+  board: at start, desk gives a `.desk` to each subfolder you have cards in. The **Only with
+  desk.toml** switch is gone (a file's `only_toml` still counts).
 
 ### Fixed
 

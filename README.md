@@ -196,8 +196,10 @@ CGO_CFLAGS_ALLOW=-fno-strict-overflow go build -tags nox11 -o desk ./cmd/desk
 ## Getting started
 
 1. **Lay out your work as organizations.** By default desk looks in `$DESK_ROOT` (`~/Work`), two
-   levels down: every subfolder is an organization (`~/Work/Acme`, `~/Work/Globex`…). Change the
-   folders and depth in **Settings → Search folders**, and in **Settings → General** the languages
+   levels down: a subfolder with desk's `.desk` folder is an organization (`~/Work/Acme`,
+   `~/Work/Globex`…). **+** beside **Organizations** in the sidebar (or the palette's **Add
+   organization**) makes one of a folder there, or of a new one by the name you type. Change the
+   folders and depth (or take **Every subfolder**) in **Settings → Search folders**, and in **Settings → General** the languages
    cards are written in and Claude speaks with you in (English unless you change them; each new
    card can pick its own).
 2. **Optionally give an org a Claude account.** A profile in `~/Secure/Claudes/<Org>/` makes that
@@ -446,7 +448,8 @@ keys it doesn't show, but not the file's comments; each token has **Create token
 GitLab **Sign in** once the build has their OAuth apps). Each part's **?** opens its docs. The settings list desk's own pages (General, IDE,
 Search folders, Telegram, Keyboard shortcuts, Diagnostics), then each organization with a page per
 part: Accounts, Ticket workflow, Git & review, Triggers, Models, Company, Servers, About me; the
-search box on top finds a page by what's on it. **Reload** looks for organizations again and
+search box on top finds a page by what's on it. **+** (Add organization) makes a folder an
+organization (its `.desk/desk.toml`), **Reload** looks for organizations again and
 rechecks every link. desk keeps everything of its own in an org's `.desk/` (Claude Code's
 `.claude/` and `CLAUDE.md` stay where they are); a `desk.toml` or `ssh_config` still at the org's
 root from an older desk moves there by itself, and relative paths in them still start from the

@@ -249,6 +249,13 @@ func newUI(b *kanban.Board, path string) *ui {
 	opts := []app.Option{app.Title(title), app.Size(unit.Dp(1600), unit.Dp(950)), app.MinSize(unit.Dp(900), unit.Dp(500))}
 	u.reopen = func() { u.w.Option(opts...) }
 	u.reopen() // the window takes them when it opens
+	var used []string
+	for _, col := range b.Columns {
+		for _, c := range col.Cards {
+			used = append(used, c.Org)
+		}
+	}
+	orgs.Adopt(u.root, used) // an older desk took every subfolder: those with cards stay organizations
 	u.orgList = orgs.List(u.root)
 	u.unsaved, u.wsEd = loadUnsaved(path), orgs.EditorSettings()
 	u.search.SingleLine, u.search.Submit = true, true

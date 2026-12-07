@@ -396,14 +396,16 @@ func Root() string {
 	return filepath.Join(home, "Work")
 }
 
-// Folder is where organizations are searched: its subfolders are
-// organizations, and further down, to Depth levels, the folders with a
-// desk.toml; with Root, the folder itself when it has one.
+// Folder is where organizations are searched: its subfolders with a .desk
+// folder (every one with All) are organizations, and further down, to Depth
+// levels, the folders with a desk.toml; with Root, the folder itself when
+// it has one.
 type Folder struct {
 	Path     string `toml:"path"`
 	Root     bool   `toml:"root"`
 	Depth    int    `toml:"depth"`
-	OnlyToml bool   `toml:"only_toml"` // its subfolders too need a desk.toml to be organizations
+	OnlyToml bool   `toml:"only_toml"`     // its subfolders need a desk.toml, a bare .desk isn't enough
+	All      bool   `toml:"all,omitempty"` // every subfolder is an organization; omitempty: older files, which always wrote only_toml, keep the .desk rule
 }
 
 // Found is an organization a search folder gives: its name, its folder, and
@@ -682,18 +684,19 @@ func Expand(p string) string {
 }
 
 // found is the organizations List found, by root, then name: their folder;
-// skipped the folders it left out for having no desk.toml, by root;
+// skipped the subfolders it left out for having no .desk, by root;
 // accounts what Account said, by root and org.
 var (
 	foundMu  sync.Mutex
 	found    = map[string]map[string]string{}
-	skipped  = map[string][]string{}
+	skipped  = map[string][]Found{}
 	accounts = map[string]string{}
 )
 
-// Skipped is the folders the last List of root left out for having no
-// desk.toml (only_toml): what a name typed that matches none may be.
-func Skipped(root string) []string {
+// Skipped is the subfolders the last List of root left out for having no
+// .desk (or no desk.toml, with only_toml): what Add can make organizations,
+// and what a name typed that matches none may be.
+func Skipped(root string) []Found {
 	foundMu.Lock()
 	defer foundMu.Unlock()
 	return skipped[root]
@@ -750,12 +753,12 @@ func tomlOrg(dir string) (string, bool) {
 }
 
 // Scan is the organizations fs give, in the order found: each folder itself
-// (with Root, and a desk.toml), its subfolders minus hidden ones (with
-// OnlyToml, those with a desk.toml; the others are skipped), and further
-// down the folders with a desk.toml, level by level (named by its org =).
-// A name found twice is the first one.
+// (with Root, and a desk.toml), its subfolders minus hidden ones (those with
+// a .desk folder, with OnlyToml a desk.toml, with All every one; the others
+// are skipped), and further down the folders with a desk.toml, level by
+// level (named by its org =). A name found twice is the first one.
 // ponytail: a deep Depth reads every folder down there (node_modules too).
-func Scan(fs []Folder) (out []Found, skipped []string) {
+func Scan(fs []Folder) (out []Found, skipped []Found) {
 	seen := map[string]bool{}
 	for i, f := range fs {
 		add := func(name, dir string) {
@@ -785,10 +788,10 @@ func Scan(fs []Folder) (out []Found, skipped []string) {
 						if n, ok := tomlOrg(sub); ok {
 							add(n, sub)
 						}
-					case !f.OnlyToml || hasToml(sub): // a subfolder goes by its folder's name
+					case f.All || !f.OnlyToml && isDir(filepath.Join(sub, DeskDir)) || hasToml(sub): // a subfolder goes by its folder's name
 						add(e.Name(), sub)
 					default:
-						skipped = append(skipped, e.Name())
+						skipped = append(skipped, Found{e.Name(), sub, i})
 					}
 					next = append(next, sub)
 				}
@@ -800,6 +803,81 @@ func Scan(fs []Folder) (out []Found, skipped []string) {
 }
 
 func hasToml(dir string) bool { _, ok := tomlOrg(dir); return ok }
+
+func isDir(p string) bool { fi, err := os.Stat(p); return err == nil && fi.IsDir() }
+
+// deskHeader starts the desk.toml Add makes.
+const deskHeader = "# desk's settings for this organization: accounts, servers, workflow.\n# Settings → its page edits them; this file only has to exist.\n"
+
+// Add makes dir an organization of root: a subfolder of a search folder (a
+// new one is made), or a deeper one within its Depth, gets a
+// .desk/desk.toml, kept when it has one. It says the name the organization
+// goes by; a folder under no search folder, a hidden one or one deeper than
+// its search folder looks is refused.
+func Add(root, dir string) (string, error) {
+	dir = filepath.Clean(Expand(dir))
+	if !filepath.IsAbs(dir) {
+		return "", fmt.Errorf("%s: give the folder's full path, or one from ~", dir)
+	}
+	under := false
+	for _, f := range Folders(root) {
+		rel, err := filepath.Rel(Expand(f.Path), dir)
+		if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			continue
+		}
+		parts := strings.Split(filepath.ToSlash(rel), "/")
+		if slices.ContainsFunc(parts, hidden) {
+			return "", fmt.Errorf("%s is hidden: desk skips folders starting with . or _", dir)
+		}
+		if len(parts) > max(f.Depth, 1) {
+			return "", fmt.Errorf("%s is deeper than its search folder %s looks (depth %d)", dir, f.Path, f.Depth)
+		}
+		under = true
+		break
+	}
+	if !under {
+		return "", fmt.Errorf("%s is not inside a search folder (Settings → Search folders)", dir)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, DeskDir), 0o755); err != nil {
+		return "", err
+	}
+	if f, err := os.OpenFile(Moved(dir, "desk.toml"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600); err == nil { // 0600: it may hold a token later
+		_, err = f.WriteString(deskHeader)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			return "", err
+		}
+	} else if !errors.Is(err, fs.ErrExist) {
+		return "", err
+	}
+	List(root)
+	foundMu.Lock()
+	defer foundMu.Unlock()
+	for n, d := range found[root] {
+		if d == dir {
+			return n, nil
+		}
+	}
+	return "", fmt.Errorf("%s: a search folder higher up already gives an organization by its name", dir)
+}
+
+// Adopt makes the skipped subfolders named in used organizations (a .desk
+// each): the organizations an older desk, which took every subfolder, has
+// cards of, so they don't vanish from the board. It says which it made.
+func Adopt(root string, used []string) (made []string) {
+	List(root)
+	for _, f := range Skipped(root) {
+		if slices.Contains(used, f.Name) && !slices.Contains(made, f.Name) && os.Mkdir(filepath.Join(f.Dir, DeskDir), 0o755) == nil {
+			made = append(made, f.Name)
+		}
+	}
+	if made != nil {
+		List(root)
+	}
+	return made
+}
 
 // List is root's organizations, sorted: what Scan finds in its Folders.
 func List(root string) []string {

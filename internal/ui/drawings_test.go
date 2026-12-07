@@ -217,6 +217,7 @@ func TestDrawingOpenFails(t *testing.T) {
 	if h.u.view != "" || (!strings.Contains(h.u.toast, "Couldn't open") || !h.u.toastBad) {
 		t.Errorf("view %q, toast %q", h.u.view, h.u.toast)
 	}
+	os.RemoveAll(filepath.Join(h.u.root, "Acme", ".desk"))
 	os.WriteFile(filepath.Join(h.u.root, "Acme", ".desk"), nil, 0o644) // .desk a file: no drawings folder
 	h.u.newDrawing(drawPlace{org: "Acme"})
 	if !strings.Contains(h.u.toast, "Couldn't make") || !h.u.toastBad {

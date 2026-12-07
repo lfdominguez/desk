@@ -400,6 +400,7 @@ Each `[[folder]]`:
 | Key | Type | What it does |
 |---|---|---|
 | `path` | string | The folder (`~` works). |
-| `depth` | int | How deep to look. At level 1 every folder is an organization (except ones starting with `.` or `_`); deeper, only folders with a `desk.toml`. |
-| `only_toml` | bool | Level 1 folders need a `desk.toml` too. |
+| `depth` | int | How deep to look. At level 1 a folder with a `.desk` folder is an organization (except ones starting with `.` or `_`); deeper, only folders with a `desk.toml`. |
+| `all` | bool | Every level 1 folder is an organization, `.desk` or not (Settings' *Every subfolder*). |
+| `only_toml` | bool | Level 1 folders need a `desk.toml`, not just a `.desk` (no switch in Settings any more; kept as written). |
 | `root` | bool | The folder itself is an organization, if it has a `desk.toml`. |

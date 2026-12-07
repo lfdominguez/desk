@@ -32,7 +32,8 @@ const cfgFolders = "\x00folders"
 var folderKind = cfgKind{"folder", "Folder", []cfgField{
 	{key: "path"},
 	{key: "root", toggle: true},
-	{key: "only_toml", toggle: true},
+	{key: "only_toml", toggle: true}, // no switch any more (a .desk folder is the rule): kept as the file says
+	{key: "all", toggle: true},
 	{key: "depth"},
 }}
 
@@ -54,7 +55,7 @@ func (u *ui) loadFolders(d *cfgDialog) {
 		if rest, ok := strings.CutPrefix(p, u.home); ok && (rest == "" || rest[0] == '/') && filepath.Separator == '/' {
 			p = "~" + rest // Windows keeps the full path: "~" is no folder there
 		}
-		d.keep(newEntry(folderKind.key, map[string]any{"path": p, "root": f.Root, "only_toml": f.OnlyToml, "depth": strconv.Itoa(f.Depth)}))
+		d.keep(newEntry(folderKind.key, map[string]any{"path": p, "root": f.Root, "only_toml": f.OnlyToml, "all": f.All, "depth": strconv.Itoa(f.Depth)}))
 	}
 }
 
@@ -71,7 +72,7 @@ func depthOf(e *cfgEntry) int {
 func (d *cfgDialog) folders() []orgs.Folder {
 	var fs []orgs.Folder
 	for _, e := range d.entries {
-		fs = append(fs, orgs.Folder{Path: e.text("path"), Root: e.on["root"], OnlyToml: e.on["only_toml"], Depth: min(max(depthOf(e), 0), 6)})
+		fs = append(fs, orgs.Folder{Path: e.text("path"), Root: e.on["root"], OnlyToml: e.on["only_toml"], All: e.on["all"], Depth: min(max(depthOf(e), 0), 6)})
 	}
 	return fs
 }
@@ -91,7 +92,7 @@ func (u *ui) saveFolders(d *cfgDialog) bool {
 			d.err, d.errAt = cmp.Or(p, "An empty path")+" is not a folder (give its full path, or one from ~)", "folders"
 			return false
 		}
-		fs = append(fs, orgs.Folder{Path: p, Root: e.on["root"], OnlyToml: e.on["only_toml"], Depth: depth})
+		fs = append(fs, orgs.Folder{Path: p, Root: e.on["root"], OnlyToml: e.on["only_toml"], All: e.on["all"], Depth: depth})
 	}
 	if len(fs) == 0 {
 		d.err, d.errAt = "Add a folder: desk needs one to find organizations", "folders"
@@ -135,7 +136,7 @@ func (u *ui) saveFolders(d *cfgDialog) bool {
 }
 
 // folderCols lays a folder row's cells out: the path takes what the fixed
-// columns (depth, only with desk.toml, folder is an org, remove) leave.
+// columns (depth, every subfolder, folder is an org, remove) leave.
 func folderCols(gtx layout.Context, cells ...layout.Widget) layout.Dimensions {
 	widths := []unit.Dp{0, 120, 150, 120, 30}
 	kids := []layout.FlexChild{layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
@@ -182,8 +183,8 @@ func (u *ui) scanFolders(d *cfgDialog, key string, fs []orgs.Folder) {
 	}()
 }
 
-// cfgFolderPage is the search folders: a row each (path, depth, only with
-// a desk.toml, the folder itself an organization, remove), Add folder, and
+// cfgFolderPage is the search folders: a row each (path, depth, every
+// subfolder, the folder itself an organization, remove), Add folder, and
 // a preview of the organizations they give, scanned as they change.
 func (u *ui) cfgFolderPage(gtx layout.Context) layout.Dimensions {
 	k, d := u.k, u.cfg
@@ -249,7 +250,7 @@ func (u *ui) cfgFolderPage(gtx layout.Context) layout.Dimensions {
 		layout.Spacer{Height: 10}.Layout,
 		func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Left: 12, Right: 12, Bottom: 8}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return folderCols(gtx, th("Folder"), th("Depth"), th("Only with desk.toml"), th("Folder is an org"), th(""))
+				return folderCols(gtx, th("Folder"), th("Depth"), th("Every subfolder"), th("Folder is an org"), th(""))
 			})
 		},
 		func(gtx layout.Context) layout.Dimensions {
@@ -275,7 +276,7 @@ func (u *ui) cfgFolderPage(gtx layout.Context) layout.Dimensions {
 				dim, ok := k.KBtn(gtx, "cfgAddfolder", kit.Secondary, "+ Add folder", "")
 				if ok {
 					d.act = func() {
-						d.entries = append(d.entries, newEntry(folderKind.key, map[string]any{"depth": "1", "only_toml": true}))
+						d.entries = append(d.entries, newEntry(folderKind.key, map[string]any{"depth": "1"}))
 						d.list.ScrollTo(1)
 					}
 				}
@@ -323,13 +324,13 @@ func (u *ui) chipNote(f orgs.Found, fs []orgs.Folder) (note string, isNew bool) 
 	return "", false
 }
 
-// skippedText is the skipped subfolders as the preview lists them: the
+// skippedShown is the skipped subfolders the preview offers to add: the
 // first six and how many more, unless all are asked for.
-func (d *cfgDialog) skippedText() (list string, more bool) {
+func (d *cfgDialog) skippedShown() (shown []orgs.Found, more int) {
 	if n := len(d.skipped); !d.showSkipped && n > 6 {
-		return strings.Join(d.skipped[:6], ", ") + fmt.Sprintf(" and %d more.", n-6), true
+		return d.skipped[:6], n - 6
 	}
-	return strings.Join(d.skipped, ", "), false
+	return d.skipped, 0
 }
 
 // cfgFolderRow is search folder i.
@@ -361,7 +362,7 @@ func (u *ui) cfgFolderRow(gtx layout.Context, i int, e *cfgEntry) layout.Dimensi
 				}
 				return dim
 			},
-			toggle("only_toml"),
+			toggle("all"),
 			toggle("root"),
 			func(gtx layout.Context) layout.Dimensions {
 				dim, ok := k.Button(gtx, id+"rm", color.NRGBA{}, kit.CHover, kit.RCtl, layout.UniformInset(6), kit.Icon(14, kit.CText2, kit.IcoX))
@@ -374,7 +375,7 @@ func (u *ui) cfgFolderRow(gtx layout.Context, i int, e *cfgEntry) layout.Dimensi
 }
 
 // cfgPreview is the organizations the folders give (new ones marked, nested
-// ones with their path) and the subfolders skipped for having no desk.toml.
+// ones with their path) and the subfolders skipped for having no .desk, to add.
 func (u *ui) cfgPreview(gtx layout.Context) layout.Dimensions {
 	k, d, s := u.k, u.cfg, u.cfg.set
 	fs := d.folders()
@@ -402,26 +403,30 @@ func (u *ui) cfgPreview(gtx layout.Context) layout.Dimensions {
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return kit.Wrap(gtx, 6, chips) }),
 	}
 	if len(d.skipped) > 0 {
-		list, more := d.skippedText()
-		kids = append(kids, layout.Rigid(kit.VGap(14)), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			line := []layout.FlexChild{
-				layout.Rigid(k.Lbl("Skipped, no desk.toml: ", 12, kit.CText3, kit.Sans)),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints.Max.X = max(0, gtx.Constraints.Max.X-gtx.Dp(80)) // room for Show all
-					return k.Label(gtx, list, 12, kit.CText2, kit.Sans, 0)
-				}),
-			}
-			if more {
-				line = append(line, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					dim, ok := k.Button(gtx, "cfgSkipped", color.NRGBA{}, kit.CHover, kit.RCtl, layout.Inset{Left: 6, Right: 6}, k.Lbl("Show all", 12, kit.CAccText, kit.Semi(kit.Sans)))
-					if ok {
-						d.act = func() { d.showSkipped = true }
-					}
-					return dim
-				}))
-			}
-			return layout.Flex{}.Layout(gtx, line...)
-		}))
+		shown, more := d.skippedShown()
+		var adds []layout.Widget
+		for _, f := range shown {
+			adds = append(adds, func(gtx layout.Context) layout.Dimensions { // a click makes it an organization (orgadd.go)
+				dim, ok := k.Button(gtx, "cfgAddOrg"+f.Dir, color.NRGBA{}, kit.CHover, kit.RCtl, layout.Inset{Top: 3, Bottom: 3, Left: 6, Right: 6}, k.Lbl("+ "+f.Name, 12, kit.CText2, kit.Sans))
+				if ok {
+					d.act = func() { u.addOrg(f.Dir) }
+				}
+				return dim
+			})
+		}
+		if more > 0 {
+			adds = append(adds, func(gtx layout.Context) layout.Dimensions {
+				dim, ok := k.Button(gtx, "cfgSkipped", color.NRGBA{}, kit.CHover, kit.RCtl, layout.Inset{Top: 3, Bottom: 3, Left: 6, Right: 6}, k.Lbl(fmt.Sprintf("%d more…", more), 12, kit.CAccText, kit.Semi(kit.Sans)))
+				if ok {
+					d.act = func() { d.showSkipped = true }
+				}
+				return dim
+			})
+		}
+		kids = append(kids, layout.Rigid(kit.VGap(14)),
+			layout.Rigid(k.Lbl("Not organizations yet (no .desk folder) · click one to add it:", 12, kit.CText3, kit.Sans)),
+			layout.Rigid(kit.VGap(6)),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return kit.Wrap(gtx, 4, adds) }))
 	}
 	return layout.Inset{Top: 22, Bottom: 20}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)

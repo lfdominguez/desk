@@ -50,7 +50,7 @@ type harness struct {
 // organizations: Acme (with an api folder) and Globex.
 func newHarness(t *testing.T) *harness {
 	root := t.TempDir()
-	for _, d := range []string{"Acme/api/v2", "Globex"} {
+	for _, d := range []string{"Acme/api/v2", "Acme/.desk", "Globex/.desk"} { // a .desk: what makes them organizations
 		os.MkdirAll(filepath.Join(root, d), 0o755)
 	}
 	t.Setenv("DESK_ROOT", root)
@@ -2191,7 +2191,7 @@ func TestFoldersTab(t *testing.T) {
 		t.Fatalf("default folder: %+v", d.entries)
 	}
 	other := t.TempDir()
-	os.MkdirAll(filepath.Join(other, "Initech"), 0o755)
+	os.MkdirAll(filepath.Join(other, "Initech", ".desk"), 0o755)
 	e := newEntry(folderKind.key, map[string]any{})
 	d.entries = append(d.entries, e)
 	e.ed("path").SetText(filepath.Join(other, "nope"))

@@ -195,31 +195,33 @@ higher one wins. Each row has:
 
 <figure class="cut">
 
-![A search folder row: the path ~/Work, "finds 5 · Acme, Globex, Initech, scratch, Billing", depth 2 with − and +, and the two switches](../../../assets/shots/orgs-settings-folders-folder.png)
+![A search folder row: the path ~/Work, "finds 4 · Acme, Globex, Initech, Billing", depth 2 with − and +, and the two switches](../../../assets/shots/orgs-settings-folders-folder.png)
 
 <figcaption>One search folder. Under the path, what it finds.</figcaption>
 </figure>
 
 - **Folder**: a full path, or one from `~` (`~/Work`, or `~\Work` on Windows). On Windows the page
   shows and saves the full path, `C:\Users\…\Work`.
-- **Depth**: − and + from 0 to 6. Level 1 is the folder's subfolders; deeper levels count only
-  folders with a `desk.toml`.
-- **Only with desk.toml**: subfolders without a `desk.toml` aren't organizations. Typing one of
-  them in a card's organization field says it has no `desk.toml`.
+- **Depth**: − and + from 0 to 6. Level 1 is the folder's subfolders, those with a `.desk` folder;
+  deeper levels count only folders with a `desk.toml`.
+- **Every subfolder** (`all`): every subfolder is an organization, `.desk` or not. Off (the
+  default), typing a subfolder without one in a card's organization field says how to add it.
 - **Folder is an org**: the folder itself is an organization when it has a `desk.toml`.
 - **×** removes the folder.
 
-**+ Add folder** adds a row (depth 1, *Only with desk.toml* on).
+**+ Add folder** adds a row (depth 1).
 
 The **Preview** under the rows scans the folders as you edit them and shows the organizations
-they give: a new one says where it comes from, a nested one shows its path. With *Only with
-desk.toml* on, the subfolders it leaves out are listed as skipped (**Show all** past six).
+they give: a new one says where it comes from, a nested one shows its path. Under it, the
+subfolders without a `.desk`, each a **+** chip (past six, **N more…** shows the rest): a click
+[adds that organization](/orgs/organizations/#add-an-organization) and opens its page, or, with
+changes not saved yet, says to save or discard first.
 
 <figure class="cut">
 
-![With "Only with desk.toml" on: the preview shows Acme, Globex, Initech and Billing · Acme/billing, and "Skipped, no desk.toml: scratch"](../../../assets/shots/orgs-settings-only-preview.png)
+![The preview: Acme, Globex, Initech and Billing · Acme/billing, then "Not organizations yet (no .desk folder) · click one to add it:" and the chip + scratch](../../../assets/shots/orgs-settings-add-preview.png)
 
-<figcaption>Turning on Only with desk.toml: scratch has none, so it's skipped.</figcaption>
+<figcaption>scratch has no .desk: a click on its chip makes it an organization.</figcaption>
 </figure>
 
 Save refuses a depth that isn't 0 to 6, a path that isn't a folder, and an empty list (desk needs

@@ -102,6 +102,15 @@ var deskTools = []map[string]any{
 		"annotations": map[string]any{"readOnlyHint": true},
 	},
 	{
+		"name": "org_add",
+		"description": "Make a folder an organization, when the user asks: a subfolder of one of desk's search folders (by its name, " +
+			"or its full path), or a new one by a name no folder has, made in the first search folder. desk gives it a .desk/desk.toml. " +
+			"The user approves it first.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"path": map[string]any{"type": "string", "description": "The folder's name, or its full path (~ allowed)."}},
+			"required": []string{"path"}},
+	},
+	{
 		"name": "config_read",
 		"description": "An organization's desk.toml (accounts, [git], [approvals], [company], [workflow], [[trigger]]s, [servers]…), " +
 			"or without org desk's own settings.toml (search folders, [telegram], [ide], languages…), as TOML. Secrets' values are hidden.",
@@ -166,7 +175,7 @@ var deskTools = []map[string]any{
 
 // DeskWrites are the desk Claude's own tools Claude Code asks the user
 // about (DeskMCP leaves them out of the allowed): what doesn't undo.
-var DeskWrites = []string{"card_delete", "config_set"}
+var DeskWrites = []string{"card_delete", "config_set", "org_add"}
 
 // DeskMCP is claude's --mcp-config giving the desk Claude deskTools
 // through sock (ServeCards'), and the tools to allow without asking: all

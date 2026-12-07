@@ -21,12 +21,8 @@ func TestDeskTomlMoves(t *testing.T) {
 	os.WriteFile(filepath.Join(work, "Acme", "desk.toml"), []byte("agent = \"a\"\n"), 0o600)
 	os.WriteFile(filepath.Join(work, "Acme", "x", "desk.toml"), []byte(`org = "Deep"`), 0o600)
 	got, skipped := Scan([]Folder{{Path: work, Root: true, Depth: 2, OnlyToml: true}})
-	var names []string
-	for _, f := range got {
-		names = append(names, f.Name)
-	}
-	if !slices.Equal(names, []string{"Top", "Acme", "Deep"}) || !slices.Equal(skipped, []string{"Globex"}) {
-		t.Fatalf("found %v, skipped %v", names, skipped)
+	if !slices.Equal(names(got), []string{"Top", "Acme", "Deep"}) || !slices.Equal(names(skipped), []string{"Globex"}) {
+		t.Fatalf("found %v, skipped %v", got, skipped)
 	}
 	for _, d := range []string{work, filepath.Join(work, "Acme"), filepath.Join(work, "Acme", "x")} {
 		if _, err := os.Stat(filepath.Join(d, "desk.toml")); err == nil || read(filepath.Join(d, DeskDir, "desk.toml")) == "" {

@@ -535,8 +535,8 @@ func (u *ui) placePicker(gtx layout.Context, s *sheet) layout.Dimensions {
 		}
 		if len(ws) == 0 {
 			msg := "No folder like that in " + u.root
-			if i := slices.IndexFunc(orgs.Skipped(u.root), func(n string) bool { return strings.EqualFold(n, org) }); i >= 0 {
-				msg = orgs.Skipped(u.root)[i] + " has no desk.toml, and your search folder only takes folders with one (Settings → Search folders)"
+			if i := slices.IndexFunc(orgs.Skipped(u.root), func(f orgs.Found) bool { return strings.EqualFold(f.Name, org) }); i >= 0 {
+				msg = orgs.Skipped(u.root)[i].Name + " isn't an organization yet: add it with + beside Organizations in the sidebar"
 			}
 			return layout.Inset{Top: 6}.Layout(gtx, k.Lbl(msg, 11, kit.CRed, kit.Sans))
 		}

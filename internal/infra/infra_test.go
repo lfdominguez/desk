@@ -78,6 +78,8 @@ func TestBlocksFromOSC133(t *testing.T) {
 func TestLoadTreeEmpty(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "Other", "src"), 0o755)
+	os.MkdirAll(filepath.Join(root, "Other", ".desk"), 0o755) // what makes a folder an organization
+	os.MkdirAll(filepath.Join(root, "Acme", ".desk"), 0o755)
 	os.MkdirAll(filepath.Join(root, "Acme", oldInfraDir, "prod"), 0o755)
 	os.WriteFile(filepath.Join(root, "Acme", oldInfraDir, "prod", "hosts"), []byte("db1\n"), 0o644)
 	var got []string

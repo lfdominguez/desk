@@ -455,20 +455,18 @@ func TestNewCardTokens(t *testing.T) {
 	}
 }
 
-// TestOrgSkipped: a typed organization that only_toml left out for having
-// no desk.toml says so, instead of "no folder like that".
+// TestOrgSkipped: a typed organization left out for having no .desk says
+// how to add it, instead of "no folder like that".
 func TestOrgSkipped(t *testing.T) {
 	h := newHarness(t)
-	orgs.SaveFolders([]orgs.Folder{{Path: h.u.root, Depth: 2, OnlyToml: true}})
-	os.MkdirAll(filepath.Join(h.u.root, "Acme", ".desk"), 0o755)
-	os.WriteFile(filepath.Join(h.u.root, "Acme", ".desk", "desk.toml"), nil, 0o600)
+	os.MkdirAll(filepath.Join(h.u.root, "Initech"), 0o755)
 	h.u.newCard(0)
 	s := h.u.edit
 	s.more = true
-	s.org.SetText("globex")
+	s.org.SetText("initech")
 	h.frame()
-	if !h.has("Globex has no desk.toml") {
-		t.Fatal("no word of Globex's missing desk.toml")
+	if !h.has("Initech isn't an organization yet") {
+		t.Fatal("no word of adding Initech")
 	}
 	s.org.SetText("Nowhere")
 	h.frame()
