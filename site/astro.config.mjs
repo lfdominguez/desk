@@ -23,7 +23,13 @@ export default defineConfig({
 			sidebar: [
 				{
 					label: 'Getting started',
-					items: ['start/install', 'start/quick-start', 'start/demo', 'start/concepts'],
+					items: [
+						'start/install',
+						{ slug: 'sessions/desk-agent', badge: { text: 'Start here', variant: 'success' } },
+						'start/quick-start',
+						'start/demo',
+						'start/concepts',
+					],
 				},
 				{
 					label: 'The board',
@@ -39,7 +45,6 @@ export default defineConfig({
 						'sessions/panel',
 						'sessions/full-window',
 						'sessions/adhoc',
-						'sessions/desk-agent',
 						'sessions/questions',
 						'sessions/shell',
 						'sessions/subagents',

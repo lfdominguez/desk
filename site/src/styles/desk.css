@@ -110,15 +110,174 @@
 	color: #fff;
 }
 
-/* The home page: the hero's text alone, the board full width under it. */
+/* The home page: a glowing hero, the board under it, the Desk agent's spotlight, then the
+   features as alternating rows. */
 .hero {
+	position: relative;
 	padding-bottom: 1rem;
+}
+.hero::before {
+	content: '';
+	position: absolute;
+	inset: -6rem -20vw auto;
+	height: 34rem;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(40rem 18rem at 30% 30%, rgb(10 132 255 / 0.22), transparent 70%),
+		radial-gradient(30rem 16rem at 75% 45%, rgb(134 239 172 / 0.16), transparent 70%);
+}
+.hero h1 {
+	font-size: clamp(2.4rem, 5vw, 3.8rem);
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+	background: linear-gradient(100deg, var(--sl-color-white) 30%, #7cc4ff 70%, #86efac);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
 }
 .hero .tagline {
 	max-width: 46rem;
+	font-size: 1.15rem;
 }
 .home-shot img {
 	width: 100%;
-	box-shadow: 0 30px 80px -30px rgb(10 132 255 / 0.45);
+	border-radius: 12px;
+	border: 1px solid var(--sl-color-gray-5);
+	box-shadow: 0 40px 120px -40px rgb(10 132 255 / 0.55);
+	margin-bottom: 3.5rem;
+}
+
+.home-eyebrow {
+	margin: 0;
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #86efac;
+}
+.sl-markdown-content .home-center {
+	text-align: center;
+	max-width: 40rem;
+	margin-inline: auto;
+}
+.sl-markdown-content h2.home-center {
+	margin-top: 0.4rem;
 	margin-bottom: 2.5rem;
+	border: 0;
+}
+/* The home page's headings are a pitch, not sections to link to. */
+.home-agent .sl-anchor-link,
+.home-row .sl-anchor-link,
+.home-cta .sl-anchor-link,
+.sl-markdown-content .home-center + * .sl-anchor-link,
+h2.home-center + .sl-anchor-link {
+	display: none;
+}
+.home-more {
+	font-weight: 600;
+	text-decoration: none;
+}
+
+/* The Desk agent's spotlight: text beside its floating card, on a green-lit panel. */
+.home-agent {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 2.5rem;
+	align-items: center;
+	margin: 0 0 5rem;
+	padding: 2.5rem;
+	border-radius: 16px;
+	border: 1px solid rgb(134 239 172 / 0.35);
+	background:
+		radial-gradient(30rem 20rem at 0% 0%, rgb(134 239 172 / 0.12), transparent 70%),
+		var(--sl-color-gray-6);
+}
+.home-agent h2 {
+	margin-top: 0.4rem;
+	font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+	letter-spacing: -0.02em;
+	border: 0;
+}
+.home-agent-shot img {
+	width: 100%;
+	border-radius: 12px;
+	box-shadow: 0 30px 80px -30px rgb(134 239 172 / 0.45);
+}
+.sl-markdown-content ul.home-prompts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	padding: 0;
+	list-style: none;
+}
+.sl-markdown-content ul.home-prompts li {
+	margin: 0;
+	padding: 0.3rem 0.85rem;
+	border-radius: 999px;
+	border: 1px solid rgb(134 239 172 / 0.45);
+	background: rgb(134 239 172 / 0.08);
+	font-size: 0.9rem;
+}
+.sl-markdown-content ul.home-prompts li::before {
+	content: '“';
+}
+.sl-markdown-content ul.home-prompts li::after {
+	content: '”';
+}
+
+/* A feature: text beside its screenshot, every other one flipped. */
+.home-row {
+	display: grid;
+	grid-template-columns: 2fr 3fr;
+	gap: 2.5rem;
+	align-items: center;
+	margin: 0 0 4rem;
+}
+.home-row-flip > :first-child {
+	order: 2;
+}
+.home-row h3 {
+	margin-top: 0;
+	font-size: 1.5rem;
+}
+.home-row img {
+	width: 100%;
+	border-radius: 10px;
+	border: 1px solid var(--sl-color-gray-5);
+	box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.7);
+}
+
+.home-cta {
+	margin: 4rem 0 1.5rem;
+	padding: 2.5rem;
+	text-align: center;
+	border-radius: 16px;
+	background: linear-gradient(120deg, rgb(10 132 255 / 0.18), rgb(134 239 172 / 0.14));
+}
+.home-cta h2 {
+	margin-top: 0;
+	border: 0;
+}
+
+@media (max-width: 50rem) {
+	.home-agent,
+	.home-row {
+		grid-template-columns: 1fr;
+	}
+	.home-agent {
+		padding: 1.5rem;
+	}
+	.home-row-flip > :first-child {
+		order: 0;
+	}
+}
+
+:root[data-theme='light'] .hero h1 {
+	background: linear-gradient(100deg, var(--sl-color-black) 30%, #0a6fd6 70%, #15803d);
+	-webkit-background-clip: text;
+	background-clip: text;
+}
+:root[data-theme='light'] .home-eyebrow {
+	color: #15803d;
 }
