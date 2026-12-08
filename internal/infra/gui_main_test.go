@@ -1954,6 +1954,22 @@ func TestGMComposer(t *testing.T) {
 
 // --- gui_term.go ---
 
+func TestBadgeRow(t *testing.T) {
+	for _, c := range []struct {
+		end  []int
+		want int
+	}{
+		{[]int{10, 90, 90}, 0},  // the command line has room
+		{[]int{90, 90, 10}, 2},  // else the last row
+		{[]int{90, 10, 90}, -1}, // a middle row with room is never taken
+		{[]int{90}, -1},         // one full row: a line of their own
+	} {
+		if got := badgeRow(c.end, 0, len(c.end), 50); got != c.want {
+			t.Errorf("badgeRow(%v) = %d, want %d", c.end, got, c.want)
+		}
+	}
+}
+
 func TestGMTermHelpers(t *testing.T) {
 	if cellColor(nil, cRed) != cRed || cellColor(ansi.BasicColor(1), cText) != ansi16[1] || cellColor(ansi.IndexedColor(9), cText) != ansi16[9] {
 		t.Error("basic colors")

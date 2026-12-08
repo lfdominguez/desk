@@ -6,6 +6,11 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An infra pane's block badges (Claude, exit code, time) no longer land on a line in the middle of
+  the output when the last line is full: they go on a line of their own under the block.
+
 ## [2026.12.08] - 2026-12-08
 
 ### Added
