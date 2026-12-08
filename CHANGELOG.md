@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2026.12.08] - 2026-12-08
+
 ### Added
 
 - **Setup wizards.** The Desk agent sets desk up with you from the conversation, one question at a
@@ -1171,7 +1173,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.07...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.08...HEAD
+[2026.12.08]: https://github.com/lfdominguez/desk/compare/2026.12.07...2026.12.08
 [2026.12.07]: https://github.com/lfdominguez/desk/compare/2026.12.06.1...2026.12.07
 [2026.12.06.1]: https://github.com/lfdominguez/desk/compare/2026.12.06...2026.12.06.1
 [2026.12.06]: https://github.com/lfdominguez/desk/compare/2026.12.05.2...2026.12.06
