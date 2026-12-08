@@ -71,7 +71,8 @@ What it sends back to Claude is masked for secrets, except a secret you let it r
 
 A few rules it follows (they're in its instructions):
 
-- It labels every command honestly: `read` or `write`.
+- It labels every command honestly: `read`, `write` or `critical` (removes or destroys something,
+  stops or restarts a service, reboots, or touches the firewall, network or SSH).
 - Before a change of several steps it posts a checklist and waits for your go, and it checks the
   result after each change.
 - A command that chains others (`|`, `;`, `&&`, `$(…)`) needs a step-by-step explanation, or desk
@@ -84,7 +85,7 @@ A few rules it follows (they're in its instructions):
 
 desk asks you before every command that isn't a plain read:
 
-- Claude marked it `write` (or didn't say).
+- Claude marked it `write` or `critical` (or didn't say).
 - Claude marked it `read`, but it looks like a change: `rm`, `mv`, `systemctl restart`,
   `apt install`, `docker run`, `kubectl apply`, `git push` and the like, or a redirect into a
   file.
