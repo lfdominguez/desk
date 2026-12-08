@@ -1,17 +1,22 @@
 ---
 title: desk
-description: A Kanban board where every card is a Claude Code session, with the PRs, tickets, CI, alerts and servers that work depends on.
+description: A Kanban board where every card is a Claude Code session, and a Desk agent that sets desk up and runs it for you when you ask.
 template: splash
 hero:
-  tagline: A Kanban board where every card is a Claude Code session. Write what to do, and Claude works on it in the right organization's folder and account, next to the pull requests, tickets, CI, alerts and servers it depends on.
+  title: Your work, as a board of Claude sessions.
+  tagline: Every card is a Claude Code session working in the right organization's folder and account, next to its pull requests, tickets, CI, alerts and servers. And when you'd rather not click through settings, just ask the Desk agent.
   actions:
     - text: Install
       link: /start/install/
       icon: right-arrow
+    - text: Meet the Desk agent
+      link: /sessions/desk-agent/
+      icon: comment-alt
+      variant: secondary
     - text: Try the demo
       link: /start/demo/
       icon: rocket
-      variant: secondary
+      variant: minimal
     - text: GitHub
       link: https://github.com/lfdominguez/desk
       icon: github
@@ -26,34 +31,155 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 </div>
 
+<section class="home-agent">
+<div class="home-agent-text">
+
+<p class="home-eyebrow">The Desk agent</p>
+
+## Don't configure desk. Ask it.
+
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> or the round green button next to **New card**,
+and say what you want in plain words. The Desk agent is desk's own Claude: it knows the whole
+documentation, asks you what only you can decide with clickable choices, and then does the work
+itself.
+
+<ul class="home-prompts">
+<li>Set up desk for me</li>
+<li>Connect Globex's Jira</li>
+<li>Move the billing card to Review</li>
+<li>Turn on worktrees for Acme</li>
+<li>What did we finish this week?</li>
+</ul>
+
+- **Set up desk** runs the quick start as a wizard, one question at a time, and skips what's done.
+- Makes, moves, edits and starts cards across every organization, with undo.
+- Changes settings only after you allow it, and shows you the diff first.
+- Tokens go into a masked box in desk's window, never into the chat.
+- The same conversation follows you to Telegram.
+
+<a class="home-more" href="/sessions/desk-agent/">Everything it can do →</a>
+
+</div>
+<div class="home-agent-shot">
+
+![The Desk agent's floating card over the board: you ask it something, it answers and works the board](../../assets/shots/sess-desk-float-card.png)
+
+</div>
+</section>
+
+<p class="home-eyebrow home-center">What's in the box</p>
+
+<h2 class="home-center">One window for everything the work touches.</h2>
+
+<section class="home-row">
+<div>
+
+### A card is a session
+
+Every card runs its own Claude Code session in the organization's folder, under its account. The
+card shows what it's doing (working, your turn, blocked, ready for review), and its subagents,
+shells and handoffs draw themselves on a canvas.
+
+<a class="home-more" href="/start/concepts/">How desk thinks →</a>
+
+</div>
+<div>
+
+![A card's canvas: the session, its subagents and shells as connected nodes](../../assets/shots/sess-canvas-agents.png)
+
+</div>
+</section>
+
+<section class="home-row home-row-flip">
+<div>
+
+### Say it in a sentence
+
+Write what to do as it comes. desk reads `@Acme`, `#bug`, `!high`, *tomorrow* and ticket keys as
+you type, and Haiku can turn the sentence into a title, a full first message, labels and links.
+
+<a class="home-more" href="/cards/new-card/">The new card dialog →</a>
+
+</div>
+<div>
+
+![The new card dialog: one field for what to do, its tokens turned into pills](../../assets/shots/cards-new.png)
+
+</div>
+</section>
+
+<section class="home-row">
+<div>
+
+### Servers, with a Claude beside you
+
+SSH panes and a shell on this machine, shared with an infra Claude that asks before every change.
+A card hands it server and cloud work, so those commands never run inside the card.
+
+<a class="home-more" href="/servers/overview/">The infra workspace →</a>
+
+</div>
+<div>
+
+![The infra workspace: terminal panes and the infra Claude's chat](../../assets/shots/srv-workspace.png)
+
+</div>
+</section>
+
+<section class="home-row home-row-flip">
+<div>
+
+### Drawings you and Claude share
+
+Excalidraw diagrams per organization and per card. Claude draws when you ask, suggests the rest
+for you to approve, and every edit undoes.
+
+<a class="home-more" href="/drawings/overview/">Drawings →</a>
+
+</div>
+<div>
+
+![A drawing with its Claude's chat beside the canvas](../../assets/shots/drawings-claude.png)
+
+</div>
+</section>
+
 <CardGrid>
-	<Card title="A card is a session" icon="list-format">
-		Every card runs its own Claude Code session in the organization's folder, under its account. The
-		card shows what it's doing: working, your turn, blocked, ready for review.
+	<Card title="Tickets and PRs, live" icon="seti:git">
+		GitHub, GitLab and Bitbucket pull requests, Jira, Linear and GitHub tickets, through each
+		organization's own accounts. Tickets follow their card across the board.
 	</Card>
-	<Card title="Requests, worked out" icon="pencil">
-		Say what to do in a sentence. Haiku reads the code and the tickets and turns it into a title, a
-		full first message, labels, links and a due date.
+	<Card title="CI and alerts" icon="warning">
+		CI runs of every card's PRs and commits, and Nagios alerts, with a card to investigate in one
+		click.
 	</Card>
-	<Card title="Everything the work depends on" icon="seti:git">
-		Pull and merge requests, Jira, Linear and GitHub tickets, CI runs and Nagios alerts, live on the cards,
-		through each organization's own accounts.
+	<Card title="Review and ship" icon="approve-check">
+		A git worktree per card, then the diff, merge, push or open the PR from desk.
 	</Card>
-	<Card title="Servers, with a Claude beside you" icon="seti:shell">
-		SSH panes and a shell on this machine, shared with an infra Claude that asks before every change. A card hands it server
-		work, and each card gets a session of its own.
+	<Card title="From your phone" icon="phone">
+		Telegram topics per card: answer permissions, reply to Claude and ask the Desk agent on the
+		go.
 	</Card>
-	<Card title="Drawings you and Claude share" icon="pen">
-		Excalidraw diagrams per organization and per card. Claude draws when you ask, suggests the
-		rest for you to approve, and every edit undoes.
+	<Card title="Where the time went" icon="seti:clock">
+		Claude's time, your active time and time in each column, by day, organization and card.
+	</Card>
+	<Card title="Yours, on your machine" icon="laptop">
+		A native app for Linux, macOS and Windows. Your board and settings stay in local files.
 	</Card>
 </CardGrid>
 
-## Where to start
+<section class="home-cta">
+
+## Start in a minute
+
+Install desk, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> and click **Set up desk**. Or look
+around a made-up board first: nothing of yours is touched.
+
+</section>
 
 <CardGrid>
-	<LinkCard title="Install" description="Nix, AppImage, .deb, a PKGBUILD for Arch or from source." href="/start/install/" />
+	<LinkCard title="Install" description="Nix, AppImage, .deb, AUR, macOS, Windows or from source." href="/start/install/" />
+	<LinkCard title="Desk agent" description="Set desk up and work it by asking." href="/sessions/desk-agent/" />
 	<LinkCard title="Quick start" description="Your organizations, then your first card." href="/start/quick-start/" />
-	<LinkCard title="The demo" description="A made-up board with scripted sessions, nothing of yours touched." href="/start/demo/" />
-	<LinkCard title="Keys" description="Every shortcut on one page." href="/reference/keys/" />
+	<LinkCard title="The demo" description="A made-up board with scripted sessions." href="/start/demo/" />
 </CardGrid>

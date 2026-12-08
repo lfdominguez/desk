@@ -5,15 +5,19 @@ description: From an empty board to your first card, in four steps.
 
 import { Steps } from '@astrojs/starlight/components';
 
-desk saves everything as you go. You don't need to set anything up before your first card; the steps below say what each one adds.
+:::tip[The fastest way: let the Desk agent do it]
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> (or the round green button next to **New card**)
+and click **Set up desk**. The [Desk agent](/sessions/desk-agent/) runs the steps below with you as
+a [wizard](/sessions/desk-agent/#wizards), one question at a time with clickable answers, skips
+what's already done, and makes the changes itself. Your tokens go into a masked box in desk's
+window, never into the chat.
 
-**First, try asking.** Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> (or the round green button
-next to **New card**) and ask the [Desk agent](/sessions/desk-agent/) in plain words:
-*"how do I get started?"*, *"make a card in Acme to fix the login page"*. It knows desk's whole
-documentation, walks you through each step, and can do much of it for you. Or click **Set up
-desk** in its empty conversation (or in the palette, <kbd>Ctrl</kbd>+<kbd>K</kbd>): it runs the
-steps below with you as a [wizard](/sessions/desk-agent/#wizards), one question at a time, and
-your tokens go into a box in desk's window, never into the chat.
+Or just ask it in plain words: *"how do I get started?"*, *"make a card in Acme to fix the login
+page"*. It knows desk's whole documentation.
+:::
+
+The rest of this page is the same setup by hand. desk saves everything as you go, and you don't
+need to set anything up before your first card; the steps below say what each one adds.
 
 <Steps>
 
@@ -21,7 +25,7 @@ your tokens go into a box in desk's window, never into the chat.
 
    An organization is a folder. By default desk looks in `$DESK_ROOT` (`~/Work` if it isn't set), two levels down. A subfolder there (`~/Work/Acme`, `~/Work/Globex`…) is an organization once it has desk's `.desk` folder: click **+** next to **Organizations** in the sidebar, pick the folder (or type a new one's name), and desk makes it. Folders one level deeper count too once they have a `desk.toml`. To take every subfolder instead, turn on **Every subfolder** in **Settings → Search folders**.
 
-   Change the folders and how deep desk looks in **Settings → Search folders** (the sidebar's **Settings**, next to **Organizations**). **Settings → General** sets the languages cards are written in and Claude speaks with you in. Both are English until you change them, and each new card can pick its own.
+   Change the folders and how deep desk looks in **Settings → Search folders** (the gear in the toolbar). **Settings → General** sets the languages cards are written in and Claude speaks with you in. Both are English until you change them, and each new card can pick its own.
 
    ![Settings, Search folders page: the search folder ~/Work at depth 2, finding Acme, Globex and Initech](../../../assets/shots/start-settings.png)
 
