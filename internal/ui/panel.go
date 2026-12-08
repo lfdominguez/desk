@@ -371,12 +371,24 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 			if archived {
 				return layout.UniformInset(24).Layout(gtx, k.Lbl("This card never had a session.", 13, kit.CText3, kit.Sans))
 			}
-			if c.Desk || c.AdHoc { // no card to start on: the user's words start it
-				hint := "Ask in plain words: what to do with your cards, settings or organizations."
-				if !c.Desk {
-					hint = "Tell Claude what to do below."
-				}
-				return layout.UniformInset(24).Layout(gtx, k.Lbl(hint, 13, kit.CText3, kit.Sans))
+			if c.AdHoc && !c.Desk { // no card to start on: the user's words start it
+				return layout.UniformInset(24).Layout(gtx, k.Lbl("Tell Claude what to do below.", 13, kit.CText3, kit.Sans))
+			}
+			if c.Desk { // or the quick start, for a newcomer
+				return layout.UniformInset(24).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return k.Label(gtx, "Ask in plain words: what to do with your cards, settings or organizations. New to desk? It sets it up with you, one question at a time.", 13, kit.CText3, kit.Sans, 0)
+						}),
+						layout.Rigid(kit.VGap(10)),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							d, ok := k.KBtn(gtx, "pnSetup", kit.Secondary, "Set up desk", "")
+							if ok {
+								act = u.setupDesk
+							}
+							return d
+						}))
+				})
 			}
 			return layout.UniformInset(24).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -441,6 +453,9 @@ func (u *ui) chatPane(gtx layout.Context, id string, w int, full bool) layout.Di
 	}
 	if nx := u.nextUp[id]; nx != "" && ask == nil && !archived && u.shellStop[id] == nil {
 		under(func(gtx layout.Context) layout.Dimensions { return u.nextBar(gtx, id, nx, &act) })
+	}
+	if s := u.secret; s != nil && c.Desk { // the Desk agent's secret_ask, docked as its asks are
+		under(func(gtx layout.Context) layout.Dimensions { return u.secretView(gtx, s, &act) })
 	}
 	if ask != nil && !archived { // docked: it can't scroll out of view, over the canvas too
 		under(func(gtx layout.Context) layout.Dimensions { return u.askBox(gtx, id, ask, &act) })

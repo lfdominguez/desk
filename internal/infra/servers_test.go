@@ -85,6 +85,18 @@ func TestServersRelativeAfterMove(t *testing.T) {
 	}
 }
 
+// TestHostCount: the servers file's hosts, none without one.
+func TestHostCount(t *testing.T) {
+	org := filepath.Join(t.TempDir(), "Acme")
+	if n := HostCount(org); n != 0 {
+		t.Fatalf("no file: %d", n)
+	}
+	write(t, filepath.Join(org, ".desk", "ssh_config"), "Host web1\n  HostName 192.0.2.1\nHost web2 db1\n")
+	if n := HostCount(org); n != 3 {
+		t.Fatalf("hosts %d", n)
+	}
+}
+
 func hostByAlias(hs []serverHost, a string) *serverHost {
 	for i := range hs {
 		if hs[i].alias == a {

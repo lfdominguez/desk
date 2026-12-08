@@ -26,7 +26,7 @@ import (
 type deskArgs struct {
 	Org, Query, Column, Key, Title, Notes, Text, Since string
 	Range                                              string
-	Path, Section, Kind, Name                          string
+	Path, Section, Kind, Name, Label                   string
 	Max                                                int
 	Start, Restore                                     bool
 	Value                                              json.RawMessage
@@ -55,6 +55,12 @@ func (u *ui) deskTool(name string, raw json.RawMessage) (string, bool) {
 		text, err = docsRead(a.Path, a.Section)
 	case "config_set":
 		text, err = u.configSet(a)
+	case "wizard":
+		text, err = wizardText(a.Name)
+	case "setup_status":
+		text, err = onBoard(u, func() (string, error) { return u.setupStatus(), nil })
+	case "secret_ask":
+		text, err = u.secretAsk(a)
 	case "org_add":
 		text, err = onBoard(u, func() (string, error) { return u.deskAddOrg(a.Path) })
 	case "usage":
@@ -319,6 +325,12 @@ func (u *ui) deskAsk(r *claude.Request) string {
 		return "Delete " + strings.ToUpper(a.Key) + " for good"
 	case "org_add":
 		return "Add the organization " + a.Path
+	case "secret_ask":
+		where := "desk's settings.toml"
+		if a.Org != "" {
+			where = a.Org + "'s desk.toml"
+		}
+		return "Ask you for " + cmp.Or(a.Label, "a secret") + " (saved as " + a.Key + " in " + where + ", never shown to Claude)"
 	}
 	return ""
 }
@@ -358,23 +370,30 @@ func (u *ui) configSet(a deskArgs) (string, error) {
 	if before == after {
 		return "Nothing to change: " + a.Key + " is that already.", nil
 	}
+	if _, err := onBoard(u, func() (bool, error) { return true, u.configSave(org, raw) }); err != nil {
+		return "", err
+	}
+	d, _, _ := diff.Unified(before, after, 3)
+	return "Changed " + u.tilde(path) + ":\n" + d, nil
+}
+
+// configSave writes org's file ("" desk's settings.toml) as raw, then takes
+// it in as Settings' Save does; on the UI goroutine.
+func (u *ui) configSave(org string, raw map[string]any) error {
+	var err error
 	if org == "" {
 		err = orgs.SaveSettingsRaw(raw)
 	} else {
 		err = orgs.SaveRaw(u.root, org, raw)
 	}
 	if err != nil {
-		return "", fmt.Errorf("not saved: %w", err)
+		return fmt.Errorf("not saved: %w", err)
 	}
-	onBoard(u, func() (bool, error) {
-		if org == "" {
-			u.settingsChanged()
-		}
-		u.reloadConfig()
-		return true, nil
-	})
-	d, _, _ := diff.Unified(before, after, 3)
-	return "Changed " + u.tilde(path) + ":\n" + d, nil
+	if org == "" {
+		u.settingsChanged()
+	}
+	u.reloadConfig()
+	return nil
 }
 
 // settingsChanged takes settings.toml's live parts in again after config_set

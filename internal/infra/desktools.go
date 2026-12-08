@@ -140,6 +140,34 @@ var deskTools = []map[string]any{
 			"required": []string{"key"}},
 	},
 	{
+		"name": "setup_status",
+		"description": "What of desk is set up and what is missing, in short: the Claude login of each profile, the search folders and the " +
+			"organizations they find (and skip), each organization's accounts (token there or not), servers, workflow and worktrees, " +
+			"Telegram and the IDE switch, and how many cards there are. Read it before a wizard, and after, to check it worked.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "wizard",
+		"description": "A setup wizard's script, to follow step by step: what to ask (with the choices to offer through AskUserQuestion), " +
+			"which tool and config key each answer becomes, how to check it, the docs to cite. No name: the wizards, one line each.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"name": map[string]any{"type": "string", "description": "quick_start, organization, github, gitlab, jira, linear, telegram, servers, workflow, worktrees, ide."}}},
+		"annotations": map[string]any{"readOnlyHint": true},
+	},
+	{
+		"name": "secret_ask",
+		"description": "Have the user type a secret (a token, an API key, a password) into a masked box in desk's window, which desk " +
+			"saves where it belongs itself: it never passes through you, and you get back only whether it was saved. key is the table that " +
+			"holds the secret, as config_set's paths: an account (github.0, jira.1, nagios.0), a vault's password (vault.0.password), or, " +
+			"without org, telegram (the bot token) or telegram.api_hash. Make the account's entry (config_set) first. Never ask for a secret in chat.",
+		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"org":   map[string]any{"type": "string", "description": "The organization; none: desk's settings.toml."},
+			"key":   map[string]any{"type": "string"},
+			"label": map[string]any{"type": "string", "description": "What to type, as the box names it, e.g. \"Acme's GitHub token\"."}},
+			"required": []string{"key", "label"}},
+	},
+	{
 		"name":        "tickets",
 		"description": "The tickets assigned to the user, by organization (as desk's Tickets views show them).",
 		"inputSchema": map[string]any{"type": "object", "properties": map[string]any{"org": map[string]any{"type": "string"}}},
@@ -197,7 +225,7 @@ var deskTools = []map[string]any{
 
 // DeskWrites are the desk Claude's own tools Claude Code asks the user
 // about (DeskMCP leaves them out of the allowed): what doesn't undo.
-var DeskWrites = []string{"card_delete", "config_set", "org_add"}
+var DeskWrites = []string{"card_delete", "config_set", "org_add", "secret_ask"}
 
 // DeskMCP is claude's --mcp-config giving the desk Claude deskTools
 // through sock (ServeCards'), and the tools to allow without asking: all

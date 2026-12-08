@@ -175,6 +175,7 @@ func (u *ui) palItems() []*palItem {
 		})
 	}
 	act("desk", "Desk agent: ask desk itself", keys.Cap("desk.agent"), kit.IcoSpark, u.openDesk)
+	act("setup", "Set up desk: the Desk agent's quick start", "", kit.IcoSpark, u.setupDesk)
 	act("session", "New session", keys.Cap("board.session"), kit.IcoChat, u.startSession)
 	for _, o := range u.orgList {
 		act("session:"+o, "New session in "+o, "", kit.IcoChat, func() { u.newSession(o, "") })

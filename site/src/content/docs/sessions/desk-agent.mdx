@@ -19,6 +19,10 @@ keys and settings, one step at a time, with the page to read more. When it can d
 dialog, a login), it tells you exactly where. Now and then it suggests one feature that fits what
 you are doing, such as [worktrees](/sessions/review/) after your first card.
 
+To have it set desk up with you, click **Set up desk**: in its empty conversation, or in the
+[palette](/board/palette/). It opens the floating card and runs the quick start
+[wizard](#wizards).
+
 ### How it finds the answer
 
 Ask in your own words, typos included. Its search is built into desk and needs no AI model or
@@ -118,6 +122,8 @@ message):
 - **Adding an organization** (`org_add`): a folder under your search folders, by its name or
   path, gets its `.desk/desk.toml`, as [Add organization](/orgs/organizations/#add-an-organization)
   does.
+- **Asking you for a secret** (`secret_ask`): allowed, it opens the secret box (see
+  [Secrets](#secrets)).
 - **Ticket and pull request writes**, as for every Claude: see [Any ticket](/orgs/card-tools/#any-ticket).
 
 <figure class="cut">
@@ -130,6 +136,54 @@ message):
 ## Secrets
 
 `config_read` shows a file with every secret's value hidden (tokens, passwords, `api_hash`,
-Sentry's `dsn`), and `config_set` refuses to write one. To give desk a token, the Desk agent
-points at it instead (`token_env`, `token_cmd`, or a vault's `vault` and `item`), or you type
-it in [Settings](/orgs/settings/) yourself.
+Sentry's `dsn`), and `config_set` refuses to write one. A token never goes through the Desk agent,
+and it never asks for one in the chat. When it needs one, it asks for it with `secret_ask`, and
+once you allow that, a **secret box** opens above its message box (in the floating card, or the
+full window when that is open): what to paste, where desk will keep it, a masked field with
+**Show**, and **Create token ↗** (the service's page for a new one, with the scopes desk needs, as
+on an account's card in Settings) and, in a build that has desk's OAuth apps, **Sign in with
+GitHub** (GitLab). Paste it and press **Save** (<kbd>Enter</kbd>): desk writes it into the account's
+`token`, as Settings' **In desk.toml** does (the file readable by you only), drops the account's
+other token source, and takes the file in at once. **Cancel** (or <kbd>Esc</kbd> in the field)
+saves nothing, and so does a box left alone for 15 minutes. The Desk agent hears only *saved* or
+*cancelled*.
+
+<figure class="cut">
+
+![The Desk agent's floating card: you asked to set up GitHub for Acme, a config_set line, Claude's answer asking for the token, then the secret box: Acme's GitHub token, where desk keeps it, the masked field with Show, Create token, Cancel and Save](../../../assets/shots/sess-desk-secret-card.png)
+
+<figcaption>The token goes from this box to Acme's desk.toml; Claude only hears that it was saved.</figcaption>
+</figure>
+
+It can ask for an account's token (`github.0`, `jira.1`, `nagios.0`…), a vault's password
+(`vault.0.password`), the Telegram bot's token or the Telegram app's `api_hash`. From your phone
+it can't: secrets are typed in desk's window only. It can also point at a token instead
+(`token_env`, `token_cmd`, or a vault's `vault` and `item`), and you can always type it in
+[Settings](/orgs/settings/) yourself.
+
+## Wizards
+
+The Desk agent can set desk up with you from the conversation, one question at a time, so you
+never edit a file or open Settings: a **wizard** is a script it follows. Ask *"set up Jira for
+Acme"*, *"connect my phone"*, or click **Set up desk** for the quick start. It reads
+`setup_status` first (what is set up and what is missing: the Claude login of each profile, the
+search folders and the organizations they find, each organization's accounts, servers, workflow
+and worktrees, Telegram, the IDE switch, how many cards) and skips what is done; asks with the
+[question box](/sessions/questions/); writes with `config_set`, `org_add` and `secret_ask`, each
+of which you approve; checks with `setup_status`; and offers the next wizard that fits.
+
+| Wizard | What it sets up |
+|---|---|
+| `quick_start` | the Claude login, a search folder, your first organization, an account for its tickets and code, your first card |
+| `organization` | another organization: its folder, its Claude account, who you are there, its accounts, then worktrees and servers |
+| `github`, `gitlab` | an account: github.com or Enterprise (gitlab.com or your server), the owners or groups it answers for, its token |
+| `jira`, `linear` | an account: the site and projects (the workspace and teams), work time at Done, its API token |
+| `telegram` | the bot and its token, pairing, when it reaches you, each organization's mirror, your account for Desk Control |
+| `servers` | an organization's servers: this machine only, an SSH config file, an Ásbrú import, or hosts one by one |
+| `workflow` | an organization's [ticket workflow](/orgs/workflow/): how its tickets move, then Learn in Settings |
+| `worktrees` | each new card on its own [worktree](/sessions/review/) |
+| `ide` | [Zed](/sessions/editors/) and other ACP editors |
+
+What only you can do it tells you exactly where: logging in to Claude (the toolbar's
+**Claude login**), logging in to your Telegram account and **Set up / Repair**, **Learn** for a
+workflow, closing Ásbrú before an import. A new bot token counts once desk starts again.

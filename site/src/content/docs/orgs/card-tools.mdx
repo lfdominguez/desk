@@ -213,6 +213,9 @@ accounts to use. Those marked *asks* wait for your approval in the permission bo
 | `config_read` | `org` (none: desk's own) | the organization's `desk.toml`, or desk's `settings.toml`, as TOML with every secret's value hidden |
 | `config_set` | `org` (none: desk's own), `key` (a dotted path: `git.worktrees`, `jira.0.url`, one past the last entry adds one), `value` (any JSON; `null` removes the key) | *asks*, showing the file's diff: that key changed, the rest of the file kept, then desk reads its organizations again. Never a secret's value |
 | `org_add` | `path` (a folder's name or full path) | *asks*: the folder made an [organization](/orgs/organizations/#add-an-organization) (its `.desk/desk.toml`): a subfolder of a search folder, or a new one by that name in the first; then desk reads its organizations again |
+| `secret_ask` | `org` (none: desk's own), `key` (the table holding the secret: `github.0`, `vault.0.password`; without `org`, `telegram` or `telegram.api_hash`), `label` | *asks*: the [secret box](/sessions/desk-agent/#secrets) in desk's window, where you paste the token and desk saves it itself; Claude hears only saved or cancelled. Refused from the phone |
+| `setup_status` | none | what of desk is set up and what is missing: Claude logins, search folders, organizations and their accounts (token there or not, never its value), servers, workflow, worktrees, Telegram, the IDE switch, how many cards |
+| `wizard` | `name` (optional) | a [setup wizard](/sessions/desk-agent/#wizards)'s script: its steps, what to ask, the key each answer becomes, how to check it, the docs to cite. No name: the list |
 | `tickets`, `alerts`, `ci` | `org` (optional) | what the [Tickets](/orgs/tickets/), [Alerts](/orgs/alerts/) and [CI](/orgs/ci/) views show |
 | `usage` | none | each Claude account's plan limits |
 | `digest` | `since` (`today`, `yesterday`, `week`) | what was done and what is in flight, as the [Digest](/board/digest/) reads |
