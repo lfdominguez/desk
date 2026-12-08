@@ -19,6 +19,11 @@ day). A release's section here is its notes on GitHub. The format follows
   with GitHub/GitLab** in builds that have it); desk saves what you paste where it belongs, as
   Settings does, and Claude only hears that it was saved. Not from the phone: secrets are typed in
   desk's window only.
+- **Free rein for the infra Claude** (dangerous, off by default). Per organization, in Settings →
+  its Servers part, inside an orange warning (`[approvals] free_rein`): the infra Claude's commands
+  run without asking, except those that remove or destroy something, stop or restart a service,
+  reboot, overwrite a file, touch the firewall, or that it marks critical. Deny lists, file
+  changes and secrets still ask.
 
 ### Changed
 

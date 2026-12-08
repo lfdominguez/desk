@@ -438,6 +438,7 @@ func (u *ui) loadOrg(d *cfgDialog) {
 	d.opts.on["keep_login"] = raw["clear_login"] == false
 	apr, _ := raw["approvals"].(map[string]any)
 	d.opts.on["review"] = apr["review"] == true
+	d.opts.on["free_rein"] = apr["free_rein"] == true
 	srv, _ := raw["servers"].(map[string]any)
 	infra, _ := srv["instructions"].(string)
 	d.opts.ed("infra").SetText(infra)
@@ -561,14 +562,16 @@ func (u *ui) saveOrg(d *cfgDialog) bool {
 		}
 	}
 	delete(out, "clear_login") // the switch's: written only when it keeps the login output
-	if apr, _ := out["approvals"].(map[string]any); d.opts.on["review"] || apr["review"] != nil {
-		apr = maps.Clone(apr) // [approvals] review, written only when on; allow and deny kept
+	if apr, _ := out["approvals"].(map[string]any); d.opts.on["review"] || d.opts.on["free_rein"] || apr["review"] != nil || apr["free_rein"] != nil {
+		apr = maps.Clone(apr) // [approvals] review and free_rein, written only when on; allow and deny kept
 		if apr == nil {
 			apr = map[string]any{}
 		}
-		delete(apr, "review")
-		if d.opts.on["review"] {
-			apr["review"] = true
+		for _, k := range []string{"review", "free_rein"} {
+			delete(apr, k)
+			if d.opts.on[k] {
+				apr[k] = true
+			}
 		}
 		if len(apr) == 0 {
 			delete(out, "approvals")

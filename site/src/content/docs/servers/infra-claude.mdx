@@ -168,6 +168,31 @@ Haiku approved a command in its result, and the audit log records `by: haiku`.
 Only commands are read this way: keys, secrets and file changes always wait for you. With the
 option on, keys that are only Ctrl+C go unasked.
 
+### Free rein
+
+:::danger
+With `free_rein = true` under `[approvals]` (Settings → the organization → Servers → **Free
+rein**, off by default, shown inside a warning), the infra Claude stops asking for most changes.
+Use it only for servers you can afford to break: nobody looks at a command before it runs.
+:::
+
+Its commands and keys run straight away, writes included (installs, edits with `sed -i`, config
+changes, `systemctl reload`, `kubectl apply`…). It still waits for you when:
+
+- the command removes, destroys or stops something: `rm`, `shred`, `dd`, `mkfs`, `kill`, package
+  removal, `docker rm`/`down`, `kubectl delete`/`drain`, `helm uninstall`, `terraform destroy` or
+  `apply`, a cloud CLI's `delete`/`terminate`, `git push --force`, `DROP TABLE`, `DELETE FROM`…;
+- it stops or restarts a service, reboots or shuts down, or touches the firewall (`iptables -F`,
+  `nft flush`, `ufw`);
+- it overwrites a file with `>` (appending with `>>` is fine);
+- Claude marks it `critical`: its prompt says the organization runs with free rein and asks it to
+  mark anything destructive or critical that way;
+- `deny` lists it, as always.
+
+File changes (`file_write`, `file_edit`) and secrets still ask. Claude Code's own permission
+classifier can still stop a command, as without the option. **Let Haiku approve harmless
+commands** keeps working on what does wait.
+
 ## Files
 
 The infra Claude reads and changes a server's files with `file_read`, `file_edit` and

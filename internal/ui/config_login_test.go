@@ -83,6 +83,31 @@ func TestConfigReview(t *testing.T) {
 	}
 }
 
+// TestConfigFreeRein: the Servers part's warned "Free rein" switch reads and
+// writes [approvals] free_rein beside review, and off drops the key.
+func TestConfigFreeRein(t *testing.T) {
+	h := newHarness(t)
+	h.orgToml("Acme", "record = true\n[approvals]\nreview = true\n")
+	for i, want := range []bool{true, false} {
+		h.u.openConfig("Acme")
+		h.u.cfg.set.sub["Acme"] = "servers"
+		h.frame()
+		if h.u.cfg.opts.on["free_rein"] == want || !h.has("WARNING: the infra Claude asks only before") {
+			t.Fatalf("%d: read as %v, or no warning", i, h.u.cfg.opts.on["free_rein"])
+		}
+		h.clickButton("cfgFreeRein")
+		h.u.saveConfig()
+		h.frame()
+		c, err := orgs.Load(h.u.root, "Acme")
+		if err != nil || c.Approvals.FreeRein != want || !c.Approvals.Review {
+			t.Fatalf("want %v: %+v %v", want, c.Approvals, err)
+		}
+	}
+	if b, _ := os.ReadFile(orgs.File(h.u.root, "Acme")); strings.Contains(string(b), "free_rein") {
+		t.Errorf("off kept the key:\n%s", b)
+	}
+}
+
 // TestConfigInfraInstructions: the Servers part's instructions for the infra
 // Claude read and write [servers] instructions, keeping its other keys; an
 // emptied field drops the key, and the table once nothing is left.

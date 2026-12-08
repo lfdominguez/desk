@@ -76,6 +76,18 @@ func (u *ui) cfgServers(gtx layout.Context) layout.Dimensions {
 		"Its banner and message of the day stay above a pane's first prompt, as plain text; off, the screen is cleared once desk's shell integration is in.")
 	review := toggle("cfgReview", "review", "Let Haiku approve harmless commands", // [approvals] review
 		"A command left waiting for you a minute runs when Haiku reads it as fully understood, editing or removing nothing and changing no service (new files are fine); else it keeps waiting and the Claudes hear why. Ctrl+C goes unasked.")
+	free := kit.Boxed(kit.COrangeSoft, kit.COrange, kit.RCtl, layout.UniformInset(10), func(gtx layout.Context) layout.Dimensions { // [approvals] free_rein
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(kit.Icon(13, kit.COrange, kit.IcoWarn)),
+					layout.Rigid(kit.HGap(6)),
+					layout.Flexed(1, k.LblFill("WARNING: the infra Claude asks only before what removes something or is critical", 12, kit.COrange, kit.Semi(kit.Sans))))
+			}),
+			layout.Rigid(kit.VGap(8)),
+			layout.Rigid(toggle("cfgFreeRein", "free_rein", "Free rein",
+				"Its other commands run on this organization's servers without asking you: installs, edits, config changes. It still asks before deleting, stopping or restarting, rebooting, and firewall or network changes, and for what [approvals] deny lists, file edits and secrets. Only for servers you can afford to break.")))
+	})
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(kit.VGap(18)),
 		layout.Rigid(k.Caption("Servers")),
@@ -83,6 +95,8 @@ func (u *ui) cfgServers(gtx layout.Context) layout.Dimensions {
 		layout.Rigid(login),
 		layout.Rigid(kit.VGap(12)),
 		layout.Rigid(review),
+		layout.Rigid(kit.VGap(12)),
+		layout.Rigid(free),
 		layout.Rigid(kit.VGap(12)),
 		layout.Rigid(kit.VGap(4)),
 		layout.Rigid(k.Lbl(state, 12, kit.CText2, kit.Mono)),

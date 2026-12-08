@@ -253,7 +253,7 @@ func StartClaude(dir, host string, send func(claudeMsg), tab *Tab) (*Claude, err
 			"mcp__desk__file_read,mcp__desk__file_edit,mcp__desk__file_write,mcp__desk__add_host,"+
 			"mcp__desk__servers,mcp__desk__add_server,mcp__desk__edit_server,mcp__desk__remove_server,"+
 			"mcp__desk__drawings,mcp__desk__drawing_read,mcp__desk__drawing_edit,mcp__desk__drawing_suggest",
-		"--append-system-prompt", systemPrompt(tab.org, host, org.describe())+orgInstructions(org.Instructions)+claude.Soul(deskorgs.Soul(deskorgs.Root(), tab.org))+claude.AboutUser(deskorgs.AboutMe(deskorgs.Root(), tab.org)))...)
+		"--append-system-prompt", systemPrompt(tab.org, host, org.describe())+freeReinPrompt(org)+orgInstructions(org.Instructions)+claude.Soul(deskorgs.Soul(deskorgs.Root(), tab.org))+claude.AboutUser(deskorgs.AboutMe(deskorgs.Root(), tab.org)))...)
 	if err != nil {
 		return fail(err)
 	}
