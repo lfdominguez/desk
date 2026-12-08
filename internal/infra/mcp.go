@@ -45,8 +45,9 @@ var mcpTools = []map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"command": map[string]any{"type": "string", "description": "A single shell command line."},
-				"effect": map[string]any{"type": "string", "enum": []string{"read", "write"},
+				"effect": map[string]any{"type": "string", "enum": []string{"read", "write", "critical"},
 					"description": "read: changes nothing anywhere (no files, services, packages, users, network state). " +
+						"critical: removes or destroys something, stops or restarts a service, reboots, or touches the firewall, network or SSH. " +
 						"Anything else, or if you are not sure: write."},
 				"reason": map[string]any{"type": "string", "description": "One short sentence for the user: why this command."},
 				"explain": map[string]any{"type": "array",
@@ -75,9 +76,10 @@ var mcpTools = []map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"keys": map[string]any{"type": "string", "description": "e.g. \"P\", \"q\", \"<ctrl-c>\", \"y<enter>\"."},
-				"effect": map[string]any{"type": "string", "enum": []string{"read", "write"},
+				"effect": map[string]any{"type": "string", "enum": []string{"read", "write", "critical"},
 					"description": "read: only changes the view (sorting, scrolling, quitting a viewer). " +
-						"write: anything the program may act on (kill a process, answer yes, save). Not sure: write."},
+						"write: anything the program may act on (answer yes, save). " +
+						"critical: removes or destroys something, kills a process, confirms a drop or a delete. Not sure: write."},
 				"reason": map[string]any{"type": "string", "description": "One short sentence for the user: why these keys."},
 				"pane":   paneProp,
 			},
@@ -829,7 +831,7 @@ func (t *Tab) callTool(c toolCall) toolResult {
 		if compound.MatchString(a.Command) && len(a.Explain) == 0 {
 			return toolResult{Text: "not run: this command chains several pieces; call run again with explain, one entry per piece", IsError: true}
 		}
-		cmd, note, denied := t.gate(a.Command, a.Reason, needsApproval(a.Effect, a.Command), false, p.id, a.Explain...)
+		cmd, note, denied := t.gate(a.Command, a.Reason, runWhy(t.orgCfg, a.Effect, a.Command), false, p.id, a.Explain...)
 		if denied != nil {
 			return *denied
 		}
@@ -844,11 +846,7 @@ func (t *Tab) callTool(c toolCall) toolResult {
 			return toolResult{IsError: true, Text: fmt.Sprintf("pane %d is at an idle shell prompt: send_keys only talks to running programs. "+
 				"Use run instead; for htop or tail -f give it a short timeout_seconds so it keeps running.", p.id)}
 		}
-		why := ""
-		if a.Effect != "read" {
-			why = "Claude marked these keys as a write"
-		}
-		keys, note, denied := t.gate(a.Keys, a.Reason, why, true, p.id)
+		keys, note, denied := t.gate(a.Keys, a.Reason, keysWhy(t.orgCfg, a.Effect), true, p.id)
 		if denied != nil {
 			return *denied
 		}
