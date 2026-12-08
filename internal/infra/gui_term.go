@@ -522,8 +522,8 @@ func (u *ui) grid(gtx layout.Context, t *guiTab, i int, p guiPane, area image.Re
 	}
 
 	// blocks and their badges (Claude, pinned, exit, time): drawn at the right
-	// end of the first row with room for them, the command line first, else
-	// on a slim line of their own at the bottom of the card
+	// end of the command line or the last row when it has room, else on a
+	// slim line of their own at the bottom of the card
 	type badge struct {
 		s string
 		c color.NRGBA
@@ -567,16 +567,7 @@ func (u *ui) grid(gtx layout.Context, t *guiTab, i int, p guiPane, area image.Re
 				w += textWidth(u.sh, monoFont, small, b.s, &v.glyphs) + gtx.Dp(10)
 			}
 			bl.left = inner.Max.X - gtx.Dp(4) - w
-			rows := []int{k}
-			for r := j - 1; r > k; r-- {
-				rows = append(rows, r)
-			}
-			for _, r := range rows {
-				if end[r] < bl.left-gtx.Dp(8) {
-					bl.row = r
-					break
-				}
-			}
+			bl.row = badgeRow(end, k, j, bl.left-gtx.Dp(8))
 			if bl.row < 0 && len(bl.badges) > 0 {
 				extra[j-1] = rowH * 3 / 4
 			}
@@ -1347,6 +1338,19 @@ func drawRun(ops *op.Ops, sh *text.Shaper, f font.Font, size fixed.Int26_6, s st
 func drawText(ops *op.Ops, sh *text.Shaper, f font.Font, size fixed.Int26_6, s string, x, baseline int, c color.NRGBA, gl *[]text.Glyph) {
 	shape(sh, f, size, s, gl)
 	paintGlyphs(ops, sh, x, baseline, c, *gl)
+}
+
+// badgeRow is the row of rows [k, j) whose text ends before limit that a
+// block's badges go on: the command line, else the last row, else -1 (a line
+// of their own). Never a middle row, where they read as a result of that line.
+func badgeRow(end []int, k, j, limit int) int {
+	if end[k] < limit {
+		return k
+	}
+	if j-1 > k && end[j-1] < limit {
+		return j - 1
+	}
+	return -1
 }
 
 func textWidth(sh *text.Shaper, f font.Font, size fixed.Int26_6, s string, gl *[]text.Glyph) int {
