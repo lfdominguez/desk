@@ -637,6 +637,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		if d.Ticket != "" && !e.Error {
 			defer u.makeTicket(id, d.Ticket, d.Body) // once the card's status below is set: it sends again
 		}
+		to := "" // the column it ends in, if another
 		switch {
 		case e.Error && e.Text != "":
 			c.Status, c.Note = kanban.StatusFailed, firstLine(e.Text)
@@ -646,10 +647,10 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 			c.Status, c.Note = kanban.StatusWaiting, "Stopped"
 		case len(e.Denied) > 0:
 			c.Status, c.Note = kanban.StatusBlocked, "Needs permission for "+strings.Join(slices.Compact(e.Denied), ", ")+": open in terminal"
-			u.moveTo(id, "Blocked")
+			to = "Blocked"
 		case d.Status == kanban.StatusBlocked:
 			c.Status, c.Note = kanban.StatusBlocked, d.Note
-			u.moveTo(id, "Blocked")
+			to = "Blocked"
 		case u.backgrounded(id) != "": // the turn ended, the work didn't: Claude takes a turn of its own when they finish
 			c.Status, c.Note = kanban.StatusWorking, u.backgrounded(id)
 			if d.Status == kanban.StatusDone || d.Status == claude.Closed { // never up for review while work runs: held for the turn that ends idle, unless it says otherwise
@@ -657,16 +658,22 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 			}
 		case d.Status == claude.Closed && u.said[id]: // the user said it's done, in their own words
 			c.Status, c.Note = kanban.StatusDone, ""
-			u.moveTo(id, "Done")
+			to = "Done"
 		case d.Status == kanban.StatusDone || d.Status == claude.Closed: // Claude's done is a review: only the user moves a card to Done
 			c.Status, c.Note = kanban.StatusReview, d.Note
-			u.moveTo(id, "Review")
+			to = "Review"
 		default:
 			c.Status, c.Note = kanban.StatusWaiting, ""
 		}
 		if why := u.overBudget(c); why != "" && c.Status != kanban.StatusFailed {
 			c.Status, c.Note = kanban.StatusWaiting, "Paused: over "+why
 			u.say(id, "error", "Paused: this session is over "+why+". What other Claudes send it waits; your next message continues it.")
+		}
+		if c.Status != kanban.StatusWorking && !u.infraHolds(id, to, true) && to != "" { // its infra Claude at work keeps it Working (infrawork.go)
+			u.moveTo(id, to)
+		}
+		if c = u.b.Card(id); c == nil { // looked up again: a move leaves c at another card's slot
+			return
 		}
 		if c.Status != kanban.StatusWorking { // the user's word holds through the turns Claude takes while its work runs, no longer
 			delete(u.said, id)
@@ -676,7 +683,7 @@ func (u *ui) onEvent(id string, base float64, e claude.Event) {
 		u.stopTasks(id)
 		delete(u.procs, id)
 		delete(u.asks, id)
-		if c.Status == kanban.StatusWorking {
+		if c.Status == kanban.StatusWorking && !u.infraHolding(c) {
 			c.Status, c.Note = kanban.StatusFailed, "Claude exited"
 		}
 		if e.Text != "" {

@@ -113,6 +113,7 @@ type ui struct {
 	ciList     layout.List
 	infra      *infra.Workspace              // the servers; nil in tests
 	infraStat  []infra.TabStatus             // its tabs as last told, for Desk Control's Infra topics (remote_infra.go)
+	infraHeld  map[string]*infraHold         // the cards Working for their infra Claude, by id (infrawork.go)
 	tree       []infra.Org                   // its host tree, read once a frame
 	infraTasks []infra.Task                  // and the server tasks cards handed it
 	infraOn    bool                          // the workspace is what the user looks at
@@ -541,6 +542,7 @@ func (u *ui) frame(gtx layout.Context) {
 	u.reapTerms()
 	u.loginFrame()
 	u.infraFrame()
+	u.infraWork()
 	id, _ := u.termCard()
 	u.shownTerm.Store(id)
 	u.sweepSels(gtx.Now)

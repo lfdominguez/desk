@@ -32,7 +32,9 @@ From top to bottom:
      **⇄ _org_ infra** pill. See [Cards and servers](/servers/cards/).
 2. **The title**, up to three lines.
 3. **The status line**: the state in words and, after a colon, its reason:
-   - "Working", in purple, while Claude takes its turn.
+   - "Working", in purple, while Claude takes its turn, or while the card's own infra Claude works on the
+     servers ("Working: Its infra Claude is on the servers"). See
+     [Cards and servers](/servers/cards/#on-the-card).
    - "Your turn: …", in blue, when Claude is waiting on you: a question, an answer to look over, a permission to grant.
    - "Blocked by agent: …", in orange, when Claude reports it can't go on (for example, "Waiting on the IdP metadata from IT").
    - "Failed: …", in red, when the session ended with an error.

@@ -57,6 +57,7 @@ func rmInfraKey(org string) string { return "infra:" + org }
 // catches the topics up.
 func (u *ui) infraStatus(ss []infra.TabStatus) {
 	u.infraStat = ss
+	u.infraWork()
 	u.remoteKick()
 }
 
