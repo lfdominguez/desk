@@ -733,16 +733,16 @@ func TestLoginAndAuthorize(t *testing.T) {
 
 func TestUnlockingAsksTheUser(t *testing.T) {
 	ctx := context.Background()
-	if s, ok := askUser("x", true); s != "" || ok {
+	if s, ok := askUser("", nil, "x", true); s != "" || ok {
 		t.Error("no workspace: nobody to ask")
 	}
 	locked := func() (string, error) { return "", &deskvault.LockedError{} }
 
 	qs := lbFakeAsk(t, func(int, *question) (string, bool) { return "", false })
-	if _, err := unlocking(ctx, deskorgs.Vault{Name: "pb", Kind: "passbolt"}, locked); err == nil || err.Error() != "the user cancelled the vault unlock" {
+	if _, err := unlocking(ctx, "", deskorgs.Vault{Name: "pb", Kind: "passbolt"}, locked); err == nil || err.Error() != "the user cancelled the vault unlock" {
 		t.Errorf("cancel: %v", err)
 	}
-	if _, err := unlocking(ctx, deskorgs.Vault{Name: "bw", Kind: "bitwarden"}, locked); err == nil {
+	if _, err := unlocking(ctx, "", deskorgs.Vault{Name: "bw", Kind: "bitwarden"}, locked); err == nil {
 		t.Error("cancel must fail")
 	}
 	if len(*qs) != 2 || (*qs)[0].title != "Passbolt passphrase · pb" || !(*qs)[0].masked || (*qs)[1].title != "Master password · bw" {
@@ -752,7 +752,7 @@ func TestUnlockingAsksTheUser(t *testing.T) {
 	// a one-time code, then the vault answers
 	qs = lbFakeAsk(t, func(int, *question) (string, bool) { return " 123456 ", true })
 	calls := 0
-	got, err := unlocking(ctx, deskorgs.Vault{Name: "v"}, func() (string, error) {
+	got, err := unlocking(ctx, "", deskorgs.Vault{Name: "v"}, func() (string, error) {
 		if calls++; calls == 1 {
 			return "", &deskvault.LockedError{Code: true}
 		}
@@ -762,29 +762,29 @@ func TestUnlockingAsksTheUser(t *testing.T) {
 		t.Errorf("code: %q %v %+v", got, err, *qs)
 	}
 	lbFakeAsk(t, func(int, *question) (string, bool) { return "", false })
-	if _, err := unlocking(ctx, deskorgs.Vault{Name: "v"}, func() (string, error) { return "", &deskvault.LockedError{Code: true} }); err == nil || err.Error() != "the user cancelled the one-time code" {
+	if _, err := unlocking(ctx, "", deskorgs.Vault{Name: "v"}, func() (string, error) { return "", &deskvault.LockedError{Code: true} }); err == nil || err.Error() != "the user cancelled the one-time code" {
 		t.Errorf("code cancel: %v", err)
 	}
 
 	// an empty answer leaves it locked: five tries, then give up
 	qs = lbFakeAsk(t, func(int, *question) (string, bool) { return "", true })
-	if _, err := unlocking(ctx, deskorgs.Vault{Name: "v"}, locked); err == nil || err.Error() != `vault "v" stayed locked` || len(*qs) != 5 {
+	if _, err := unlocking(ctx, "", deskorgs.Vault{Name: "v"}, locked); err == nil || err.Error() != `vault "v" stayed locked` || len(*qs) != 5 {
 		t.Errorf("stays locked: %v after %d asks", err, len(*qs))
 	}
 	// Unlock's own failure ends it
 	lbFakeAsk(t, func(int, *question) (string, bool) { return "fake-pw", true })
-	if _, err := unlocking(ctx, deskorgs.Vault{Name: "v"}, locked); err == nil || !strings.Contains(err.Error(), "is not bitwarden or passbolt") {
+	if _, err := unlocking(ctx, "", deskorgs.Vault{Name: "v"}, locked); err == nil || !strings.Contains(err.Error(), "is not bitwarden or passbolt") {
 		t.Errorf("unlock error: %v", err)
 	}
 	// anything else passes through without asking
 	qs = lbFakeAsk(t, func(int, *question) (string, bool) { return "", true })
-	if _, err := unlocking(ctx, deskorgs.Vault{Name: "v"}, func() (int, error) { return 0, errors.New("boom") }); err == nil || err.Error() != "boom" || len(*qs) != 0 {
+	if _, err := unlocking(ctx, "", deskorgs.Vault{Name: "v"}, func() (int, error) { return 0, errors.New("boom") }); err == nil || err.Error() != "boom" || len(*qs) != 0 {
 		t.Errorf("other error: %v", err)
 	}
 
 	// a locked desk vault asks too, and the cancel reaches search, get and login
 	lbFakeAsk(t, func(int, *question) (string, bool) { return "", false })
-	d := deskVault{deskorgs.Vault{Name: "lbpb", Kind: "passbolt", URL: "https://pb.example.com"}}
+	d := deskVault{v: deskorgs.Vault{Name: "lbpb", Kind: "passbolt", URL: "https://pb.example.com"}}
 	if _, err := d.search(ctx, ""); err == nil || !strings.Contains(err.Error(), "cancelled") {
 		t.Errorf("search: %v", err)
 	}
@@ -864,9 +864,9 @@ func TestSSHAskPrompts(t *testing.T) {
 	qs := lbFakeAsk(t, func(i int, q *question) (string, bool) { return fmt.Sprint("answer", i), i < 4 })
 	dir := filepath.Join(t.TempDir(), "Acme", infraDir)
 	write(t, filepath.Join(orgOfInfra(dir), ".desk", serversFile), "Host srv\n    #@ password-raw fake-raw\nHost vlt\n    #@ vault nope\n    #@ password x\n")
-	asked := 0
+	pane := &Term{}
 	var o sshc.Options
-	sshAsk(&o, "srv", dir, func() { asked++ })
+	sshAsk(&o, "srv", dir, pane)
 	if a, err := o.Prompt("Are you sure you want to continue connecting (yes/no/[fingerprint])? ", true); a != "answer0" || err != nil ||
 		(*qs)[0].title != "ssh srv · Are you sure you want to continue connecting (yes/no/[fingerprint])?" || (*qs)[0].masked {
 		t.Errorf("host key: %q %v %+v", a, err, (*qs)[0])
@@ -882,10 +882,10 @@ func TestSSHAskPrompts(t *testing.T) {
 	if q := (*qs)[2]; q.title != "ssh srv · srv's Password:  (the vault password was rejected)" || !q.masked {
 		t.Errorf("retry: %+v", q)
 	}
-	if asked != 3 {
-		t.Errorf("asked %d", asked)
+	if q := (*qs)[2]; !pane.reached || q.term != pane || q.dir != dir {
+		t.Errorf("whose: reached %v, %+v", pane.reached, q)
 	}
-	sshAsk(&o, "vlt", dir, func() {})
+	sshAsk(&o, "vlt", dir, nil)
 	if _, ok := o.Password(); ok {
 		t.Error("a vault that fails has no password")
 	}

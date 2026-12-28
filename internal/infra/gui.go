@@ -248,9 +248,8 @@ type guiState struct {
 	Active     int
 	Group      string // dir of the group view, "" when off
 	Approval   *guiApproval
-	Waiting    []Wait // every tab's approvals, oldest tab first (waiting.go)
-	Ask        string // title of the question waiting for the user
-	AskMasked  bool
+	Waiting    []Wait   // every tab's approvals, oldest tab first (waiting.go)
+	Asks       []guiAsk // the questions waiting for the user, oldest first (waiting.go)
 	Pal        []guiPal
 	PalOpen    bool // Pal is loaded for the open palette
 	Flash, Err string
@@ -313,8 +312,9 @@ func (d *driver) snapshot(m *model) *guiState {
 		s.Approval = guiApprovalOf(t, t.pending[0])
 	}
 	s.Waiting = waitingIn(m)
-	if len(m.asks) > 0 {
-		s.Ask, s.AskMasked = m.asks[0].title, m.asks[0].masked
+	for _, q := range m.asks {
+		org, card := m.whose(q)
+		s.Asks = append(s.Asks, guiAsk{q, org, card, q.title, q.masked})
 	}
 	if d.palOpen {
 		s.PalOpen = true
@@ -460,18 +460,19 @@ func (d *driver) answer(verdict, cmd string) {
 	})
 }
 
-// reply answers the question on screen (a vault passphrase…); !ok cancels.
-func (d *driver) reply(text string, ok bool) {
+// reply answers q, the question on screen (a vault passphrase…); !ok cancels.
+// Others may wait before it, so it is never "the first".
+func (d *driver) reply(q *question, text string, ok bool) {
 	d.act(func(m *model) {
-		if len(m.asks) == 0 {
-			return
+		i := slices.Index(m.asks, q)
+		if i < 0 {
+			return // answered already
 		}
 		if ok {
-			m.asks[0].text = text
-			d.key(m, "enter")
-		} else {
-			d.key(m, "esc")
+			q.done <- text
 		}
+		close(q.done)
+		m.asks = slices.Delete(slices.Clone(m.asks), i, i+1)
 	})
 }
 
@@ -521,13 +522,18 @@ func (u *ui) shortcut(e key.Event) bool {
 	if u.onlyCard != "" && u.tab() == nil && !keys.Is("infra.palette", e) {
 		return false // the card's tab is closed: the active one isn't on screen
 	}
+	press := func(k string) {
+		if u.ask() == nil { // the sheet is over the panes these act on
+			d.press(k)
+		}
+	}
 	switch name := string(e.Name); {
 	case keys.Is("infra.palette", e):
 		u.openPalette()
 	case keys.Is("infra.pane", e):
-		d.press("ctrl+t")
+		press("ctrl+t")
 	case keys.Is("infra.close", e):
-		d.press("ctrl+w")
+		press("ctrl+w")
 	case keys.Is("infra.claude", e):
 		u.claude = !u.claude
 		u.saveLayout()
@@ -538,12 +544,12 @@ func (u *ui) shortcut(e key.Event) bool {
 			d.group(groupKey(t.Dir, t.Group))
 		}
 	case keys.Is("infra.suggest", e):
-		d.press("ctrl+y")
+		press("ctrl+y")
 		u.wantTerm = true
 	case keys.Is("infra.password", e):
-		d.press("alt+p")
+		press("alt+p")
 	case keys.Is("infra.pin", e):
-		d.press("ctrl+s")
+		press("ctrl+s")
 	case keys.Is("infra.composer", e):
 		u.toggleComposer = true
 	case keys.Is("infra.files", e):

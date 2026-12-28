@@ -129,8 +129,8 @@ func (u *ui) waitingCard(gtx layout.Context) {
 }
 
 // openWaiting shows where w waits: a card's beside its chat (in its own
-// window when detached), any other in the servers view. A question shows
-// over any org's servers.
+// window when detached), any other in the servers view. A question
+// whose org isn't known shows over any org's servers.
 func (u *ui) openWaiting(w infra.Wait) {
 	u.infra.OpenWaiting(w.ID)
 	c := u.cardOfKey(w.Card)

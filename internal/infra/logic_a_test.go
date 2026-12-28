@@ -1641,24 +1641,12 @@ func TestUpdateMiscMsgsA(t *testing.T) {
 	q1 := &question{title: "passphrase", done: make(chan string, 1)}
 	r, _ := m.update(questionMsg{q1})
 	m = r.(model)
-	q1.text = "s3cret"
-	r, _ = m.update(keyA("x"))
-	m = r.(model)
-	if len(m.asks) != 1 {
-		t.Fatal("other keys leave the question")
+	for _, k := range []string{"x", "enter", "esc"} { // the sheet answers, by the question (driver.reply)
+		r, _ = m.update(keyA(k))
+		m = r.(model)
 	}
-	r, _ = m.update(keyA("enter"))
-	m = r.(model)
-	if s, ok := <-q1.done; !ok || s != "s3cret" || len(m.asks) != 0 {
-		t.Errorf("enter answers: %q %v", s, ok)
-	}
-	q2 := &question{done: make(chan string, 1)}
-	r, _ = m.update(questionMsg{q2})
-	m = r.(model)
-	r, _ = m.update(keyA("esc"))
-	m = r.(model)
-	if _, ok := <-q2.done; ok || len(m.asks) != 0 {
-		t.Error("esc cancels")
+	if len(m.asks) != 1 || len(q1.done) != 0 {
+		t.Error("a key answered a question that may not be on screen")
 	}
 }
 

@@ -49,8 +49,8 @@ var passwordPrompt = regexp.MustCompile(`(?i)password[^:]*:\s*$`)
 
 // sshAsk sets o's questions for host: the vault's password (the host's
 // #@ password) on the first try, then the ask sheet, masked unless the
-// answer may echo (yes/no). asked runs before each question.
-func sshAsk(o *sshc.Options, host, dir string, asked func()) {
+// answer may echo (yes/no). t is the pane that connects, nil for one-off work.
+func sshAsk(o *sshc.Options, host, dir string, t *Term) {
 	ref := passwordRef(dir, host)
 	var mu sync.Mutex
 	vaultErr, used := "", false
@@ -69,7 +69,9 @@ func sshAsk(o *sshc.Options, host, dir string, asked func()) {
 		return pw, true
 	}
 	o.Prompt = func(prompt string, echo bool) (string, error) {
-		asked()
+		if t != nil {
+			t.markReached()
+		}
 		prompt = strings.TrimSpace(prompt)
 		mu.Lock()
 		if passwordPrompt.MatchString(prompt) {
@@ -82,7 +84,7 @@ func sshAsk(o *sshc.Options, host, dir string, asked func()) {
 			}
 		}
 		mu.Unlock()
-		a, ok := askUser("ssh "+host+" · "+prompt, !echo)
+		a, ok := askUser(dir, t, "ssh "+host+" · "+prompt, !echo)
 		if !ok {
 			return "", errors.New("not answered")
 		}
@@ -100,7 +102,7 @@ func sshClient(ctx context.Context, host, dir string) (*sshc.Client, func(), err
 		return nil, nil, err
 	}
 	o := sshOpts(host, dir)
-	sshAsk(&o, host, dir, func() {})
+	sshAsk(&o, host, dir, nil)
 	return sshPool.Get(ctx, host, o)
 }
 
@@ -217,7 +219,7 @@ func (t *Term) connect(p *sshProc, host, dir string) {
 	release := func() {}
 	if err == nil {
 		o := sshOpts(host, dir)
-		sshAsk(&o, host, dir, func() { t.markReached() })
+		sshAsk(&o, host, dir, t)
 		o.Logf = func(f string, a ...any) { t.print(fmt.Sprintf(f, a...)) }
 		o.Step = t.step // heard only when the pool dials for this pane
 		c, release, err = sshPool.Get(p.ctx, host, o)

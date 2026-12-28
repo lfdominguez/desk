@@ -411,8 +411,8 @@ func TestGMSnapshot(t *testing.T) {
 	if a := st.Approval; a == nil || a.Host != "db1" || a.Cmd != "rm x" || !a.Keys || !a.Secret || !a.Blocked || a.Org != "Acme" || a.Tab != "web1" {
 		t.Errorf("approval %+v", st.Approval)
 	}
-	if st.Ask != "Vault passphrase" || !st.AskMasked || !st.PalOpen || len(st.Pal) == 0 || st.Flash != "f" || st.Err != "e" {
-		t.Errorf("ask %q %v pal %v %d", st.Ask, st.AskMasked, st.PalOpen, len(st.Pal))
+	if len(st.Asks) != 1 || st.Asks[0].Title != "Vault passphrase" || !st.Asks[0].Masked || !st.PalOpen || len(st.Pal) == 0 || st.Flash != "f" || st.Err != "e" {
+		t.Errorf("ask %v %d pal %v %d", st.Asks, len(st.Asks), st.PalOpen, len(st.Pal))
 	}
 	tb.pending[0].pane = 9 // a pane that is gone: no host
 	if st := (&driver{}).snapshot(m); st.Approval.Host != "" || st.PalOpen || st.Pal != nil {
@@ -552,7 +552,7 @@ func TestGMDriverActions(t *testing.T) {
 	d.clearContext()
 	d.pin(1)
 	d.answer("y", "")
-	d.reply("x", true)
+	d.reply(&question{}, "x", true)
 	if h.runActs(none) != 7 {
 		t.Error("actions without a tab")
 	}
@@ -686,14 +686,14 @@ func TestGMAnswerAndReply(t *testing.T) {
 
 	q := &question{title: "pass", done: make(chan string, 1)}
 	m.asks = []*question{q}
-	h.d.reply("hunter2", true)
+	h.d.reply(q, "hunter2", true)
 	h.runActs(m)
 	if v, ok := <-q.done; !ok || v != "hunter2" || len(m.asks) != 0 {
 		t.Errorf("reply %q %v", v, ok)
 	}
 	q2 := &question{title: "pass", done: make(chan string, 1)}
 	m.asks = []*question{q2}
-	h.d.reply("x", false)
+	h.d.reply(q2, "x", false)
 	h.runActs(m)
 	if _, ok := <-q2.done; ok || len(m.asks) != 0 {
 		t.Error("cancel sends nothing")

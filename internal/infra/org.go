@@ -53,6 +53,7 @@ import (
 //	allow = ["systemctl status *", "journalctl *"] # never ask (single commands only)
 //	deny = ["* --force*", "reboot*"]               # always ask, even for reads
 type orgConfig struct {
+	dir       string // its infra dir, which names the org to the ask sheet
 	Vaults    []VaultCfg
 	Nagios    []SourceCfg
 	Metrics   []SourceCfg
@@ -173,7 +174,9 @@ func loadOrg(dir string) (*orgConfig, error) {
 	if err != nil {
 		return nil, err
 	}
-	return fromDesk(c), nil
+	o := fromDesk(c)
+	o.dir = dir
+	return o, nil
 }
 
 // fromDesk is the Org desk.toml describes.
@@ -290,7 +293,7 @@ func (o *orgConfig) vault(name string) (vault, VaultCfg, error) {
 		var v vault
 		switch c.Type {
 		case "passbolt", "bitwarden", "vaultwarden":
-			v = deskVault{c.desk}
+			v = deskVault{c.desk, o.dir}
 		case "hashicorp":
 			v = hashiVault{cfg: c}
 		default: // desk speaks to vaults in Go only, never through a CLI
@@ -339,7 +342,7 @@ func (o *orgConfig) login(ctx context.Context, s SourceCfg) (user, pass string, 
 		return c[0], c[1], nil
 	}
 	user = s.user
-	pass, err = unlocking(ctx, o.deskVault(s.secret.Vault), func() (string, error) { return deskvault.Resolve(ctx, o.deskVaults(), *s.secret) })
+	pass, err = unlocking(ctx, o.dir, o.deskVault(s.secret.Vault), func() (string, error) { return deskvault.Resolve(ctx, o.deskVaults(), *s.secret) })
 	if err != nil {
 		return "", "", fmt.Errorf("login for %s: %w", s.Name, err)
 	}
@@ -387,11 +390,15 @@ func (o *orgConfig) authorize(ctx context.Context, s SourceCfg, req *http.Reques
 
 // deskVault is a Passbolt or Bitwarden vault opened by desk's internal/vault:
 // unlocked once for desk's links and the infra Claude alike. A locked one asks
-// its password (or one-time code) in the workspace's ask sheet.
-type deskVault struct{ v deskorgs.Vault }
+// its password (or one-time code) in the workspace's ask sheet, over the org
+// of infra dir dir.
+type deskVault struct {
+	v   deskorgs.Vault
+	dir string
+}
 
 func (d deskVault) search(ctx context.Context, q string) ([]vaultItem, error) {
-	es, err := unlocking(ctx, d.v, func() ([]deskvault.Entry, error) { return deskvault.List(ctx, d.v) })
+	es, err := unlocking(ctx, d.dir, d.v, func() ([]deskvault.Entry, error) { return deskvault.List(ctx, d.v) })
 	if err != nil {
 		return nil, err
 	}
@@ -415,13 +422,13 @@ func (d deskVault) get(ctx context.Context, id string) (vaultItem, error) {
 	}
 	it := items[i]
 	stepOf(ctx)("Reading its password", false)
-	it.Password, err = unlocking(ctx, d.v, func() (string, error) { return deskvault.Get(ctx, d.v, id, "password") })
+	it.Password, err = unlocking(ctx, d.dir, d.v, func() (string, error) { return deskvault.Get(ctx, d.v, id, "password") })
 	return it, err
 }
 
 // unlocking runs f, and while v is locked asks the user for its password (or
-// the one-time code its server wants) and unlocks it.
-func unlocking[T any](ctx context.Context, v deskorgs.Vault, f func() (T, error)) (T, error) {
+// the one-time code its server wants) and unlocks it. dir: the org's infra dir.
+func unlocking[T any](ctx context.Context, dir string, v deskorgs.Vault, f func() (T, error)) (T, error) {
 	var pw string
 	for range 5 {
 		r, err := f()
@@ -433,7 +440,7 @@ func unlocking[T any](ctx context.Context, v deskorgs.Vault, f func() (T, error)
 		code := ""
 		if le.Code {
 			step("Waiting for your one-time code · "+v.Name, true)
-			c, ok := askUser("One-time code · "+v.Name, false)
+			c, ok := askUser(dir, nil, "One-time code · "+v.Name, false)
 			if !ok {
 				return r, errors.New("the user cancelled the one-time code")
 			}
@@ -444,7 +451,7 @@ func unlocking[T any](ctx context.Context, v deskorgs.Vault, f func() (T, error)
 				title = "Passbolt passphrase · " + v.Name
 			}
 			step("Waiting for your "+strings.ToLower(strings.TrimSuffix(title, " · "+v.Name))+" · "+v.Name, true)
-			p, ok := askUser(title, true)
+			p, ok := askUser(dir, nil, title, true)
 			if !ok {
 				return r, errors.New("the user cancelled the vault unlock")
 			}
@@ -462,20 +469,22 @@ func unlocking[T any](ctx context.Context, v deskorgs.Vault, f func() (T, error)
 // question is a line desk asks the user for (a passphrase, a 2FA code) on
 // behalf of an integration.
 type question struct {
+	dir    string // the infra dir of the org it is for
+	term   *Term  // the pane whose connection asks, nil for none's
 	title  string
 	masked bool
-	text   string
 	done   chan string // closed without a value when cancelled
 }
 
 type questionMsg struct{ q *question }
 
-// askUser blocks a tool call until the user answers in the ask sheet.
-func askUser(title string, masked bool) (string, bool) {
+// askUser blocks a tool call until the user answers in the ask sheet, shown
+// where whose says: dir's org, and term's card when a pane asks.
+func askUser(dir string, term *Term, title string, masked bool) (string, bool) {
 	if dispatch == nil {
 		return "", false
 	}
-	q := &question{title: title, masked: masked, done: make(chan string, 1)}
+	q := &question{dir: dir, term: term, title: title, masked: masked, done: make(chan string, 1)}
 	dispatch(questionMsg{q})
 	s, ok := <-q.done
 	return s, ok

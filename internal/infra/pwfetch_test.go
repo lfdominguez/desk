@@ -114,18 +114,18 @@ func TestUnlockingSteps(t *testing.T) {
 	ctx := withStep(context.Background(), func(n string, u bool) { got = append(got, st{n, u}) })
 	lbFakeAsk(t, func(int, *question) (string, bool) { return "fake-pw", true })
 	locked := func() (string, error) { return "", &deskvault.LockedError{} }
-	unlocking(ctx, deskorgs.Vault{Name: "pb", Kind: "passbolt"}, locked)
+	unlocking(ctx, "", deskorgs.Vault{Name: "pb", Kind: "passbolt"}, locked)
 	if len(got) < 2 || got[0] != (st{"Waiting for your passbolt passphrase · pb", true}) || got[1] != (st{"Unlocking pb", false}) {
 		t.Errorf("passphrase: %+v", got)
 	}
 	got = nil
-	unlocking(ctx, deskorgs.Vault{Name: "bw", Kind: "bitwarden"}, locked)
+	unlocking(ctx, "", deskorgs.Vault{Name: "bw", Kind: "bitwarden"}, locked)
 	if len(got) < 1 || got[0] != (st{"Waiting for your master password · bw", true}) {
 		t.Errorf("master password: %+v", got)
 	}
 	got = nil
 	lbFakeAsk(t, func(int, *question) (string, bool) { return "", false })
-	unlocking(ctx, deskorgs.Vault{Name: "v"}, func() (string, error) { return "", &deskvault.LockedError{Code: true} })
+	unlocking(ctx, "", deskorgs.Vault{Name: "v"}, func() (string, error) { return "", &deskvault.LockedError{Code: true} })
 	if len(got) != 1 || got[0] != (st{"Waiting for your one-time code · v", true}) {
 		t.Errorf("code: %+v", got)
 	}

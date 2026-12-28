@@ -155,7 +155,47 @@ func TestWaiting(t *testing.T) {
 		t.Errorf("question %+v", q)
 	}
 	h.u.org = "Acme"
-	if ws := w.Waiting(true); len(ws) != 1 || ws[0].ID == 0 { // over any org's workspace
+	if ws := w.Waiting(true); len(ws) != 1 || ws[0].ID == 0 { // nobody's: over any org's workspace
 		t.Errorf("the question is on screen: %+v", ws)
+	}
+}
+
+// TestAskOwnOrg: a question shows only over its own org's servers and beside
+// its own card's chat; elsewhere the notice names whose it is, and an answer
+// goes to the one on screen, not to the oldest.
+func TestAskOwnOrg(t *testing.T) {
+	h := newGM(t)
+	w, term := &Workspace{u: h.u}, &Term{}
+	globex := &question{dir: "/globex", term: term, title: "ssh web1 · me@web1's password:", masked: true, done: make(chan string, 1)}
+	vault := &question{dir: "/acme", title: "Master password · acme-vault", masked: true, done: make(chan string, 1)}
+	m := &model{
+		tabs: []*Tab{{org: "Globex", card: "DESK-1", name: "g", pinned: map[int]bool{}, panes: []*Pane{{id: 1, term: term, name: "web1"}}}},
+		tree: []node{{org: "Globex", dir: "/globex"}, {org: "Acme", dir: "/acme"}},
+		asks: []*question{globex, vault},
+	}
+	h.u.st = h.d.snapshot(m)
+	for _, c := range []struct {
+		org, card string
+		want      *question
+	}{{"Globex", "", globex}, {"Globex", "DESK-1", globex}, {"Globex", "DESK-2", nil}, {"Acme", "", vault}, {"Acme", "DESK-3", vault}, {"Initech", "", nil}} {
+		h.u.org, h.u.onlyCard = c.org, c.card
+		a := h.u.ask()
+		if (a == nil) != (c.want == nil) || a != nil && a.key != c.want {
+			t.Errorf("%s %s shows %+v", c.org, c.card, a)
+		}
+	}
+	h.u.org, h.u.onlyCard = "Acme", ""
+	if ws := w.Waiting(true); len(ws) != 1 || ws[0].Org != "Globex" || ws[0].Card != "DESK-1" {
+		t.Errorf("told over Acme: %+v", ws)
+	}
+	h.d.reply(h.u.ask().key, "s3cret", true)
+	h.runActs(m)
+	if s := <-vault.done; s != "s3cret" || len(globex.done) != 0 || len(m.asks) != 1 || m.asks[0] != globex {
+		t.Errorf("answered %q, left %v", s, m.asks)
+	}
+	h.d.reply(vault, "again", true) // answered already: nothing
+	h.runActs(m)
+	if len(m.asks) != 1 {
+		t.Error("a second answer took another's question")
 	}
 }

@@ -131,7 +131,7 @@ func serverPasswordCtx(ctx context.Context, dir string, ref *SecretRef) (string,
 	it, err := resolve(ctx, v, ref.Item)
 	if dv, ok := v.(deskVault); ok && err == nil && ref.Field != "" && ref.Field != "password" {
 		step("Reading its "+ref.Field, false)
-		return unlocking(ctx, dv.v, func() (string, error) { return deskvault.Get(ctx, dv.v, it.ID, ref.Field) })
+		return unlocking(ctx, dv.dir, dv.v, func() (string, error) { return deskvault.Get(ctx, dv.v, it.ID, ref.Field) })
 	}
 	return it.Password, err // ponytail: a field other than password is Passbolt/Bitwarden only
 }

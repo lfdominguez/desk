@@ -796,16 +796,6 @@ func (m model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	m.flash = ""
 	t := m.tab()
 	k := msg.String()
-	if len(m.asks) > 0 {
-		if q := m.asks[0]; k == "enter" || k == "esc" {
-			if k == "enter" {
-				q.done <- q.text
-			}
-			close(q.done)
-			m.asks = m.asks[1:]
-		}
-		return m, nil
-	}
 	if at := m.approvalTab(); at != nil && !strings.HasPrefix(k, "alt+") {
 		return m, m.answer(at, msg)
 	}

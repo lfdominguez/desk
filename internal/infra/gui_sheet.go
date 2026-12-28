@@ -29,10 +29,10 @@ func keyFocus(tag event.Tag) key.FocusCmd { return key.FocusCmd{Tag: tag} }
 
 // sheets draws whichever modal is up: a question, an approval, the palette.
 func (u *ui) sheets(gtx layout.Context) {
-	st := u.st
+	st, ask := u.st, u.ask()
 	kind := ""
 	switch {
-	case st.Ask != "":
+	case ask != nil:
 		kind = "ask"
 	case u.approvalUp():
 		kind = "approval"
@@ -41,7 +41,7 @@ func (u *ui) sheets(gtx layout.Context) {
 	}
 	sig := kind
 	if kind == "ask" {
-		sig += st.Ask
+		sig += fmt.Sprintf("%p", ask.key) // not its title: a retry's is the same
 	} else if kind == "approval" {
 		sig += st.Approval.Tab + st.Approval.Cmd
 	}
@@ -82,7 +82,7 @@ func (u *ui) sheets(gtx layout.Context) {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		switch kind {
 		case "ask":
-			return u.askSheet(gtx, opened)
+			return u.askSheet(gtx, ask, opened)
 		case "approval":
 			return u.approvalSheet(gtx, opened)
 		}
@@ -120,20 +120,20 @@ func askFor(q string) askView {
 	return v
 }
 
-func (u *ui) askSheet(gtx layout.Context, opened bool) layout.Dimensions {
+func (u *ui) askSheet(gtx layout.Context, a *guiAsk, opened bool) layout.Dimensions {
 	if opened {
 		u.askIn.SetText("")
-		u.askIn.Mask = map[bool]rune{true: '•', false: 0}[u.st.AskMasked]
+		u.askIn.Mask = map[bool]rune{true: '•', false: 0}[a.Masked]
 		gtx.Execute(keyFocus(&u.askIn))
 	}
-	v := askFor(u.st.Ask)
+	v := askFor(a.Title)
 	for {
 		ev, ok := u.askIn.Update(gtx)
 		if !ok {
 			break
 		}
 		if s, ok := ev.(widget.SubmitEvent); ok {
-			u.d.reply(s.Text, true)
+			u.d.reply(a.key, s.Text, true)
 		}
 	}
 	for {
@@ -142,7 +142,7 @@ func (u *ui) askSheet(gtx layout.Context, opened bool) layout.Dimensions {
 			break
 		}
 		if e, ok := ev.(key.Event); ok && e.State == key.Press {
-			u.d.reply("", false)
+			u.d.reply(a.key, "", false)
 		}
 	}
 	ico := kit.IcoLock
@@ -176,7 +176,7 @@ func (u *ui) askSheet(gtx layout.Context, opened bool) layout.Dimensions {
 	if v.code && u.askIn.Len() <= 6 {
 		body = append(body, layout.Rigid(u.codeBoxes(v.err != "")))
 	} else {
-		body = append(body, layout.Rigid(u.askField(gtx.Focused(&u.askIn), v.err != "")))
+		body = append(body, layout.Rigid(u.askField(gtx.Focused(&u.askIn), a.Masked, v.err != "")))
 	}
 	if v.err != "" {
 		body = append(body, layout.Rigid(vgap(7)), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -202,16 +202,16 @@ func (u *ui) askSheet(gtx layout.Context, opened bool) layout.Dimensions {
 				return layout.Inset{Top: 14, Bottom: 16, Left: 20, Right: 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 						spacer(),
-						u.kb("askNo", kit.Ghost, "Not now", "esc", func() { u.d.reply("", false) }),
+						u.kb("askNo", kit.Ghost, "Not now", "esc", func() { u.d.reply(a.key, "", false) }),
 						layout.Rigid(hgap(8)),
-						u.kb("askOk", kit.Primary, v.ok, "↵", func() { u.d.reply(u.askIn.Text(), true) }))
+						u.kb("askOk", kit.Primary, v.ok, "↵", func() { u.d.reply(a.key, u.askIn.Text(), true) }))
 				})
 			}))
 	})(gtx)
 }
 
 // askField is the ask sheet's one-line field, with Show/Hide on a secret.
-func (u *ui) askField(focused, bad bool) layout.Widget {
+func (u *ui) askField(focused, masked, bad bool) layout.Widget {
 	rim := cLine
 	switch {
 	case bad:
@@ -225,7 +225,7 @@ func (u *ui) askField(focused, bad bool) layout.Widget {
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: image.Pt(0, gtx.Dp(30))} }), // the field's height
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return u.editor(gtx, &u.askIn, "", 14, sansFont, cText) }),
 		}
-		if u.st.AskMasked {
+		if masked {
 			kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				d, ok := u.button(gtx, "askShow", color.NRGBA{}, cHover, rCtl, layout.Inset{Top: 6, Bottom: 6, Left: 10, Right: 10},
 					u.lbl(map[bool]string{true: "Show", false: "Hide"}[u.askIn.Mask != 0], 12, cText2, fSemi(sansFont)))

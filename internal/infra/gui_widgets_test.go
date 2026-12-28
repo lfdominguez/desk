@@ -124,14 +124,15 @@ func newWH(t *testing.T, u *ui, draw func(gtx layout.Context)) *wh {
 // answer on enter or Continue, and cancels on esc or Cancel.
 func TestAskSheetAnswers(t *testing.T) {
 	u := wUI(t)
-	u.st = &guiState{Ask: "Vault passphrase for Acme", AskMasked: true}
+	q := &question{}
+	u.st = &guiState{Asks: []guiAsk{{key: q, Title: "Vault passphrase for Acme", Masked: true}}}
 	h := newWH(t, u, func(gtx layout.Context) { u.sheets(gtx) })
-	if u.askIn.Mask != '•' || u.sheetSig != "askVault passphrase for Acme" {
+	if u.askIn.Mask != '•' || !strings.HasPrefix(u.sheetSig, "ask0x") {
 		t.Fatalf("mask %q sig %q", u.askIn.Mask, u.sheetSig)
 	}
 	answer := func(want string, ok bool) {
 		t.Helper()
-		q := &question{done: make(chan string, 1)}
+		q.done = make(chan string, 1)
 		m := &model{asks: []*question{q}}
 		if n := wRun(u, m); n != 1 {
 			t.Fatalf("%d actions, want 1", n)
@@ -151,7 +152,7 @@ func TestAskSheetAnswers(t *testing.T) {
 	h.clickBtn("askOk")
 	answer("swordfish", true)
 	// an unmasked question
-	u.st = &guiState{Ask: "Vault user"}
+	u.st = &guiState{Asks: []guiAsk{{key: &question{}, Title: "Vault user"}}}
 	h.frame()
 	if u.askIn.Mask != 0 || u.askIn.Text() != "" {
 		t.Errorf("reopened: mask %q text %q", u.askIn.Mask, u.askIn.Text())
@@ -198,7 +199,7 @@ func TestAskFor(t *testing.T) {
 // prompt's error shows.
 func TestAskSheetShowAndCode(t *testing.T) {
 	u := wUI(t)
-	u.st = &guiState{Ask: "Master password · acme-vault", AskMasked: true}
+	u.st = &guiState{Asks: []guiAsk{{key: &question{}, Title: "Master password · acme-vault", Masked: true}}}
 	h := newWH(t, u, func(gtx layout.Context) { u.sheets(gtx) })
 	h.clickBtn("askShow")
 	if u.askIn.Mask != 0 {
@@ -208,15 +209,15 @@ func TestAskSheetShowAndCode(t *testing.T) {
 	if u.askIn.Mask != '•' {
 		t.Error("Hide didn't mask")
 	}
-	u.st = &guiState{Ask: "One-time code · acme-vault"}
+	q := &question{done: make(chan string, 1)}
+	u.st = &guiState{Asks: []guiAsk{{key: q, Title: "One-time code · acme-vault"}}}
 	h.frame()
 	h.send(key.EditEvent{Text: "123456"}, wPress(key.NameReturn))
-	q := &question{done: make(chan string, 1)}
 	if wRun(u, &model{asks: []*question{q}}); <-q.done != "123456" {
 		t.Error("the code wasn't sent")
 	}
 	// a masked code: boxes (no Show) up to six, a plain field with Show past them
-	u.st = &guiState{Ask: "One-time code · acme-vault", AskMasked: true}
+	u.st = &guiState{Asks: []guiAsk{{key: &question{}, Title: "One-time code · acme-vault", Masked: true}}}
 	h.frame()
 	u.askIn.SetText("123456")
 	delete(u.clicks, "askShow")
@@ -229,9 +230,9 @@ func TestAskSheetShowAndCode(t *testing.T) {
 	if u.clicks["askShow"] == nil {
 		t.Error("seven: not the field")
 	}
-	u.st = &guiState{Ask: "ssh web-01 · Verification code:  (rejected)"}
+	u.st = &guiState{Asks: []guiAsk{{key: &question{}, Title: "ssh web-01 · Verification code:  (rejected)"}}}
 	h.frame()
-	if u.sheetSig != "askssh web-01 · Verification code:  (rejected)" {
+	if !strings.HasPrefix(u.sheetSig, "ask0x") {
 		t.Errorf("sig %q", u.sheetSig)
 	}
 }

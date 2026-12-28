@@ -6,6 +6,12 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A server's password, a one-time code or a vault's passphrase is asked only over its own
+  organization's servers (or beside its own card's chat), no longer over whichever you have open. The
+  notice elsewhere names the organization and card, and your answer goes to the question you see.
+
 ## [2026.12.28] - 2026-12-28
 
 ### Added

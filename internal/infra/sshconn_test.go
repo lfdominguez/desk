@@ -241,13 +241,13 @@ func TestSSHVaultPassword(t *testing.T) {
 		t.Fatalf("asked %+v", *qs)
 	}
 	o := sshc.Options{}
-	sshAsk(&o, "web-01", t.TempDir(), func() {}) // no servers file: no #@ password
+	sshAsk(&o, "web-01", t.TempDir(), nil) // no servers file: no #@ password
 	if _, ok := o.Password(); ok {
 		t.Error("no password to try")
 	}
 	w.config("    #@ password nosuch\n") // a vault item, and no vault
 	o = sshc.Options{}
-	sshAsk(&o, "web-01", w.dir, func() {})
+	sshAsk(&o, "web-01", w.dir, nil)
 	if _, ok := o.Password(); ok {
 		t.Error("a vault that fails gives none")
 	}
