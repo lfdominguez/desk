@@ -16,6 +16,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -161,13 +162,28 @@ func (e *Error) Error() string { return "telegram " + e.Method + ": " + e.Descri
 // NotModified is an edit to what the message or topic already says, which
 // callers that re-render on every change can ignore: editMessageText says
 // "message is not modified", editForumTopic "TOPIC_NOT_MODIFIED".
-func NotModified(err error) bool {
+func NotModified(err error) bool { return refused(err, "not modified", "not_modified") }
+
+// MessageGone is an edit to a message that was deleted, or that Telegram
+// no longer lets the bot edit: trying again never works.
+func MessageGone(err error) bool {
+	return refused(err, "message to edit not found", "message_id_invalid", "message can't be edited")
+}
+
+// TopicGone is a call into a forum topic that was deleted.
+func TopicGone(err error) bool {
+	return refused(err, "message thread not found", "topic_id_invalid", "topic_deleted")
+}
+
+// refused says whether err is Telegram's 400 whose description has one of
+// words (lowercase).
+func refused(err error, words ...string) bool {
 	var e *Error
 	if !errors.As(err, &e) || e.Code != 400 {
 		return false
 	}
 	d := strings.ToLower(e.Description)
-	return strings.Contains(d, "not modified") || strings.Contains(d, "not_modified")
+	return slices.ContainsFunc(words, func(w string) bool { return strings.Contains(d, w) })
 }
 
 // Gap is how often one chat takes a message: Telegram allows about one a

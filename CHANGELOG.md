@@ -8,6 +8,9 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ### Fixed
 
+- A card's Telegram topic no longer gets stuck, with an error at every change on the board, when its
+  pinned header or the topic itself was deleted in Telegram: desk makes it again. An error that keeps
+  coming back is shown once.
 - A card whose own infra Claude is working on the servers shows as Working, instead of "Your turn"
   or "Ready for review" while the work still runs.
 - A server's password, a one-time code or a vault's passphrase is asked only over its own

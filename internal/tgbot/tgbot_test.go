@@ -68,3 +68,25 @@ func TestBot(t *testing.T) {
 		t.Fatal("bad url")
 	}
 }
+
+// TestGone: a deleted message or topic is told from Telegram's other
+// refusals.
+func TestGone(t *testing.T) {
+	for d, want := range map[string][2]bool{
+		"Bad Request: message to edit not found":  {true, false},
+		"Bad Request: MESSAGE_ID_INVALID":         {true, false},
+		"Bad Request: message can't be edited":    {true, false},
+		"Bad Request: message thread not found":   {false, true},
+		"Bad Request: TOPIC_ID_INVALID":           {false, true},
+		"Bad Request: not enough rights":          {},
+		"Bad Request: message is not modified: x": {},
+	} {
+		err := &Error{Code: 400, Description: d}
+		if MessageGone(err) != want[0] || TopicGone(err) != want[1] {
+			t.Errorf("%s: message %t topic %t", d, MessageGone(err), TopicGone(err))
+		}
+	}
+	if MessageGone(&Error{Code: 403, Description: "message to edit not found"}) || TopicGone(nil) {
+		t.Error("not a 400")
+	}
+}

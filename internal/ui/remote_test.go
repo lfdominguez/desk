@@ -438,7 +438,7 @@ func TestRemoteRun(t *testing.T) {
 			act: "reopen", name: "n", head: "h", posts: []string{"p"}, askEnd: "old → answered", ask: &tgbot.Out{Markdown: "q"}, askID: "r1", sent: 3}
 	}
 	for _, step := range []struct{ method, what string }{
-		{"reopenForumTopic", "reopen a topic"}, {"editForumTopic", "rename a topic"}, {"editMessageText", "change the header"},
+		{"reopenForumTopic", "reopen a topic"}, {"editForumTopic", "rename a topic"},
 		{"sendRichMessage", "send a message"},
 	} {
 		f.Fail(step.method, "Bad Request: no")
@@ -449,6 +449,17 @@ func TestRemoteRun(t *testing.T) {
 		}
 	}
 	j := full()
+	f.Fail("editMessageText", "Bad Request: no") // a header it won't change: a new one, unless that's refused too
+	if rmRun(ctx, bot, j); j.failure != "" || j.t.Header == 5 || j.t.Head != "h" {
+		t.Fatalf("%q %+v", j.failure, j.t)
+	}
+	j = full()
+	f.Fail("editMessageText", "Bad Request: no")
+	f.Fail("sendRichMessage", "Forbidden")
+	if rmRun(ctx, bot, j); !strings.HasPrefix(j.failure, "change the header") || j.t.Header != 5 {
+		t.Fatalf("%q %+v", j.failure, j.t)
+	}
+	j = full()
 	j.posts = nil
 	f.Fail("editMessageText", "Bad Request: message is not modified") // the header: as it was
 	rmRun(ctx, bot, j)
@@ -457,7 +468,13 @@ func TestRemoteRun(t *testing.T) {
 	}
 	j = full()
 	j.head, j.posts = "", nil
-	f.Fail("editMessageText", "Bad Request: message to edit not found")
+	f.Fail("editMessageText", "Bad Request: message to edit not found") // nothing left to close
+	if rmRun(ctx, bot, j); j.failure != "" || j.t.Ask != "r1" {
+		t.Fatalf("%q %+v", j.failure, j.t)
+	}
+	j = full()
+	j.head, j.posts = "", nil
+	f.Fail("editMessageText", "Bad Request: no")
 	rmRun(ctx, bot, j)
 	if !strings.HasPrefix(j.failure, "close a request") || j.t.Sent != 3 {
 		t.Fatalf("%q", j.failure)
@@ -584,5 +601,77 @@ func TestRmPack(t *testing.T) {
 	}
 	if rmPack(nil) != nil {
 		t.Fatal("posts from nothing")
+	}
+}
+
+// TestRemoteGone: a pinned header deleted in Telegram is posted and pinned
+// again, a deleted topic made again with what it lacked, and deleting one
+// already gone is no failure: none of them holds the card's news.
+func TestRemoteGone(t *testing.T) {
+	h := newHarness(t)
+	f := remoteOn(t, h, "full")
+	c := h.u.b.Add(h.u.b.Column("In progress"), kanban.Card{Title: "Fix login", Org: "Acme", Status: kanban.StatusWorking})
+	h.u.say(c.ID, "claude", "One.")
+	h.u.save()
+	was := *h.topicOf(c.ID)
+	change := func(title, text string) rmTopic {
+		t.Helper()
+		h.u.toast = ""
+		h.u.b.Card(c.ID).Title = title
+		h.u.say(c.ID, "claude", text)
+		h.u.save()
+		tp := *h.topicOf(c.ID)
+		if h.u.toast != "" || lastPosted(f) != text || tp.Sent != len(h.u.chat(c.ID)) || !strings.Contains(tp.Head, title) {
+			t.Fatalf("toast %q, last post %q, topic %+v", h.u.toast, lastPosted(f), tp)
+		}
+		return tp
+	}
+	f.Fail("editMessageText", "Bad Request: message to edit not found")
+	pins := len(f.Calls("pinChatMessage"))
+	tp := change("Header gone", "Two.")
+	if tp.Header == was.Header || tp.Thread != was.Thread || len(f.Calls("pinChatMessage")) != pins+1 {
+		t.Fatalf("header %d thread %d", tp.Header, tp.Thread)
+	}
+
+	f.Fail("editMessageText", "Bad Request: message to edit not found")
+	f.Fail("sendRichMessage", "Bad Request: message thread not found")
+	if again := change("Topic gone", "Three."); again.Thread == was.Thread || again.Name != was.Name || again.Header == tp.Header {
+		t.Fatalf("not made again: %+v", again)
+	}
+
+	f.Fail("deleteForumTopic", "Bad Request: TOPIC_ID_INVALID")
+	h.u.moveTo(c.ID, "Done")
+	h.u.save()
+	if h.topicOf(c.ID) != nil || h.u.toast != "" {
+		t.Fatalf("kept, toast %q", h.u.toast)
+	}
+}
+
+// TestRemoteAnew: a topic made again takes the open run of tools with it
+// and drops what changed the old one's messages.
+func TestRemoteAnew(t *testing.T) {
+	j := &rmJob{t: rmTopic{Chat: -1, Thread: 5, Header: 6, Name: "DESK-1", Head: "H", Ask: "r1", AskMsg: 7, Tools: &rmTools{Msg: 8}},
+		edit: &rmTools{N: 2, Last: "Read"}, posts: []string{"after"}, askEnd: "x", ops: []rmOp{{edit: 9}, {}}, act: "reopen", lost: true, failure: "f"}
+	j.anew()
+	if !j.create || j.lost || j.failure != "" || j.act != "" || j.name != "DESK-1" || j.head != "H" || j.askEnd != "" || len(j.ops) != 1 ||
+		len(j.posts) != 2 || !strings.Contains(j.posts[0], "2 tools") || j.edit != nil || j.t.Thread != 0 || j.t.Ask != "" || j.t.Tools != nil {
+		t.Fatalf("%+v", j)
+	}
+}
+
+// TestRemoteToldOnce: a failure each plan meets again is shown once, and
+// again after one went well.
+func TestRemoteToldOnce(t *testing.T) {
+	h := newHarness(t)
+	remoteOn(t, h, "full")
+	done := func(why string) string {
+		h.u.toast = ""
+		h.u.remoteDone([]*rmJob{{id: "x", failure: why}})
+		return h.u.toast
+	}
+	for i, x := range []struct{ why, toast string }{{"no", "Telegram: no"}, {"no", ""}, {"other", "Telegram: other"}, {"", ""}, {"other", "Telegram: other"}} {
+		if got := done(x.why); got != x.toast {
+			t.Fatalf("%d: %q", i, got)
+		}
 	}
 }

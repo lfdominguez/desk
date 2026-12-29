@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"os"
@@ -71,6 +72,7 @@ type remote struct {
 	pinned  map[string]bool   // "chat:topic" pinned (or tried) this run
 	risk    map[string]string // Haiku's line on an infra command, by command (remote_infra_ask.go)
 	ticking bool              // a plan is due in rmTickEvery
+	told    string            // the failure last shown: each plan meets it again
 }
 
 // rmCommands is an organization group's command menu.
@@ -212,6 +214,7 @@ type rmJob struct {
 	sent    int
 	said    string
 	failure string
+	lost    bool // the failure: the topic was deleted in Telegram
 
 	// askFile makes the photo or document (askKind) the request goes as,
 	// its Out.HTML the caption; rmRun calls it, off the UI goroutine (a
@@ -272,9 +275,11 @@ func (u *ui) remoteDone(jobs []*rmJob) {
 	if b, err := json.Marshal(u.rm.topics); err == nil {
 		writeAtomic(u.rmFile(), string(b), 0o600)
 	}
-	if len(failed) > 0 {
+	why := strings.Join(failed, "\n")
+	if why != "" && why != u.rm.told { // once: every change on the board tries again
 		u.showToast("Telegram: "+failed[0], true)
 	}
+	u.rm.told = why
 	u.rm.busy = false
 	// An Infra topic may have just been made.
 	u.rmPin()
@@ -628,12 +633,43 @@ func (u *ui) askRows(c *kanban.Card, a *askState) [][]tgbot.Button {
 	return [][]tgbot.Button{{allow, deny}, {every}}
 }
 
-// rmRun sends job j, keeping in j.t what went; it stops at a failure.
+// rmRun sends job j, keeping in j.t what went; it stops at a failure. A
+// topic someone deleted in Telegram is made again, once.
 func rmRun(ctx context.Context, bot *tgbot.Bot, j *rmJob) {
+	rmSend(ctx, bot, j)
+	if j.lost && !j.create {
+		j.anew()
+		rmSend(ctx, bot, j)
+	}
+}
+
+// anew turns j into one that makes its topic again: what the old one held
+// is gone, and an open request is asked again by the next plan.
+func (j *rmJob) anew() {
+	t := &j.t
+	j.create, j.act, j.failure, j.lost = true, "", "", false
+	j.name, j.head = cmp.Or(j.name, t.Name), cmp.Or(j.head, t.Head)
+	if j.edit != nil { // the run goes on in the new topic
+		j.posts, j.edit = append([]string{j.edit.post()}, j.posts...), nil
+	}
+	j.ops = slices.DeleteFunc(j.ops, func(o rmOp) bool { return o.edit != 0 })
+	j.askEnd, j.askEdit = "", nil
+	t.Thread, t.Header, t.Head, t.Closed, t.Tools = 0, 0, "", false, nil
+	t.Ask, t.AskMsg, t.AskText, t.AskMedia, t.AskCmd, t.AskPane, t.AskAfter = "", 0, "", "", "", "", 0
+}
+
+// rmSend is one try of rmRun.
+func rmSend(ctx context.Context, bot *tgbot.Bot, j *rmJob) {
 	t := &j.t
 	fail := func(what string, err error) bool {
-		if err == nil || tgbot.NotModified(err) {
+		if err == nil || tgbot.NotModified(err) || tgbot.MessageGone(err) { // a message deleted in Telegram has nothing left to change
 			return false
+		}
+		if tgbot.TopicGone(err) {
+			if j.act == "delete" { // already
+				return false
+			}
+			j.lost = true
 		}
 		j.failure = what + ": " + firstLine(err.Error())
 		telemetry.Report("telegram "+what, err)
@@ -671,7 +707,15 @@ func rmRun(ctx context.Context, bot *tgbot.Bot, j *rmJob) {
 		t.Name = j.name
 	}
 	if j.head != "" {
-		if fail("change the header", bot.Change(ctx, t.Header, tgbot.Out{Chat: t.Chat, Markdown: j.head})) {
+		err := bot.Change(ctx, t.Header, tgbot.Out{Chat: t.Chat, Markdown: j.head})
+		if e := (*tgbot.Error)(nil); errors.As(err, &e) && e.Code == 400 && !tgbot.NotModified(err) { // deleted, or not to be edited any more: a new one, pinned in its place
+			var hd int64
+			if hd, err = bot.Post(ctx, tgbot.Out{Chat: t.Chat, Thread: t.Thread, Markdown: j.head, Silent: true}); err == nil {
+				t.Header = hd
+				err = bot.Pin(ctx, t.Chat, hd)
+			}
+		}
+		if fail("change the header", err) {
 			return
 		}
 		t.Head = j.head
