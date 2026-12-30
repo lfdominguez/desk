@@ -72,6 +72,10 @@ func TestServerDiff(t *testing.T) {
 	if d := ServerDiff(ServerArgs{Name: "a"}, ServerArgs{Name: "a", Options: map[string]string{"#@ password": "item"}}); !reflect.DeepEqual(d.Options, map[string]string{"#@ password": "item"}) {
 		t.Errorf("a password alone: %+v", d)
 	}
+	if d := ServerDiff(was, ServerArgs{Name: "web1", HostName: "192.0.2.10", User: "deploy", Port: 22, IdentityFile: "k", Desc: "d",
+		Options: map[string]string{"#@ password": "item"}}); !reflect.DeepEqual(d, ServerArgs{Name: "web1", Ungroup: true}) {
+		t.Errorf("out of its group: %+v", d)
+	}
 }
 
 // TestServerSave: the form's add and edit write the file, the edit only
@@ -96,5 +100,88 @@ func TestServerSave(t *testing.T) {
 	}
 	if _, err := ServerSave(org, "add_server", ServerArgs{Name: "db2"}); err == nil {
 		t.Error("added twice")
+	}
+}
+
+// TestServerRemove: Remove takes the server's block out; Undo writes the
+// file back as it was, unless it changed since, then it says so.
+func TestServerRemove(t *testing.T) {
+	org, file := serversOrg(t, someServers)
+	before, _ := os.ReadFile(file)
+	r, err := ServerRemove(org, "web1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.ReadFile(file)
+	if strings.Contains(string(after), "Host web1") || r.Path != file || r.Old != string(before) || r.Next != string(after) {
+		t.Fatalf("removed: %v\n%s", r.Path, after)
+	}
+	if err := r.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(file); string(b) != string(before) {
+		t.Fatalf("undone:\n%s", b)
+	}
+	r, _ = ServerRemove(org, "web1")
+	os.WriteFile(file, []byte(r.Next+"\nHost late\n"), 0o600) // edited meanwhile
+	if err := r.Undo(); err == nil || !strings.Contains(err.Error(), "changed") {
+		t.Fatalf("undo over an edit: %v", err)
+	}
+	if b, _ := os.ReadFile(file); !strings.Contains(string(b), "Host late") {
+		t.Fatal("the edit was lost")
+	}
+	if _, err := ServerRemove(org, "nope"); err == nil {
+		t.Fatal("a server that isn't there")
+	}
+}
+
+// TestServersOpen: a servers file there is given as it is; none is made
+// first (0600, a comment saying what it is), as desk's own write.
+func TestServersOpen(t *testing.T) {
+	org, file := serversOrg(t, someServers)
+	if p, err := ServersOpen(org); err != nil || p != file || readFile(t, file) != someServers {
+		t.Fatalf("there: %q %v", p, err)
+	}
+	org, file = serversOrg(t, "")
+	p, err := ServersOpen(org)
+	if err != nil || p != file || !strings.HasPrefix(readFile(t, file), "# ") {
+		t.Fatalf("made: %q %v %q", p, err, readFile(t, file))
+	}
+	if fi, _ := os.Stat(file); fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v", fi.Mode())
+	}
+	ownWrites.Lock()
+	s := ownWrites.m[file]
+	ownWrites.Unlock()
+	if s != stampOf(file) {
+		t.Error("not noted as desk's own write")
+	}
+}
+
+func readFile(t *testing.T, p string) string {
+	t.Helper()
+	b, _ := os.ReadFile(p)
+	return string(b)
+}
+
+// TestServerRemoveFails: a servers file desk can't write keeps the server
+// and says why; an undo with the file gone says so.
+func TestServerRemoveFails(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only file")
+	}
+	org, file := serversOrg(t, someServers)
+	os.Chmod(file, 0o400)
+	if _, err := ServerRemove(org, "web1"); err == nil || !strings.Contains(readFile(t, file), "Host web1") {
+		t.Fatalf("a read-only file: %v", err)
+	}
+	os.Chmod(file, 0o600)
+	r, err := ServerRemove(org, "web1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(file)
+	if err := r.Undo(); err == nil {
+		t.Fatal("undo with no file")
 	}
 }

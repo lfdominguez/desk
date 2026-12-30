@@ -154,13 +154,18 @@ type serverParse struct {
 	hosts   []serverHost
 	seen    map[string]bool
 	errs    []error
+	files   []string // every file read, the servers file first
+}
+
+func newServerParse(org string, run bool) *serverParse {
+	return &serverParse{org: org, run: run, file: map[string]string{}, groups: map[string]map[string]string{}, seen: map[string]bool{}}
 }
 
 // parseServers reads an org's servers file and the Includes inside the org
 // folder. With run, hosts-cmd lines run first. The error is what went wrong
 // (a missing include, a failed hosts-cmd); the hosts are still good.
 func parseServers(file, org string, run bool) ([]serverHost, error) {
-	p := &serverParse{org: org, run: run, file: map[string]string{}, groups: map[string]map[string]string{}, seen: map[string]bool{}}
+	p := newServerParse(org, run)
 	p.read(file, "", 0)
 	for i := range p.hosts {
 		p.resolve(i)
@@ -188,6 +193,7 @@ func (p *serverParse) read(path, group string, depth int) {
 		p.errs = append(p.errs, err)
 		return
 	}
+	p.files = append(p.files, path)
 	var cur []int // the current Host block's hosts; nil outside one
 	for _, raw := range strings.Split(string(data), "\n") {
 		line := strings.TrimSpace(raw)
@@ -478,6 +484,24 @@ func unquote(s string) string {
 	return s
 }
 
+// Why a host has no block of its own in the servers file to change: a
+// hosts-cmd's output lists it, or it is this machine (no file at all).
+const (
+	FixedHostsCmd = "from hosts-cmd"
+	FixedLocal    = "this machine"
+)
+
+// fixedOf is h's node.fixed.
+func fixedOf(h serverHost) string {
+	switch {
+	case h.file == "":
+		return FixedLocal
+	case strings.HasPrefix(filepath.Base(h.file), "servers-dynamic"):
+		return FixedHostsCmd
+	}
+	return ""
+}
+
 // serverTree is the sidebar rows of an org with a servers file: groups in
 // the order they first appear, hidden hosts left out.
 func serverTree(org, infra, file string) []node {
@@ -513,7 +537,7 @@ func serverTree(org, infra, file string) []node {
 		out = append(out, node{depth: 1, label: g})
 		for _, h := range by[g] {
 			out = append(out, node{depth: 2, label: h.alias, org: org, group: g, dir: infra, host: h.alias, addr: h.addr,
-				wol: h.wol, nagios: h.nagios, desc: h.desc, tags: h.tags, pin: h.pin})
+				wol: h.wol, nagios: h.nagios, desc: h.desc, tags: h.tags, pin: h.pin, fixed: fixedOf(h)})
 		}
 	}
 	return out

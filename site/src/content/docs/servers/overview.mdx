@@ -36,14 +36,31 @@ The header reads like the board's: the organization, then a sentence about its s
   - Red: Nagios has an alert on it.
   - Grey: no session.
 
-### Every server: the picker
+### Every server: the list
 
-**Double-click Servers** to see all the organization's servers, grouped as in its servers file,
-with the organization's own Claude first.
+With no session of the organization open, the workspace shows **the list of its servers** where
+the terminals go, grouped as in its servers file, with the organization's own Claude first. Its
+search has the keyboard as it opens, so you can type a server's name and press <kbd>Enter</kbd>.
 
 <figure class="cut">
 
-![The picker: "Globex · servers", a search field "Find a server: name, group, address", Globex Claude, then web-01 and web-02 under web, db-01 and db-02 under db, each with its address, local under this machine, and New server last](../../../assets/shots/srv-picker-box.png)
+![The list in place: "Globex · servers" with Open file on the right, a search field "Find a server: name, group, address", Globex Claude, then web-01 and web-02 under web, db-01 and db-02 under db, each with its address, local under this machine, and New server last](../../../assets/shots/srv-empty-list.png)
+
+<figcaption>Globex's servers, nothing open yet: the first server is one Enter away.</figcaption>
+</figure>
+
+An organization with no servers file says so above the list, and where **New server** makes it,
+with **Import from Ásbrú**, which opens its settings on [Servers](/servers/asbru/).
+
+**Open file**, at the top of the list, opens the [servers file](/servers/servers-file/) in your
+text editor (on macOS the default one for text, on Windows Notepad), making an empty one first
+when there's none. Save it there and desk reads it again a few seconds later.
+
+Once sessions are open, **double-click Servers** for the same list as a picker over them.
+
+<figure class="cut">
+
+![The picker: "Globex · servers" with Open file on the right, a search field "Find a server: name, group, address", Globex Claude, then web-01 and web-02 under web, db-01 and db-02 under db, each with its address, local under this machine, and New server last](../../../assets/shots/srv-picker-box.png)
 
 <figcaption>Type to filter by name, group or address. Enter opens the selected match, the first one at the start.</figcaption>
 </figure>
@@ -52,6 +69,10 @@ The search uses the same [fzf syntax](/board/search/) as the board. <kbd>↑</kb
 move the selection (<kbd>Page Up</kbd> and <kbd>Page Down</kbd> a page at a time) and
 <kbd>Enter</kbd> opens it; a click opens any row. Either opens the server's session, or goes to it
 if it's already open. A long list shows a scrollbar. A click outside closes the picker.
+
+**Pin** beside the selected server, or <kbd>Ctrl</kbd>+<kbd>P</kbd>, puts it first, under
+**Pinned**; again unpins it. A server pinned by its servers file's `#@ pin` unpins the same way,
+for you only: the file stays as it is.
 
 Pick **Globex Claude** for the organization-wide session: a Claude with no terminal yet, which
 connects to the servers you ask it about.
@@ -64,7 +85,7 @@ name in the search first and the form starts with it.
 
 <figure class="cut">
 
-![The New server form for Globex: Name cache-01, Group cache, Address 192.0.2.31, Port, User deploy, Key file, Description "Redis for the web servers" and Password, with Cancel and Save](../../../assets/shots/srv-form-new-dialog.png)
+![The New server form for Globex: Name cache-01, Group cache, Address 192.0.2.31, Port, User deploy, Key file, Description "Redis for the web servers" and Password; at its foot Other keywords: Open file, Cancel and Save](../../../assets/shots/srv-form-new-dialog.png)
 
 <figcaption>A new server, named from the search.</figcaption>
 </figure>
@@ -74,9 +95,9 @@ that server's own lines; its name can't change there.
 
 <figure class="cut">
 
-![The picker's web-01 row selected, with Edit and Ctrl+E beside it](../../../assets/shots/srv-picker-edit-row.png)
+![The picker's web-01 row selected, with Pin and Ctrl+P, Edit and Ctrl+E beside it](../../../assets/shots/srv-picker-edit-row.png)
 
-<figcaption>Edit shows on the selected server only.</figcaption>
+<figcaption>Pin and Edit show on the selected server only.</figcaption>
 </figure>
 
 <figure class="cut">
@@ -87,10 +108,40 @@ that server's own lines; its name can't change there.
 </figure>
 
 <kbd>Enter</kbd> in any field saves it to the
-[servers file](/servers/servers-file/) and goes back to the picker, <kbd>Esc</kbd> goes back
-without saving. An emptied field removes its line; an edit changes only what you changed, and a
+[servers file](/servers/servers-file/) and goes back to the list, <kbd>Esc</kbd> goes back
+without saving. An emptied field removes its line; an emptied Group takes the server out of every
+group, before the file's first `#@ group`. An edit changes only what you changed, and a
 key file adds `IdentitiesOnly yes`. Other keywords, and a password written in the file, stay for
-the file itself. A server from a `hosts-cmd` can't be edited here.
+the file itself: **Open file** at the form's foot opens it.
+
+A server the form can't change shows why in place of **Edit**: **from hosts-cmd** for one the
+servers file's [`hosts-cmd`](/servers/servers-file/#hosts-cmd-a-dynamic-inventory) lists (change what that program
+prints), **this machine** for `local`, desk's own shell on this computer. Hover it for more.
+Pin still works on both.
+
+<figure class="cut">
+
+![The local row selected in the list, with Pin and Ctrl+P beside it, then "this machine" in Edit's place](../../../assets/shots/srv-picker-fixed-row.png)
+
+<figcaption>Nothing to edit on this machine.</figcaption>
+</figure>
+
+#### Removing a server
+
+**Remove**, in the Edit form, takes the server's block out of the servers file. It asks first:
+the button turns into **Remove web-01?**, and only a second press removes it (changing a field
+calls it off).
+
+<figure class="cut">
+
+![The Edit form's foot with Remove pressed once: "Remove web-01?", Cancel and Save](../../../assets/shots/srv-form-remove-foot.png)
+
+<figcaption>One more press removes web-01.</figcaption>
+</figure>
+
+The toast that follows has **Undo**, which puts the file back as it was. If the file changed in
+between (you edited it, or a Claude changed it), Undo leaves it alone and says so: put the server
+back by hand. A session already open on the server stays open.
 
 :::tip
 The palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>) lists every organization's

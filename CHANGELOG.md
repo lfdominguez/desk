@@ -6,6 +6,26 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The server list where nothing is open.** An organization's Servers view with no session shows
+  its servers in place of "No session" (which sent you to a sidebar that lists only open ones):
+  type a name and press Enter. An organization with no servers file says where New server makes
+  it, with Import from Ásbrú beside it.
+- **Pins.** Pin a server first in the list (Pin or Ctrl+P), and unpin one its servers file pins,
+  for you only.
+- **Remove a server** from its Edit form: a second press confirms, and the toast's Undo puts the
+  servers file back (unless it changed in between).
+- **The servers file reloads by itself.** Save it in an editor and desk reads it again a few
+  seconds later, with a toast, or one saying what's wrong in it (its line, as ssh says it). No
+  more Reload after a hand edit.
+- **Open the servers file** from the server list (Open file at its top) or the server form's foot,
+  in your text editor; one is made when there's none.
+- **No Edit where there's nothing to edit.** A server listed by the servers file's hosts-cmd, and
+  this machine, show why ("from hosts-cmd", "this machine") in place of an Edit that failed.
+- **Out of every group.** Empty a server's Group in its Edit form and it moves out of every group;
+  the Claudes' `edit_server` takes `ungroup` for the same.
+
 ## [2026.12.28] - 2026-12-28
 
 ### Added

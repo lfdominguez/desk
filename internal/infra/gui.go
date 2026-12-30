@@ -40,6 +40,8 @@ type driver struct {
 
 	onWaiting func() // told when what waits on the user changed (waiting.go)
 	waitSig   string // what it was last told of
+
+	onServers func(org string, err error) // desk's, told when a servers file edited by hand was read again (serverswatch.go)
 }
 
 // start runs m at startup: peers, the last session
@@ -185,6 +187,7 @@ type guiNode struct {
 	Alert                              string // worst Nagios alert on the host ("" none)
 	Note                               string // its desc and tags, searched with the rest
 	Pin                                bool   // pinned in the servers file
+	Fixed                              string // why the server form can't change it ("" it can)
 }
 
 type guiPane struct {
@@ -262,7 +265,7 @@ func (d *driver) snapshot(m *model) *guiState {
 	var cam *Term // the active tab's focused pane, for the camera and share window
 	defer func() { camTerm.Store(cam) }()
 	for _, n := range m.tree {
-		s.Tree = append(s.Tree, guiNode{n.depth, n.label, n.org, n.group, n.host, n.addr, n.dir, m.hostAlert(n), strings.TrimSpace(n.desc + " " + n.tags), n.pin})
+		s.Tree = append(s.Tree, guiNode{n.depth, n.label, n.org, n.group, n.host, n.addr, n.dir, m.hostAlert(n), strings.TrimSpace(n.desc + " " + n.tags), n.pin, n.fixed})
 	}
 	for _, t := range m.tabs {
 		gt := guiTab{Key: t, Name: t.name, Org: t.org, Group: t.group, Dir: t.dir, Account: t.account, State: tabState(t),

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -35,6 +36,7 @@ type ServerArgs struct {
 	Port         int               `json:"port"`
 	IdentityFile string            `json:"identity_file"`
 	Group        string            `json:"group"`
+	Ungroup      bool              `json:"ungroup"`
 	Desc         string            `json:"desc"`
 	Options      map[string]string `json:"options"`
 	Reason       string            `json:"reason"`
@@ -65,6 +67,13 @@ var serverProps = map[string]any{
 	"reason": map[string]any{"type": "string", "description": "One short sentence for the user: why."},
 }
 
+// editProps are edit_server's arguments: add_server's, and ungroup.
+func editProps() map[string]any {
+	p := maps.Clone(serverProps)
+	p["ungroup"] = map[string]any{"type": "boolean", "description": "Take it out of every group: its block moves before the file's first #@ group line."}
+	return p
+}
+
 var serverToolDefs = []map[string]any{
 	{
 		"name": "servers",
@@ -83,7 +92,7 @@ var serverToolDefs = []map[string]any{
 		"name": "edit_server",
 		"description": "Change a server of the organization's servers file, once the user approves the change: only what you give changes " +
 			"(a keyword given replaces every line of it in the server's block), options with an empty value are removed, group moves it.",
-		"inputSchema": map[string]any{"type": "object", "properties": serverProps, "required": []string{"name", "reason"}},
+		"inputSchema": map[string]any{"type": "object", "properties": editProps(), "required": []string{"name", "reason"}},
 	},
 	{
 		"name":        "remove_server",
@@ -307,17 +316,23 @@ func serverChange(org, tool string, a ServerArgs) (path, old, next string, err e
 	}
 	switch {
 	case tool == "remove_server":
-		if names := strings.Fields(lines[start])[1:]; len(names) > 1 { // one Host line for several: only this name goes
+		if _, rest := sshKeyword(strings.TrimSpace(lines[start])); len(strings.Fields(rest)) > 1 { // one Host line for several: only this name goes
+			names := strings.Fields(rest)
 			lines[start] = "Host " + strings.Join(slices.DeleteFunc(names, func(n string) bool { return n == h.alias }), " ")
 		} else {
 			lines = slices.Delete(lines, start, end)
 		}
 		next = strings.Join(lines, "\n")
-	case len(kv) == 0 && a.Group == "":
+	case a.Ungroup && a.Group != "":
+		return "", "", "", errors.New("group or ungroup: give one")
+	case len(kv) == 0 && a.Group == "" && !a.Ungroup:
 		return "", "", "", errors.New("nothing to change: give what changes")
 	default:
 		block := setLines(slices.Clone(lines[start:e]), kv)
-		if a.Group != "" && a.Group != h.group {
+		if a.Ungroup && h.group != "" || a.Group != "" && a.Group != h.group {
+			if a.Group == "" && h.file != serversPath(org) { // an Include's hosts before its first group are in the Include line's: an empty group line ends that
+				block = append([]string{"#@ group"}, block...)
+			}
 			next = insertBlock(strings.Join(slices.Concat(lines[:start], lines[end:]), "\n"), a.Group, block)
 		} else {
 			next = strings.Join(slices.Concat(lines[:start], block, lines[e:]), "\n")
@@ -375,7 +390,11 @@ func writeServers(path, text string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(text), 0o600)
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		return err // not desk's: whatever is there is left for the watch to see
+	}
+	wroteServers(path)
+	return nil
 }
 
 func serverDone(tool, name, path string) string {

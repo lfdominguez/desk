@@ -3,8 +3,10 @@ package ui
 import (
 	"fmt"
 	"github.com/lfdominguez/desk/internal/testwait"
+	"image"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -159,5 +161,127 @@ func TestPickerEnter(t *testing.T) {
 		if !open() {
 			t.Fatalf("%s: h01 isn't the one open", k)
 		}
+	}
+}
+
+// TestPickerPinned: a pinned server comes first, under Pinned, and only
+// there; enter on it opens it in its own group.
+func TestPickerPinned(t *testing.T) {
+	h := pickerHarness(t, 3)
+	h.u.infra.TogglePin("Acme", "web", "h02")
+	h.frame()
+	rows := h.u.pickRows("Acme", "")
+	var names []string
+	for _, r := range rows {
+		names = append(names, r.head()+":"+r.host.Name)
+	}
+	if got := strings.Join(names, " "); got != ": Pinned:h02 web:h00 web:h01 this machine:local :" {
+		t.Fatalf("rows %s", got)
+	}
+	if rows[1].group != "web" || !rows[1].pin {
+		t.Fatalf("pinned row %+v", rows[1])
+	}
+	if got := pickAt(rows, 2); got != 4 { // Claude, Pinned, h02, web, h00
+		t.Fatalf("h00 at %d", got)
+	}
+	h.send(press(key.NameDownArrow, 0), press(key.NameReturn, 0))
+	for end := time.Now().Add(testwait.Long); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		h.frame()
+		for _, o := range h.u.infra.Tree() {
+			for _, g := range o.Groups {
+				for _, x := range g.Hosts {
+					if x.Open && x.Name == "h02" && g.Name == "web" {
+						return
+					}
+				}
+			}
+		}
+	}
+	t.Fatal("h02 didn't open")
+}
+
+// TestPickerPinKey: Ctrl+P pins the selected server, which moves under
+// Pinned still selected, and again unpins it.
+func TestPickerPinKey(t *testing.T) {
+	h := pickerHarness(t, 3)
+	h.send(press(key.NameDownArrow, 0), press(key.NameDownArrow, 0)) // h01
+	h.send(press("P", key.ModShortcut))
+	rows := h.u.pickRows("Acme", "")
+	if r := rows[h.u.pickSel]; !r.pin || r.host.Name != "h01" || h.u.pickSel != 1 {
+		t.Fatalf("after pin: sel %d %+v", h.u.pickSel, r)
+	}
+	h.send(press("P", key.ModShortcut))
+	rows = h.u.pickRows("Acme", "")
+	if r := rows[h.u.pickSel]; r.pin || r.host.Name != "h01" || h.u.pickSel != 2 {
+		t.Fatalf("after unpin: sel %d %+v", h.u.pickSel, r)
+	}
+}
+
+// TestPickerFixed: a server the form can't change (a hosts-cmd's, this
+// machine) shows why in place of Edit, and Ctrl+E on it does nothing; Pin
+// still works.
+func TestPickerFixed(t *testing.T) {
+	h := pickerHarness(t, 1)
+	dir := filepath.Join(h.u.root, "Acme", ".desk")
+	os.WriteFile(filepath.Join(dir, "servers-dynamic.conf"), []byte("Host dyn\n"), 0o600)
+	os.WriteFile(filepath.Join(dir, "ssh_config"), []byte("Include servers-dynamic.conf\n#@ group web\nHost h00\n"), 0o600)
+	h.u.infra.Reload()
+	for end := time.Now().Add(testwait.Long); time.Now().Before(end) && len(h.u.pickRows("Acme", "")) != 5; time.Sleep(10 * time.Millisecond) {
+		h.frame()
+	}
+	full := image.Rectangle{Max: h.size}
+	for _, name := range []string{"dyn", "local"} {
+		rows := h.u.pickRows("Acme", "")
+		h.u.pickSel = slices.IndexFunc(rows, func(r pickRow) bool { return r.host.Name == name })
+		h.frame()
+		if f := rows[h.u.pickSel].host.Fixed; f == "" {
+			t.Fatalf("%s: not fixed", name)
+		}
+		if _, ok := h.seek("pickEdit", full, h.frame); ok {
+			t.Errorf("%s: Edit shown", name)
+		}
+		if _, ok := h.seek("pickFixed", full, h.frame); !ok {
+			t.Errorf("%s: no tag", name)
+		}
+		h.send(press("E", key.ModShortcut))
+		if h.u.srvForm != nil {
+			t.Fatalf("%s: Ctrl+E opened the form", name)
+		}
+	}
+	h.u.pickSel = slices.IndexFunc(h.u.pickRows("Acme", ""), func(r pickRow) bool { return r.host.Name == "h00" })
+	h.frame()
+	if _, ok := h.seek("pickEdit", full, h.frame); !ok {
+		t.Error("h00 has Edit")
+	}
+}
+
+// TestPickerPinButton: the selected host's Pin button pins it, as Ctrl+P.
+func TestPickerPinButton(t *testing.T) {
+	h := pickerHarness(t, 3)
+	h.send(press(key.NameDownArrow, 0), press(key.NameDownArrow, 0)) // h01
+	h.clickButton("pickPin")
+	rows := h.u.pickRows("Acme", "")
+	if r := rows[1]; !r.pin || r.host.Name != "h01" {
+		t.Fatalf("after Pin: %+v", r)
+	}
+}
+
+// TestPickerPinReveals: a server pinned far down the list moves to the top,
+// and the list scrolls with it.
+func TestPickerPinReveals(t *testing.T) {
+	h := pickerHarness(t, 40)
+	for range 4 {
+		h.send(press(key.NamePageDown, 0))
+	}
+	if h.u.pickList.Position.First == 0 {
+		t.Fatal("the list didn't scroll down")
+	}
+	h.send(press("P", key.ModShortcut))
+	if !h.u.pickRows("Acme", "")[h.u.pickSel].pin {
+		t.Fatal("not pinned")
+	}
+	h.frame()
+	if at := pickAt(h.u.pickRows("Acme", ""), h.u.pickSel); h.u.pickList.Position.First > at {
+		t.Fatalf("the pinned row %d is above the view at %d", at, h.u.pickList.Position.First)
 	}
 }

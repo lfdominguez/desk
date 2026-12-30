@@ -3,6 +3,7 @@ package infra
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -113,7 +114,11 @@ func ServerDiff(was, now ServerArgs) ServerArgs {
 		}
 		d.Options["#@ password"] = q
 	}
-	if now.Group != was.Group { // ponytail: "" keeps its group; out of every group is a change by hand
+	switch {
+	case now.Group == was.Group:
+	case now.Group == "":
+		d.Ungroup = true
+	default:
 		d.Group = now.Group
 	}
 	return d
@@ -131,4 +136,65 @@ func ServerSave(org, tool string, a ServerArgs) (string, error) {
 		return "", err
 	}
 	return serverDone(tool, a.Name, path), nil
+}
+
+// serversHead is a servers file desk makes for the user to edit by hand.
+const serversHead = `# desk's servers for this organization: an OpenSSH config (Host blocks, as
+# in ~/.ssh/config), plus desk's own "#@" lines (#@ group web, #@ desc …).
+# desk reads it again a few seconds after you save it.
+`
+
+// ServersOpen is org folder's servers file for the user to open, made
+// first (serversHead) when there is none. Made exclusively: one another
+// writer made meanwhile is kept as it is.
+func ServersOpen(org string) (string, error) {
+	path := serversTarget(org)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return path, err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return path, nil
+	}
+	if err != nil {
+		return path, err
+	}
+	_, err = f.WriteString(serversHead)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		wroteServers(path)
+	}
+	return path, err
+}
+
+// Removed is the servers file before and after the form's Remove, so it
+// can be undone.
+type Removed struct{ Path, Old, Next string }
+
+// ServerRemove takes server name out of org folder's servers file (the
+// change remove_server makes). The caller reloads the servers.
+func ServerRemove(org, name string) (Removed, error) {
+	path, old, next, err := serverChange(org, "remove_server", ServerArgs{Name: name})
+	if err != nil {
+		return Removed{}, err
+	}
+	if err := writeServers(path, next); err != nil {
+		return Removed{}, err
+	}
+	return Removed{path, old, next}, nil
+}
+
+// Undo writes the file back as it was before the removal, unless it changed
+// since: an edit in between would be lost.
+func (r Removed) Undo() error {
+	data, err := os.ReadFile(r.Path)
+	if err != nil {
+		return err
+	}
+	if string(data) != r.Next {
+		return errors.New("the servers file changed since: put the server back by hand")
+	}
+	return writeServers(r.Path, r.Old)
 }

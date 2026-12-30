@@ -118,6 +118,26 @@ func TestPickerEditButton(t *testing.T) {
 	}
 }
 
+// TestPickerUngroup: emptying the form's group takes the server out of
+// every group, before the file's first section.
+func TestPickerUngroup(t *testing.T) {
+	h := pickerHarness(t, 2)
+	h.send(press(key.NameDownArrow, 0), press(key.NameDownArrow, 0))
+	h.send(press("E", key.ModShortcut))
+	f := h.u.srvForm
+	if f == nil || f.was == nil || f.was.Name != "h01" {
+		t.Fatalf("form %+v", f)
+	}
+	f.ed[sfGroup].SetText("")
+	h.clickButton("sfSave")
+	if h.u.srvForm != nil || !strings.Contains(h.u.toast, "Saved h01") {
+		t.Fatalf("form %v, toast %q", h.u.srvForm, h.u.toast)
+	}
+	if got := h.acmeServers(); !strings.HasPrefix(got, "Host h01\n\n#@ group web\nHost h00\n") {
+		t.Fatalf("file:\n%s", got)
+	}
+}
+
 // TestServerFormErrors: what's wrong shows under the fields and the form
 // stays; typing again clears it. A server the file can't give opens nothing.
 func TestServerFormErrors(t *testing.T) {
@@ -153,5 +173,60 @@ func TestServerFormErrors(t *testing.T) {
 	h.u.editServer("Acme", "gone")
 	if h.u.srvForm != nil || !h.u.toastBad {
 		t.Fatalf("a missing server: form %v, toast %q", h.u.srvForm, h.u.toast)
+	}
+}
+
+// TestServerRemove: Remove asks a second press before it takes the server
+// out of the file; the toast's undo puts it back. A change to a field
+// disarms it.
+func TestServerRemove(t *testing.T) {
+	h := pickerHarness(t, 3)
+	h.send(press(key.NameDownArrow, 0), press(key.NameDownArrow, 0), press("E", key.ModShortcut)) // h01
+	if h.u.srvForm == nil {
+		t.Fatal("no form")
+	}
+	h.clickButton("sfRemove")
+	if !h.u.srvForm.armed || !strings.Contains(h.acmeServers(), "Host h01") {
+		t.Fatalf("first press: armed %v\n%s", h.u.srvForm.armed, h.acmeServers())
+	}
+	h.u.srvForm.ed[sfDesc].SetText("x")
+	h.frame()
+	if h.u.srvForm.armed {
+		t.Fatal("a change kept it armed")
+	}
+	h.clickButton("sfRemove")
+	h.clickButton("sfRemove")
+	if h.u.srvForm != nil || strings.Contains(h.acmeServers(), "Host h01") || !strings.Contains(h.u.toast, "Removed h01") {
+		t.Fatalf("second press: form %v, toast %q\n%s", h.u.srvForm != nil, h.u.toast, h.acmeServers())
+	}
+	h.u.runUndo()
+	if !strings.Contains(h.acmeServers(), "Host h01") || !strings.Contains(h.u.toast, "Put h01 back") {
+		t.Fatalf("undo: toast %q\n%s", h.u.toast, h.acmeServers())
+	}
+}
+
+// TestServerRemoveFails: a server gone from the file by the second press
+// says so in the form; an undo over a later edit says why it can't.
+func TestServerRemoveFails(t *testing.T) {
+	h := pickerHarness(t, 3)
+	file := filepath.Join(h.u.root, "Acme", ".desk", "ssh_config")
+	h.send(press(key.NameDownArrow, 0), press(key.NameDownArrow, 0), press("E", key.ModShortcut)) // h01
+	h.clickButton("sfRemove")
+	os.WriteFile(file, []byte(strings.Replace(h.acmeServers(), "Host h01\n", "", 1)), 0o644) // removed by hand meanwhile
+	h.clickButton("sfRemove")
+	if f := h.u.srvForm; f == nil || f.err == "" || f.armed {
+		t.Fatalf("form %+v", f)
+	}
+	h.send(press(key.NameEscape, 0))
+	h.send(press(key.NameDownArrow, 0), press("E", key.ModShortcut)) // h02
+	if h.u.srvForm == nil || h.u.srvForm.was.Name != "h02" {
+		t.Fatalf("no form for h02: %+v", h.u.srvForm)
+	}
+	h.clickButton("sfRemove")
+	h.clickButton("sfRemove")
+	os.WriteFile(file, []byte(h.acmeServers()+"Host late\n"), 0o644)
+	h.u.runUndo()
+	if !h.u.toastBad || !strings.Contains(h.u.toast, "changed since") || strings.Contains(h.acmeServers(), "Host h02") {
+		t.Fatalf("undo over an edit: toast %q\n%s", h.u.toast, h.acmeServers())
 	}
 }

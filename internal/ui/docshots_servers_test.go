@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -196,6 +197,14 @@ func init() {
 			srvState(s, "web-02", infra.Connected, 30*time.Second)
 			s.shot("srv-done", cut{"claude", dp(1200, 75, 1600, 950), true})
 		}},
+		scene{"srv-empty", func(s *shooter) {
+			srvStart(s) // nothing open: the list in the terminals' place
+			s.settle()
+			top, end := s.at("pick/"), s.at("pick+new")
+			box := image.Rect(top.Min.X-int(16*shotScale), top.Min.Y-int(84*shotScale), top.Max.X+int(16*shotScale), end.Max.Y+int(16*shotScale))
+			orgsAway(s)
+			s.shot("srv-empty", cut{"list", box, true})
+		}},
 		scene{"srv-picker", func(s *shooter) {
 			srvStart(s)
 			srvOpen(s, "db", "db-01")
@@ -216,7 +225,16 @@ func init() {
 			form := s.modal(520, "sfSave")
 			orgsAway(s)
 			s.shot("srv-form-edit", cut{"dialog", form, false})
+			s.click("sfRemove") // armed: the next press removes
+			foot := around(union(s.at("sfRemove"), s.at("sfSave")), 8)
+			orgsAway(s)
+			s.shot("srv-form-remove", cut{"foot", foot, true})
 			s.click("sfCancel")
+			s.u.pickSel = slices.IndexFunc(s.u.pickRows("Globex", ""), func(r pickRow) bool { return r.host.Name == "local" })
+			s.settle() // this machine: why, in Edit's place
+			row = around(union(s.at("pickthis machine/local"), s.at("pickFixed")), 4)
+			orgsAway(s)
+			s.shot("srv-picker-fixed", cut{"row", row, true})
 			s.u.pickQ.SetText("cache-01") // the form starts with the name searched for
 			s.settle()
 			s.click("pick+new")

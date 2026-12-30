@@ -507,6 +507,9 @@ func ImportAsbru(org, file, group string) (string, []string, []string, error) {
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
+	if err == nil { // a failed append is left for the watch to see
+		wroteServers(path)
+	}
 	return path, added, skipped, err
 }
 
