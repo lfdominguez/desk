@@ -200,6 +200,8 @@ func (u *ui) palItems() []*palItem {
 	}
 	act("folders", "Search folders", "", kit.IcoSearch, func() { u.openConfig(cfgFolders) })
 	act("orgadd", "Add organization", "", kit.IcoPlus, u.openAddOrg)
+	act("skills", "Skills", "", kit.IcoTools, u.openSkills)
+	act("skillnew", "Install skill", "", kit.IcoPlus, func() { u.openSkills(); u.openSkillDialog("") })
 	act("keys", "Keyboard shortcuts", "", kit.IcoEdit, func() { u.openConfig(cfgKeys) })
 	var files []*palItem
 	if u.pal != nil {

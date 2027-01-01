@@ -1,0 +1,91 @@
+---
+title: Skills
+description: The Claude Code skills your organizations' Claudes have, in one view; turn them off per organization, read and install new ones, copy and remove them.
+---
+
+A skill is a folder with a `SKILL.md` that teaches Claude how to do one thing, sometimes with
+programs it can run. The sidebar's **Skills**, under All cards, lists every skill your
+organizations' Claudes can use, wherever it lives, and installs, turns off, copies and removes
+them. The palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) has it too, as **Skills** and **Install skill**.
+
+<figure class="cut">
+
+![The Skills view: chips for All, each organization and Turned off, Install skill at the right, the skills listed by place (Personal, Acme, Acme / web, Globex), and api-style read beside them with its switch for Acme, where it came from, what it can run and its text](../../../assets/shots/board-skills.png)
+
+<figcaption>Every skill, by who gets it, with one read beside the list.</figcaption>
+</figure>
+
+## Who gets a skill
+
+The list is grouped by the folder a skill is in, since that decides who gets it:
+
+| Place | Folder | Who gets it |
+|---|---|---|
+| **Personal** | `~/.claude/skills` | every organization that runs under your own Claude profile |
+| **Personal · Globex's profile** | that profile's `skills` | the organizations under [that Claude profile](/orgs/organizations/): they don't see your personal ones |
+| **Acme** | `<Org>/.claude/skills` | every session of that organization |
+| **Acme / web** | the project's `.claude/skills` | sessions that work in that project, looked for up to three folders deep |
+| **Plugins** | Claude Code's plugins | the organizations under that profile; a plugin is listed as one, with the skills it holds |
+
+Cards, ad-hoc sessions, their terminals, workspaces, drawings, department leads and
+[Improve with Claude](/cards/optimize/) use skills. The infra Claude and the
+[Desk agent](/sessions/desk-agent/) use none.
+
+A place with more than 12 skills starts folded; click its name to open it. The chips narrow the
+list to one organization, or to what is **Turned off** somewhere. The toolbar's search looks in
+names and descriptions. <kbd>↑</kbd> <kbd>↓</kbd> move over the list.
+
+## Turn one off
+
+Each organization that has the skill gets a switch under **Used in**. Off, that organization's
+Claudes start without it. It counts from their next start: a session already running keeps what it
+started with.
+
+- It only changes desk's Claudes. Claude Code's own settings aren't touched, so your own terminal
+  keeps every skill.
+- It goes by the skill's folder name: two skills of the same name in one organization are turned
+  off together.
+- A plugin has one switch for all of its skills. One your organization's Claude account manages
+  is always on.
+
+What is off is kept in `<Org>/.desk/skills.json`.
+
+## Install one
+
+**Install skill** opens a dialog that installs nothing until you have seen what it is:
+
+1. **From**: a GitHub link (to the repository, or to a folder in it), `owner/repo`, a git address,
+   or a folder on this machine (`~/…` or a full path). **Find skills** (<kbd>Enter</kbd>) fetches
+   it with your `git`, so private repositories you can clone work too, and lists its skills.
+2. **Read and check** the ones you want. Every text file is a button over the text, its programs
+   first. Invisible characters are shown as their code (`<U+200B>`), so nothing is hidden from you
+   that Claude would read.
+3. **Who gets it**: **One organization**, **One project** (a folder of it), or **Everywhere** (a
+   copy in each Claude profile). The folders it goes to are written under the choice.
+4. **What it can run** lists the programs in it, the commands it runs as it loads, its hooks, and
+   the tools it lets Claude use without asking you. Then **Install**.
+
+<figure class="cut">
+
+![The Install skill dialog: the source acme-corp/skills, the two skills found with api-style checked, its SKILL.md and scripts/lint.sh to read, who gets it, and what it can run](../../../assets/shots/board-skills-install.png)
+
+<figcaption>Read it first: a skill can run programs as you.</figcaption>
+</figure>
+
+:::caution
+desk shows what a skill brings; it doesn't judge it. Install skills only from people you trust.
+:::
+
+desk refuses a skill that links to files outside what it fetched, one over 2000 files or 50 MB,
+and one whose name is already taken in that folder. Nothing of the source runs while you look at
+it. A project's skill reaches the cards that work in their own
+[git worktree](/sessions/review/) once you commit it.
+
+## Copy or remove one
+
+- **Copy to…** opens the same dialog with that skill, to install it somewhere else.
+- **Open folder** shows its files.
+- **Remove** (<kbd>Delete</kbd>) moves it to desk's [Bin](/orgs/settings/#bin). The toast's
+  **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) puts it back, and so does **Restore** in the Bin.
+
+Plugins are installed and removed with Claude Code itself (`claude plugin`).

@@ -241,6 +241,8 @@ type ui struct {
 
 	float deskFloat // the Desk agent's floating card (deskfloat.go), main window only
 	secret *secretBox // the Desk agent's open secret_ask box (secretbox.go), nil none
+
+	skl skillState // the Skills view
 }
 
 func newUI(b *kanban.Board, path string) *ui {
@@ -530,7 +532,7 @@ func (u *ui) busy(org string) (done func()) {
 
 // sig is the UI state a frame draws from, cheaply. Add new state here.
 func (u *ui) sig() string {
-	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), u.treeGen, fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tmSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig(), u.floatSig(), u.secret.sig(), u.titlesOf)
+	return fmt.Sprint(u.gen, u.view, u.side, u.sel, u.panel, u.edit != nil, u.edit != nil && u.edit.optStop != nil, u.search.Text(), u.blur, u.chatFocus, u.unlock != nil, u.exit != nil, len(u.locked), u.cfg.sig(), u.tkGen, len(u.terms), len(u.asks), u.limGen, u.sub, u.rail, u.selRange(), u.chatGrp.sig(), u.menu != nil, u.exGen, len(u.diffOpen), u.diffOpenCount(), u.treeGen, fmt.Sprint(u.canvas), u.handoffsOn, len(u.earlier), u.pick, u.pickSel, fmt.Sprint(u.diffMode), len(u.shellStop), u.palSig(), u.wsGen, u.wsEd, u.wsGrips[0].dragging, u.wsGrips[1].dragging, orgs.Zoom(), u.drawGen, u.drawSig(), u.arch.ver, fmt.Sprint(u.chatImgs), fmt.Sprint(u.via), len(u.tkSel), u.pilotDlg.sig(), u.rvGen, u.dgSpan, u.tmSpan, u.tg.sig(), u.srvForm != nil, u.srvForm.sig(), len(u.nextUp), u.cl.sig(), u.floatSig(), u.secret.sig(), u.titlesOf, u.skl.sig())
 }
 
 // frame draws the window. Gio draws only when an event comes, and a click
@@ -594,6 +596,7 @@ func (u *ui) frame(gtx layout.Context) {
 	u.unlockDialog(gtx)
 	u.claudeLoginDialog(gtx)
 	u.pilotDialog(gtx)
+	u.skillDialog(gtx)
 	u.serverPicker(gtx)
 	u.serverForm(gtx)
 	u.paletteDialog(gtx)
@@ -618,6 +621,8 @@ func (u *ui) mainView() layout.Widget {
 		main = u.digestView
 	} else if u.view == viewTime {
 		main = u.timeView
+	} else if u.view == viewSkills {
+		main = u.skillsView
 	} else if strings.HasPrefix(u.view, "tk:") {
 		main = u.ticketsView
 	} else if strings.HasPrefix(u.view, "al:") {
@@ -816,13 +821,17 @@ func (u *ui) searchBox(gtx layout.Context) layout.Dimensions {
 		rim = kit.CAcc
 	}
 	gtx.Constraints.Min.X, gtx.Constraints.Max.X = gtx.Dp(280), gtx.Dp(280)
+	hint := "Filter cards, #labels, PRs   /"
+	if u.view == viewSkills {
+		hint = "Filter skills   /"
+	}
 	return kit.Boxed(kit.CPane, rim, kit.RCtl, layout.Inset{Top: 5, Bottom: 5, Left: 8, Right: 4}, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
 			layout.Rigid(kit.Icon(13, kit.CText3, kit.IcoSearch)),
 			layout.Rigid(kit.HGap(8)),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return k.Editor(gtx, &u.search, "Filter cards, #labels, PRs   /", 12, kit.Sans, kit.CText)
+				return k.Editor(gtx, &u.search, hint, 12, kit.Sans, kit.CText)
 			}),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				if u.search.Len() == 0 {

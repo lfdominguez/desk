@@ -84,6 +84,7 @@ func (u *ui) leadStart(st *leadState, key string) (session, error) {
 	dir, acct := orgs.Dir(u.root, st.org, ""), orgs.Account(u.root, st.org)
 	o := claude.Options{Home: u.home, Org: acct, Dir: dir, System: company.LeadPrompt(st.org, st.dept) + u.aboutMe(st.org),
 		Args: []string{"--allowedTools=Read,Glob,Grep,Skill", "--tools", "Read,Glob,Grep,Skill"}, Strict: true} // only what it uses: each tool's schema goes with every turn
+	o.Args = append(o.Args, u.skillArgs(st.org)...)
 	sid := company.Sessions(dir)[st.dept.Name]
 	if sid == "" {
 		sid = claude.NewSessionID()

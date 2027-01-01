@@ -48,6 +48,7 @@ type Ask struct {
 	Lang          string   // what the title and prompt are written in, "" the request's
 	Env           []string // more environment: ProviderEnv
 	About         string   // who the user is (AboutUser's), "" not said
+	Args          []string // more flags: the skills turned off
 	UserMCP       bool     // the session will have the user's MCP servers: it sees them too (else --strict-mcp-config)
 }
 
@@ -101,7 +102,7 @@ func Optimize(ctx context.Context, a Ask, on func(Progress)) (Draft, error) {
 	if !a.UserMCP { // it picks among the tools it sees: the card's session won't have the user's
 		args = append(args, "--strict-mcp-config")
 	}
-	c, err := Command(a.Home, a.Account, append(args, in)...)
+	c, err := Command(a.Home, a.Account, append(append(args, a.Args...), in)...)
 	if err != nil {
 		return Draft{}, err
 	}

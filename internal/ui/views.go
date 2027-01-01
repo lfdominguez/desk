@@ -275,7 +275,7 @@ func (u *ui) sections() []struct {
 		agents = append(agents, byOrg[o]...)
 	}
 	out := []sec{
-		{"Board", []sideItem{{"", "All cards", kit.IcoBoard, kit.CText2}, {viewCompany, "Company", kit.IcoStar, kit.COrange}, {viewDigest, "Digest", kit.IcoClock, kit.CText2}, {viewTime, "Time", kit.IcoClock, kit.CAccText}}},
+		{"Board", []sideItem{{"", "All cards", kit.IcoBoard, kit.CText2}, {viewCompany, "Company", kit.IcoStar, kit.COrange}, {viewDigest, "Digest", kit.IcoClock, kit.CText2}, {viewTime, "Time", kit.IcoClock, kit.CAccText}, {viewSkills, "Skills", kit.IcoTools, kit.CText2}}},
 		{"Agent Sessions", agents},
 		{"Sessions", st},
 		{"Organizations", orgItems},
@@ -301,6 +301,9 @@ func (u *ui) viewTitle() string {
 	}
 	if u.view == viewTime {
 		return "Time"
+	}
+	if u.view == viewSkills {
+		return "Skills"
 	}
 	if org, ok := strings.CutPrefix(u.view, "tk:"); ok {
 		return org + " · my tickets"
@@ -366,6 +369,9 @@ func (u *ui) sentence() string {
 	}
 	if u.view == viewTime {
 		return "Where the time went: yours in desk, your Claudes' turns, and how long cards take"
+	}
+	if u.view == viewSkills {
+		return u.skillsSentence()
 	}
 	if u.view == viewArchive {
 		return fmt.Sprintf("%d done · %d archived", len(u.doneCards()), len(u.b.Archive))
@@ -538,7 +544,7 @@ func (u *ui) sideRow(gtx layout.Context, it sideItem) layout.Dimensions {
 			layout.Rigid(kit.HGap(8)),
 			layout.Flexed(1, k.LblFill(it.label, 13, fg, kit.Medium(kit.Sans))),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if sess || row || it.view == viewDesk || it.view == viewTime { // a session or a server, not a count; Time's numbers are in it
+				if sess || row || it.view == viewDesk || it.view == viewTime || it.view == viewSkills { // a session or a server, not a count; Time's and Skills' numbers are in them
 					return layout.Dimensions{}
 				}
 				return k.Pill(fmt.Sprint(n), nc, kit.Mix(kit.CPanelCard, kit.CPanel, .3))(gtx)
@@ -552,6 +558,8 @@ func (u *ui) sideRow(gtx layout.Context, it sideItem) layout.Dimensions {
 	} else if ok {
 		u.view, u.sel = it.view, ""
 		switch {
+		case it.view == viewSkills:
+			u.openSkills()
 		case it.view == viewDesk: // the Desk agent's card, made now
 			u.openDesk()
 		case sess && u.terms[id] != nil:

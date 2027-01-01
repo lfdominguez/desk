@@ -59,6 +59,9 @@ func (u *ui) keys(gtx layout.Context) {
 		if u.view == viewArchive {
 			filters = append(filters, keys.Filters(nil, "arch.check", "arch.delete", "arch.all")...)
 		}
+		if u.view == viewSkills {
+			filters = append(filters, keys.Filters(nil, "skill.remove")...)
+		}
 	}
 	for {
 		ev, ok := gtx.Event(filters...)
@@ -98,6 +101,9 @@ func (u *ui) keys(gtx layout.Context) {
 			continue
 		}
 		if u.view == viewArchive && u.archKey(e) {
+			continue
+		}
+		if u.view == viewSkills && u.skillKey(e) {
 			continue
 		}
 		move := e.Modifiers.Contain(key.ModShortcut)
@@ -142,7 +148,7 @@ func (u *ui) quiet(gtx layout.Context) bool {
 
 // dialogUp says whether a dialog is over the window.
 func (u *ui) dialogUp() bool {
-	return u.edit != nil || u.unlock != nil || u.cl.open || u.pilotDlg != nil || u.exit != nil || u.cfg != nil || u.pick != "" || u.pal != nil || u.srvForm != nil
+	return u.edit != nil || u.unlock != nil || u.cl.open || u.pilotDlg != nil || u.skl.dlg != nil || u.exit != nil || u.cfg != nil || u.pick != "" || u.pal != nil || u.srvForm != nil
 }
 
 // typing reports whether one of the window's own editors (not a dialog's:
@@ -180,6 +186,8 @@ func (u *ui) escape(gtx layout.Context) {
 		u.clLater()
 	case u.pilotDlg != nil:
 		u.pilotDlg = nil
+	case u.skl.dlg != nil:
+		u.closeSkillDialog()
 	case u.srvForm != nil: // back to the picker
 		u.srvForm = nil
 	case u.pick != "":

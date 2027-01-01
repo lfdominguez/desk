@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"path/filepath"
 	"time"
 
 	"gioui.org/f32"
@@ -29,6 +30,22 @@ func init() {
 			s.move(boardAway)
 			s.settle()
 			s.shot("board-time", cut{"view", r, false})
+		}},
+		scene{"board-skills", func(s *shooter) {
+			s.click("side" + viewSkills)
+			s.wait("the skills", 20*time.Second, func() bool { return s.u.skl.read })
+			s.click("sk" + filepath.Join(s.u.root, "Acme", ".claude", "skills", "api-style"))
+			s.move(boardAway)
+			s.settle()
+			s.shot("board-skills")
+			s.u.openSkillDialog(filepath.Join(s.u.root, "Acme", ".claude", "skills"))
+			d := s.u.skl.dlg
+			s.wait("the skills found", 20*time.Second, func() bool { return d.got != nil })
+			d.src.SetText("acme-corp/skills")
+			s.click("skTick0")
+			s.move(boardAway)
+			s.settle()
+			s.shot("board-skills-install")
 		}},
 		scene{"board", func(s *shooter) {
 			s.shot("board") // the home page's: no rings

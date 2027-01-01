@@ -58,6 +58,7 @@ func (u *ui) agentArgs(c *kanban.Card) ([]string, error) {
 	if len(allow) > 0 {
 		args = append(args, "--allowedTools", strings.Join(allow, ","))
 	}
+	args = append(args, u.skillArgs(c.Org)...)
 	if rerr != nil && c.Agent != "" { // its agent's file is unreadable; without one, desk's roles still come
 		return nil, rerr
 	}

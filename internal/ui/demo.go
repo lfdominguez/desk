@@ -53,6 +53,11 @@ func Demo() (string, error) {
 		os.MkdirAll(filepath.Dir(p), 0o755)
 		os.WriteFile(p, []byte(text), 0o644)
 	}
+	for name, text := range demoSkills {
+		p := filepath.Join(filepath.Dir(work), name)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(text), 0o644)
+	}
 	if err := demoDrawings(work); err != nil {
 		return "", err
 	}
@@ -127,6 +132,20 @@ func (c *Client) login(ctx context.Context, req *http.Request, s *Session) (*htt
 }
 `,
 	"Acme/api/internal/auth/refresh/refresh.go": "package refresh\n\n// Token refreshes s's access token and stores it.\nfunc Token(ctx context.Context, s Session) error { return s.Refresh(ctx) }\n",
+}
+
+// demoSkills are the demo's skills, by file under its home.
+var demoSkills = map[string]string{
+	".claude/skills/release-notes/SKILL.md":              "---\nname: release-notes\ndescription: Writes release notes from the merged pull requests. Use when asked for a changelog or release notes.\n---\n# Release notes\n\n1. List what was merged since the last tag.\n2. Group it as **Added**, **Changed** and **Fixed**, in the user's words.\n",
+	".claude/skills/pdf-forms/SKILL.md":                  "---\nname: pdf-forms\ndescription: Fills in and reads PDF forms.\n---\n# PDF forms\n\nRun `scripts/fill.py` with the form and a JSON file of its fields.\n",
+	".claude/skills/pdf-forms/scripts/fill.py":           "import sys\n",
+	"Work/Acme/.claude/skills/api-style/SKILL.md":        "---\nname: api-style\ndescription: How Acme's APIs name things, page and report errors. Use before adding or changing an endpoint.\nallowed-tools: Bash(make lint)\n---\n# Acme API style\n\n- Plural nouns: `/orders/{id}`.\n- Errors are `{\"error\": {\"code\", \"message\"}}`.\n- Lists page with `cursor` and `limit`, **never** with offsets.\n\nRun `scripts/lint.sh` on what you changed.\n",
+	"Work/Acme/.claude/skills/api-style/scripts/lint.sh": "#!/bin/sh\nmake lint\n",
+	"Work/Acme/.claude/skills/api-style/.desk.json":      `{"from":"https://github.com/acme-corp/skills","path":"skills/api-style","commit":"3f2a1c90b7d4e85512ab","at":"2026-12-01T10:00:00Z","hash":""}`,
+	"Work/Acme/.claude/skills/on-call/SKILL.md":          "---\nname: on-call\ndescription: Acme's on-call runbook. Use when an alert or an incident comes up.\n---\n# On call\n\nRead the alert, then the service's dashboard.\n",
+	"Work/Acme/web/.claude/skills/components/SKILL.md":   "---\nname: components\ndescription: The dashboard's component library and when to use each one.\n---\n# Components\n",
+	"Work/Globex/.claude/skills/invoices/SKILL.md":       "---\nname: invoices\ndescription: How Globex's invoices are numbered, rounded and exported.\n---\n# Invoices\n",
+	"Work/Globex/.desk/skills.json":                      `{"off":["pdf-forms"]}`,
 }
 
 var demoDirs = map[string][]string{"Acme": {"api", "web"}, "Globex": {"billing", "infra"}, "Initech": {"portal"}}

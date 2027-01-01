@@ -6,6 +6,14 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Skills.** A view under All cards with every Claude Code skill your organizations' Claudes have,
+  by who gets it: turn one off for an organization (only desk's Claudes, your terminal keeps it),
+  install from a GitHub link, `owner/repo`, a git address or a folder after reading its text and
+  what it can run, for one organization, one project or everywhere, copy it elsewhere, and remove
+  it to the Bin with undo.
+
 ### Fixed
 
 - A card's Telegram topic no longer gets stuck, with an error at every change on the board, when its

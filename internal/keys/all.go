@@ -5,7 +5,7 @@ import "gioui.org/io/key"
 // Scopes are where shortcuts work, in the order the dialog and the docs
 // (site/src/content/docs/reference/keys.mdx) show them. A clash is only a
 // clash inside one.
-var Scopes = []string{"Anywhere", "Board and card menu", "Archive", "Card dialogs", "Typing", "Permission and question box",
+var Scopes = []string{"Anywhere", "Board and card menu", "Archive", "Skills", "Card dialogs", "Typing", "Permission and question box",
 	"Command palettes", "Dialogs", "Card terminal", "Card workspace", "Drawings", "Infra workspace", "Command blocks", "Approving a change",
 	"Connection box", "Files split"}
 
@@ -45,6 +45,9 @@ var All = []Binding{
 	{ID: "arch.all", Scope: "Archive", What: "Check every card shown", Def: []Chord{ctl("A")}},
 	{ID: "arch.delete", Scope: "Archive", What: "Delete the checked cards", Def: []Chord{bare(key.NameDeleteForward)}},
 	{ID: "arch.move", Scope: "Archive", What: "Move, open the session", Fixed: "↑ ↓ ↵"},
+
+	{ID: "skill.remove", Scope: "Skills", What: "Remove the skill shown", Def: []Chord{bare(key.NameDeleteForward)}},
+	{ID: "skill.move", Scope: "Skills", What: "Move", Fixed: "↑ ↓"},
 
 	{ID: "sheet.commit", Scope: "Card dialogs", What: "Create the card, or save it", Def: []Chord{ctl(key.NameReturn), ctl("S")}},
 	{ID: "sheet.improve", Scope: "Card dialogs", What: "Improve with Claude (new card)", Def: []Chord{ctl("J")}},

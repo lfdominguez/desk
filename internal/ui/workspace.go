@@ -263,6 +263,7 @@ func (u *ui) wsStart(id string) (session, error) {
 	// --tools: only the built-in tools it uses, whose schemas go with every turn; Strict: only desk's MCP server
 	o.Args, o.Strict = append(o.Args, "--allowedTools="+strings.Join(append([]string{"Read", "Glob", "Grep", "Skill"}, allow...), ","),
 		"--tools", "Read,Glob,Grep,Skill"), true
+	o.Args = append(o.Args, u.skillArgs(c.Org)...)
 	if c.WSSession == "" {
 		c.WSSession = claude.NewSessionID()
 		u.save()

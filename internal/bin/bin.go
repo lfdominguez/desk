@@ -33,6 +33,9 @@ type Item struct {
 // KindOrg is an organization's .desk folder; Name is the organization.
 const KindOrg = "org"
 
+// KindSkill is a skill's folder; Name is the skill.
+const KindSkill = "skill"
+
 // Days is how long an item stays when settings.toml doesn't say.
 const Days = 30
 

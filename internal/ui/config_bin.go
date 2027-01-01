@@ -52,8 +52,11 @@ func (u *ui) cfgReopen(o, sub, done string) bool {
 
 // binWhat is what an item of kind was, as the Bin lists it.
 func binWhat(kind string) string {
-	if kind == bin.KindOrg {
+	switch kind {
+	case bin.KindOrg:
 		return "Organization"
+	case bin.KindSkill:
+		return "Skill"
 	}
 	return kind
 }
