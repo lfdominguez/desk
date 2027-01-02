@@ -27,7 +27,7 @@ without a line in the topic. The state starts its column's line:
 
 | Mark | The card |
 |---|---|
-| 🟢 | Claude is working |
+| 🟢 | Claude is working, or the card's own infra Claude is |
 | 🟡 | your turn |
 | 🔴 | blocked |
 | ❌ | failed |
@@ -115,9 +115,9 @@ hand with `/link` can't be named to your account, so there it says so.
 - Back on the board: it gets a new topic, starting with its last message.
 - Deleted: its topic goes too.
 
-A topic an older desk closed opens again. If you delete a card's topic in Telegram while the card is
-still under way, desk makes a new one at the card's next change; a deleted pinned header is posted
-and pinned again. When Telegram refuses something, desk says why once, not at every retry.
+A topic an older desk closed opens again. If you delete a topic in Telegram (a card's while it is still
+under way, **Infra**, or one of the private chat's), desk makes a new one at its next change; a
+deleted pinned header is posted and pinned again the next time it changes. When Telegram refuses something, desk says why once, not at every retry.
 
 A card your organization's autopilot runs reports to the autopilot's card, not to a topic of its
 own. While an organization is mirrored, its cards' news comes to its topics instead of to the
@@ -192,7 +192,7 @@ whole board. The commands are in the chat's menu:
 | Command | What it does |
 |---|---|
 | `/board`, `/board Acme` | The board as a picture (tiles for open, your turn and done; each column's cards with their key, state and labels; a board too tall for one picture shows fewer cards a column, then counts the columns it leaves out at the bottom), then in words: by column, each card with its state; Done only counted. |
-| `/inbox` | The cards waiting on you: a request, your turn, a block, a failure, a review. |
+| `/inbox` | The cards waiting on you: a request, your turn, a block, a failure, a review. One whose infra Claude waits for an approval counts as working: the approval comes to its own topic. |
 | `/find login` | Cards on the board and in the archive that match, as desk's search matches. |
 | `/card DESK-12` | One card: its header, notes and last reply. **Start it** when it hasn't started, **Stop its turn** while it works. Reply to the message to write to its Claude. |
 | `/new @Acme fix the login #auth !high tomorrow` | A new card in To do, read as the [new card dialog](/cards/new-card/) reads it. Without an organization, buttons ask which. **Improve it** runs it through Improve with Claude, as the dialog's Improve (the tickets and pull requests it links read first), and the card takes the draft unless it started meanwhile; **Start it** starts it. |

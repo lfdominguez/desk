@@ -124,7 +124,10 @@ func (d Detail) Read(rel string) string {
 			if err != nil || bytes.IndexByte(raw[:min(len(raw), 8000)], 0) >= 0 {
 				return ""
 			}
-			return string(raw[:min(len(raw), textMax)])
+			if more := len(raw) - textMax; more > 0 { // told: what isn't shown would still reach Claude
+				return fmt.Sprintf("%s\n\n[%d more bytes, not shown here]", raw[:textMax], more)
+			}
+			return string(raw)
 		}
 	}
 	return ""

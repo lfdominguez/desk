@@ -40,7 +40,8 @@ bare key of one of the organization's Jira projects or Linear teams.
 These are the same data as the [Tickets](/orgs/tickets/), [CI](/orgs/ci/) and
 [Alerts](/orgs/alerts/) views. Nothing to set up: every card's session has them, in its
 panel and in its terminal, and each answers through the organization's accounts. `alerts` says so
-when the organization has no `[[nagios]]`.
+when the organization has no `[[nagios]]`. Which skills an organization's Claudes start with is set in
+[Skills](/orgs/skills/).
 
 A card's tools answer for that card only, so for its own organization: see
 [One organization's Claudes stay in it](/orgs/organizations/#one-organizations-claudes-stay-in-it).
@@ -171,7 +172,7 @@ Once written, the infra workspace lists the server and connects to it by its nam
 
 ## The drawing tools
 
-Every card's Claude can also read and draw in the organization's and the card's
+Every card's Claude (but not an autopilot's) can also read and draw in the organization's and the card's
 [drawings](/drawings/overview/): `drawings`, `drawing_read`, `drawing_edit` and
 `drawing_suggest`. The workspace Claude gets the ones that don't draw. See
 [The drawing tools](/drawings/claude/#the-drawing-tools).

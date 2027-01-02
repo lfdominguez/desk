@@ -19,7 +19,7 @@ Board keys work on the board only: not while you type in a field, not in a dialo
 
 | Keys | What they do |
 |---|---|
-| <kbd>Esc</kbd> | Backs out of the innermost thing, one per press: the palette, the unlock dialog, the Set up Claude dialog (Later), the autopilot dialog, the server picker, the settings, the card editor (it saves), the new-card dialog, the card menu, the Desk agent's floating card (from its message box), the Desk agent's secret box (it cancels), the snooze picker; then clears the search, leaves an answer field, goes back from a subagent or shell to the conversation, closes the rail, the session panel, the full-window session, goes from a card's Review back to its session and from a card's drawings back to the board, and last the selection. |
+| <kbd>Esc</kbd> | Backs out of the innermost thing, one per press: the palette, the unlock dialog, the Set up Claude dialog (Later), the autopilot dialog, the Install skill dialog, the server picker, the settings, the card editor (it saves), the new-card dialog, the card menu, the Desk agent's floating card (from its message box), the Desk agent's secret box (it cancels), the snooze picker; then clears the search, leaves an answer field, goes back from a subagent or shell to the conversation, closes the rail, the session panel, the full-window session, goes from a card's Review back to its session and from a card's drawings back to the board, and last the selection. |
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Opens the command palette. Works over the message box too, but not over a dialog, a terminal or the servers' panes. Main window only. |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Opens or closes the [Desk agent's floating card](/sessions/desk-agent/#the-floating-card): desk's own Claude, over the view you're in (from the Desk agent's full window, back to the board with the card open). Works over the message box too, but not over a dialog, a terminal or the servers' panes. Main window only. |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Opens the session in view (else the selected card's) [in its own window](/sessions/full-window/#in-its-own-window); in that window, puts it back. |
@@ -79,7 +79,7 @@ In the [Skills](/orgs/skills/) view, while no field has the keyboard.
 | Keys | What they do |
 |---|---|
 | <kbd>↑</kbd> <kbd>↓</kbd> | Show the skill above or below. |
-| <kbd>Delete</kbd> | Remove the skill shown, to the Bin. |
+| <kbd>Delete</kbd> | Remove the skill shown, to the Bin (not a plugin). |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Undo, while the toast shows. |
 
 ## New-card dialog
@@ -174,6 +174,8 @@ Claude's open request, above the message box. Its letter and digit keys work whi
 | Claude login | <kbd>Enter</kbd> (in the code) | Sign in. |
 | Telegram login | <kbd>Enter</kbd> (in the code or password) | Send it. |
 | Autopilot | <kbd>Enter</kbd> (in Name) | Start it. |
+| Install skill | <kbd>Enter</kbd> (in From) | Find the skills in it. |
+| Install skill | <kbd>Esc</kbd> | Close. |
 | The Desk agent's secret box | <kbd>Enter</kbd> | Save the secret. |
 | The Desk agent's secret box | <kbd>Esc</kbd> | Cancel. |
 | Exit with cards at work | <kbd>Enter</kbd> | Exit anyway: the running work stops. |
@@ -229,7 +231,7 @@ work while you type in the drawing's name, its chat or a frame's name.
 | <kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Group, ungroup. |
 | <kbd>Ctrl</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>[</kbd> | Forward, backward; with <kbd>Shift</kbd>, to the front, to the back. |
 | Arrows | Move the selection by 1; with <kbd>Ctrl</kbd>, by 10. |
-| <kbd>Enter</kbd> | Edit the selected text. |
+| <kbd>Enter</kbd> | Edit the selected text. In the chat or a suggestion's comment: send (<kbd>Shift</kbd>+<kbd>Enter</kbd> is a new line). |
 | <kbd>Esc</kbd> | Step back: Export's choices, the text being typed, the tool, the selection, then to the list. |
 
 ## Infra workspace

@@ -25,7 +25,7 @@ The list is grouped by the folder a skill is in, since that decides who gets it:
 | **Personal · Globex's profile** | that profile's `skills` | the organizations under [that Claude profile](/orgs/organizations/): they don't see your personal ones |
 | **Acme** | `<Org>/.claude/skills` | every session of that organization |
 | **Acme / web** | the project's `.claude/skills` | sessions that work in that project, looked for up to three folders deep |
-| **Plugins** | Claude Code's plugins | the organizations under that profile; a plugin is listed as one, with the skills it holds |
+| **Plugins** | Claude Code's plugins | the organizations under that profile; each plugin that is on and brings skills, listed as one |
 
 Cards, ad-hoc sessions, their terminals, workspaces, drawings, department leads and
 [Improve with Claude](/cards/optimize/) use skills. The infra Claude and the
@@ -45,7 +45,7 @@ started with.
   keeps every skill.
 - It goes by the skill's folder name: two skills of the same name in one organization are turned
   off together.
-- A plugin has one switch for all of its skills. One your organization's Claude account manages
+- A plugin goes off whole: all of its skills, and anything else it brings. One your organization's Claude account manages
   is always on.
 
 What is off is kept in `<Org>/.desk/skills.json`.
@@ -54,16 +54,16 @@ What is off is kept in `<Org>/.desk/skills.json`.
 
 **Install skill** opens a dialog that installs nothing until you have seen what it is:
 
-1. **From**: a GitHub link (to the repository, or to a folder in it), `owner/repo`, a git address,
-   or a folder on this machine (`~/…` or a full path). **Find skills** (<kbd>Enter</kbd>) fetches
-   it with your `git`, so private repositories you can clone work too, and lists its skills.
-2. **Read and check** the ones you want. Every text file is a button over the text, its programs
-   first. Invisible characters are shown as their code (`<U+200B>`), so nothing is hidden from you
-   that Claude would read.
-3. **Who gets it**: **One organization**, **One project** (a folder of it), or **Everywhere** (a
+1. **From**: a GitHub link (to the repository, or to a folder in it), `owner/repo`, a git address
+   (`https://`, `ssh://` or `git@host:path`), or a folder on this machine (`~/…` or a full path). **Find skills** (<kbd>Enter</kbd>) fetches
+   it with your `git`, so private repositories you can clone without typing a password work too, and lists its skills.
+2. **Read and check** the ones you want. Its first 40 files are buttons over the text:
+   `SKILL.md`, then its programs, then the rest. Invisible characters are shown as their code
+   (`<U+200B>`), and a file over 256 KB says how much of it isn't shown.
+3. **Who gets it**: **One organization**, **One project** (a folder right inside it), or **Everywhere** (a
    copy in each Claude profile). The folders it goes to are written under the choice.
 4. **What it can run** lists the programs in it, the commands it runs as it loads, its hooks, and
-   the tools it lets Claude use without asking you. Then **Install**.
+   the tools it lets Claude use without asking you (the first three of each, and how many more). Then **Install**.
 
 <figure class="cut">
 

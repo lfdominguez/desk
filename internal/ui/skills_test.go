@@ -278,7 +278,7 @@ func TestSkillRuns(t *testing.T) {
 	if got := skillRuns(d); !slices.Equal(got, want) {
 		t.Errorf("%q", got)
 	}
-	if got := unhide("a\tb\r\n\ufeffc\u200b\u202e"); got != "a    b\nc<U+200B><U+202E>" {
+	if got := unhide("a\tb\r\n\ufeffc\u200b\u202e\U000e0101\ufe0f"); got != "a    b\nc<U+200B><U+202E><U+E0101>\ufe0f" {
 		t.Errorf("%q", got)
 	}
 }

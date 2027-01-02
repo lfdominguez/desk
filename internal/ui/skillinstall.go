@@ -164,7 +164,7 @@ func unhide(t string) string {
 		case r == '\n':
 			b.WriteRune(r)
 		case r == '\r', r == '\ufeff':
-		case unicode.In(r, unicode.Cf, unicode.Cc, unicode.Co):
+		case unicode.In(r, unicode.Cf, unicode.Cc, unicode.Co), unicode.Is(unicode.Variation_Selector, r) && r != '\ufe0f': // that one only makes an emoji colored
 			fmt.Fprintf(&b, "<U+%04X>", r)
 		default:
 			b.WriteRune(r)

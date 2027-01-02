@@ -25,7 +25,7 @@ To try something without touching your real board, point `XDG_DATA_HOME` and `DE
 | `chats/ws-<card>.jsonl` | Its [workspace](/sessions/workspace/) Claude's conversation. |
 | `time.jsonl` | The [Time](/board/time/) view's log: each Claude turn and each stretch of your active time, with its card, organization, start and seconds, one per line. Only grows; delete it to start the counts afresh. 0600. |
 | `images/` | Images you pasted, and files sent to a card from Telegram: a card's notes reference them as `![image](path)`, a message as `[Image n]`. |
-| `bin/<id>/` | desk's [Bin](/orgs/settings/#bin): each removed thing (a removed organization's `.desk`) as `data`, with `item.json` saying what it was, where, and when it was removed. Deleted for good after `[bin] days` (`0`: only by hand). 0700. |
+| `bin/<id>/` | desk's [Bin](/orgs/settings/#bin): each removed thing (a removed organization's `.desk`, a removed skill's folder) as `data`, with `item.json` saying what it was, where, and when it was removed. Deleted for good after `[bin] days` (`0`: only by hand). 0700. |
 | `unsaved.json` | [Workspace](/sessions/workspace/) tabs with changes you hadn't saved when desk quit, put back when the card's workspace opens. 0600. |
 | `snoozed.json` | Snoozed alerts and until when. |
 | `crash.log` | If desk crashes, the trace goes here. desk runs detached, with no terminal to print it on. A window the display dropped is noted here too, with why, before desk opens it again, and each start, with desk's version. |
@@ -68,7 +68,8 @@ Older versions of desk kept `desk.toml` and `ssh_config` in the organization's f
 | `<Org>/.desk/company/spend.json` | What the organization's sessions cost per day, in US dollars, for its `day_budget`. |
 | `<Org>/.desk/company/leads.json` | The department leads' Claude Code sessions, by department, so each resumes its memory. Delete a line to start that lead afresh. |
 | `<Org>/.desk/skills.json` | The [skills](/orgs/skills/) and plugins turned off for the organization's Claudes. |
-| `<skill>/.desk.json` | In a skill desk installed: where it came from, its commit, when, and a hash of its files. |
+| `<Org>/.claude/skills/`, `<Org>/<project>/.claude/skills/` | The organization's and a project's [skills](/orgs/skills/), one folder each. The Skills view lists them, installs there, and moves one you remove to the Bin. |
+| `<skill>/.desk.json` | In a skill desk installed: where it came from (repository, branch, folder), its commit, when, and a hash of its files. |
 | `<Org>/.desk/triggers.json` | What each of the organization's [triggers](/orgs/triggers/) has already handled, so nothing is done twice. |
 | `<Org>/.claude/agents/` | The Claude Code agents cards can run as (or the folder `agents` names in `desk.toml`). |
 
@@ -78,9 +79,13 @@ Older versions of desk kept `desk.toml` and `ssh_config` in the organization's f
 |---|---|
 | `~/Secure/Claudes/<Org>/` | An organization's own Claude Code profile. Its sessions run with it in place of `~/.claude`: through `bwrap` on Linux, as `CLAUDE_CONFIG_DIR` on macOS and Windows. |
 | `~/Secure/Claudes/claude-<org>.json` | That profile's `~/.claude.json` (the organization's name in lower case), on Linux. Made if missing. On macOS and Windows the profile's own `<Org>/.claude.json` is used. |
+| `~/.claude/skills/`, `~/Secure/Claudes/<Org>/skills/` | Each profile's personal [skills](/orgs/skills/), listed, installed and removed the same way. |
 | `.ssh-config-0`, `.ssh-config-1` | In the profile (`~/.claude/` for the default account), on Linux: copies of `~/.ssh/config` and `/etc/ssh/ssh_config` when those are symlinks, which `ssh` refuses inside the sandbox. Made again at each start. 0600. |
 
-desk also reads a profile's `.credentials.json`, to ask for the plan's limits ([usage](/sessions/usage/)).
+desk also reads a profile's `.credentials.json`, to ask for the plan's limits ([usage](/sessions/usage/)),
+and, for the [Skills](/orgs/skills/) view, which plugins are installed and on
+(`plugins/installed_plugins.json`, `settings.json`, and a project's `.claude/settings.json` and
+`settings.local.json`). It changes none of them.
 
 ## Telegram: `~/.local/state/desk/telegram.session`
 

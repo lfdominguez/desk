@@ -457,3 +457,15 @@ func TestInstallFails(t *testing.T) {
 		t.Error("no temporary folder")
 	}
 }
+
+// TestReadLong: a file too long to show says how much is missing.
+func TestReadLong(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, File), []byte(strings.Repeat("a", textMax)+"hid"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, err := Inspect(dir, dir)
+	if got := d.Read(File); err != nil || !strings.HasSuffix(got, "a\n\n[3 more bytes, not shown here]") {
+		t.Fatalf("%v, ends %q", err, got[max(0, len(got)-50):])
+	}
+}

@@ -92,6 +92,41 @@ func TestPermissionKeys(t *testing.T) {
 	h.u.allowAll("gone") // no ask: nothing
 }
 
+// TestPermissionKeysUnderDialog: what is typed in a dialog never answers
+// the request open in the panel beneath it.
+func TestPermissionKeysUnderDialog(t *testing.T) {
+	h := newHarness(t)
+	c := h.u.b.Add(0, kanban.Card{Title: "x", Org: "Acme"})
+	f := &fakeClaude{}
+	h.u.procs[c.ID] = f
+	h.u.openPanel(c.ID)
+	h.u.asks[c.ID] = newAsk(&claude.Request{ID: "r1", Tool: "Bash", Line: "ls", Input: json.RawMessage(`{"command":"ls"}`)})
+	for name, d := range map[string]struct{ open, shut func() }{
+		"palette":       {h.u.openPalette, h.u.closePalette},
+		"install skill": {func() { h.u.openSkillDialog("") }, h.u.closeSkillDialog},
+	} {
+		d.open()
+		h.frame()
+		h.frame()
+		for _, k := range []key.Name{"Y", "S", "N", key.NameReturn} {
+			h.send(press(k, 0))
+		}
+		if len(f.replies) != 0 || h.u.asks[c.ID] == nil {
+			t.Fatalf("%s: typing answered the request: %q", name, f.replies)
+		}
+		d.shut()
+		h.frame()
+	}
+	h.u.panel = c.ID
+	h.u.blur = true
+	h.frame()
+	h.frame()
+	h.send(press("N", 0))
+	if len(f.replies) != 1 {
+		t.Fatal("with no dialog N no longer answers")
+	}
+}
+
 // TestPermissionButtons: the split button lists the other ways to allow.
 func TestPermissionButtons(t *testing.T) {
 	h := newHarness(t)

@@ -22,7 +22,7 @@ Each card has a key (`DESK-12`), an organization, an optional folder inside it, 
 
 ## Organizations are folders, with accounts
 
-An organization is a folder: `~/Work/Acme`, `~/Work/Globex`. desk finds them in its search folders (`$DESK_ROOT`, `~/Work` by default, two levels down; change it in **Settings → Search folders**): a subfolder with a `.desk` folder, which **+** beside **Organizations** in the sidebar gives one. A card's session runs in its organization's folder, or a folder inside it, and loads that organization's `.claude/skills`.
+An organization is a folder: `~/Work/Acme`, `~/Work/Globex`. desk finds them in its search folders (`$DESK_ROOT`, `~/Work` by default, two levels down; change it in **Settings → Search folders**): a subfolder with a `.desk` folder, which **+** beside **Organizations** in the sidebar gives one. A card's session runs in its organization's folder, or a folder inside it, and loads that organization's `.claude/skills`, less the ones you [turned off](/orgs/skills/).
 
 An organization can have:
 
@@ -43,7 +43,7 @@ A card's status is where its session stands. The sidebar's **Sessions** views li
 
 | Status | What it means |
 |---|---|
-| **working** | Claude is on a turn, or a background task it started is still running. |
+| **working** | Claude is on a turn, or a background task it started is still running, or the card's own infra Claude is at work on the servers. |
 | **your turn** | Claude answered and waits for you: a reply, a question, or a permission to give. A stopped turn lands here too. |
 | **blocked** | Claude can't go on and says why ("Blocked by agent: waiting for PR #609"), or it needed a permission it didn't get. The card moves to Blocked. |
 | **failed** | The session hit an error, or Claude exited mid-turn. The card's line shows the error. |
