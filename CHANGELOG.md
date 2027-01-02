@@ -6,6 +6,8 @@ day). A release's section here is its notes on GitHub. The format follows
 
 ## [Unreleased]
 
+## [2027.01.01] - 2027-01-01
+
 ### Added
 
 - **Skills.** A view under All cards with every Claude Code skill your organizations' Claudes have,
@@ -22,8 +24,10 @@ day). A release's section here is its notes on GitHub. The format follows
 - A card whose own infra Claude is working on the servers shows as Working, instead of "Your turn"
   or "Ready for review" while the work still runs.
 - A server's password, a one-time code or a vault's passphrase is asked only over its own
-  organization's servers (or beside its own card's chat), no longer over whichever you have open. The
+  organization's servers (or beside a card's chat there), no longer over whichever you have open. The
   notice elsewhere names the organization and card, and your answer goes to the question you see.
+- With a card's permission request open in the side panel, a letter typed in the command palette or the
+  autopilot dialog could answer it: **y** allowed the command. A dialog's keys now stay in the dialog.
 
 ## [2026.12.28] - 2026-12-28
 
@@ -1295,7 +1299,8 @@ can't open. If something breaks on either, please
 
 The first release: `.deb`, AppImage, and the AUR package `desk-kanban`.
 
-[Unreleased]: https://github.com/lfdominguez/desk/compare/2026.12.28...HEAD
+[Unreleased]: https://github.com/lfdominguez/desk/compare/2027.01.01...HEAD
+[2027.01.01]: https://github.com/lfdominguez/desk/compare/2026.12.28...2027.01.01
 [2026.12.28]: https://github.com/lfdominguez/desk/compare/2026.12.27...2026.12.28
 [2026.12.27]: https://github.com/lfdominguez/desk/compare/2026.12.08...2026.12.27
 [2026.12.08]: https://github.com/lfdominguez/desk/compare/2026.12.07...2026.12.08
